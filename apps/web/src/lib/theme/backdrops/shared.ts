@@ -22,7 +22,14 @@ export type Painter = (
 ) => void;
 
 /** Sets a backdrop up for a grid and returns what draws its frames. */
-export type Backdrop = (grid: Grid) => Painter;
+export interface Backdrop {
+  (grid: Grid): Painter;
+  /**
+   * Milliseconds from one drawn frame to the next, for a scene that moves too slowly to need
+   * the device tier's pace. Never drawn faster than the tier allows.
+   */
+  frameInterval?: number;
+}
 
 /** A fixed pseudo-random value from 0 to 1 for a number. */
 export const hash = (n: number) => {

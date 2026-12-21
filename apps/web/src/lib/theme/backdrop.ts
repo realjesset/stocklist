@@ -1,4 +1,4 @@
-import { BACKDROPS, getBackdrop, subscribeBackdrop } from "./backdrops/choice";
+import { backdrop } from "./backdrops/choice";
 import type { Painter } from "./backdrops/shared";
 import { viewportSize } from "./effect";
 import { ditherColors } from "./palette";
@@ -7,8 +7,8 @@ import { getEffectTier, subscribeEffectTier } from "./tier";
 import type { EffectTier } from "./tier";
 
 /*
- * The dither skin's page background: an animated scene (backdrops/ has them) on a canvas
- * under the page, drawn a few CSS pixels per dot in the skin's colours (palette.ts).
+ * The dither skin's page background: an animated scene (backdrops/choice.ts names it) on a
+ * canvas under the page, drawn a few CSS pixels per dot in the skin's colours (palette.ts).
  */
 
 interface TierConfig {
@@ -16,7 +16,7 @@ interface TierConfig {
   dotDivisor: number;
   /** Whether scenes draw their fine details. */
   fine: boolean;
-  /** Milliseconds from one drawn frame to the next. */
+  /** Milliseconds from one drawn frame to the next, unless the scene asks for longer. */
   frameInterval: number;
   /** The smallest a dot gets, in CSS pixels. */
   minDot: number;
@@ -57,7 +57,7 @@ const createScene = (config: TierConfig): Scene => {
   return {
     cols,
     image,
-    paint: BACKDROPS[getBackdrop()]({ cols, fine: config.fine, rows }),
+    paint: backdrop({ cols, fine: config.fine, rows }),
     pixels: new Uint32Array(image.data.buffer),
     rows,
   };
@@ -130,7 +130,11 @@ export const startBackdrop = (canvas: HTMLCanvasElement) => {
   };
 
   const frame = (time: number) => {
-    if (time - paintedAt >= config.frameInterval - FRAME_SLACK_MS) {
+    const interval = Math.max(
+      config.frameInterval,
+      backdrop.frameInterval ?? 0
+    );
+    if (time - paintedAt >= interval - FRAME_SLACK_MS) {
       paintedAt = time;
       render(time);
     }
@@ -207,7 +211,6 @@ export const startBackdrop = (canvas: HTMLCanvasElement) => {
   pauseListeners.add(onPauseChange);
   const stopThemeWatch = subscribeTheme(onThemeChange);
   const stopTierWatch = subscribeEffectTier(rebuild);
-  const stopChoiceWatch = subscribeBackdrop(rebuild);
   window.addEventListener("resize", onResize);
   reducedMotion.addEventListener("change", onMotionChange);
 
@@ -220,7 +223,6 @@ export const startBackdrop = (canvas: HTMLCanvasElement) => {
     pauseListeners.delete(onPauseChange);
     stopThemeWatch();
     stopTierWatch();
-    stopChoiceWatch();
     window.removeEventListener("resize", onResize);
     reducedMotion.removeEventListener("change", onMotionChange);
     // Release the backing store while the classic skin is active.

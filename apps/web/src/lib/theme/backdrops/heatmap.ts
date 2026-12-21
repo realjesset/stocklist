@@ -3,14 +3,20 @@ import type { Backdrop } from "./shared";
 
 /** The shortest side a tile may have, in dots. */
 const MIN_SIDE = 7;
-/** How fast tiles change, in noise cells per millisecond: one new value every three seconds. */
-const SPEED = 0.00035;
+/** How fast a moving tile changes, in noise cells per millisecond: a new value every ten seconds. */
+const SPEED = 0.0001;
+/** The share of tiles whose shade moves. The rest hold theirs, so that the map stays calm. */
+const MOVING = 0.15;
+/** Milliseconds between frames: the few tiles that move tick over twice a second. */
+const FRAME_INTERVAL = 500;
 
 interface Tile {
   /** A stock that fell: amber, where the others are green. */
   fell: boolean;
   height: number;
   left: number;
+  /** Whether its shade follows its price. A tile that does not keeps the shade it starts at. */
+  moves: boolean;
   seed: number;
   top: number;
   /** How strongly it shows, from 0 to 1: strongest in the bottom right corner. */
@@ -20,8 +26,9 @@ interface Tile {
 
 /**
  * A market map: tiles of all sizes, one per stock, packed into the bottom right corner and
- * thinning out towards the page's content. Each tile's shade follows its own price as it
- * drifts: green tiles brighten to lime as they rise, amber ones fill in as they fall.
+ * thinning out towards the page's content. A tile's shade is its price: green tiles brighten
+ * to lime as they rise, amber ones fill in as they fall. Most hold still and a few drift
+ * slowly, one step at a time.
  */
 export const heatmap: Backdrop = (grid) => {
   const { cols, rows } = grid;
@@ -57,6 +64,7 @@ export const heatmap: Backdrop = (grid) => {
           fell: roll() < 0.27,
           height,
           left,
+          moves: roll() < MOVING,
           seed,
           top,
           weight,
@@ -82,7 +90,8 @@ export const heatmap: Backdrop = (grid) => {
       // One dot short each way: the gap between tiles.
       const width = tile.width - 1;
       const height = tile.height - 1;
-      const level = tile.weight * (0.3 + 0.7 * noise(beat + tile.seed * 7.3));
+      const price = noise((tile.moves ? beat : 0) + tile.seed * 7.3);
+      const level = tile.weight * (0.3 + 0.7 * price);
       if (tile.fell) {
         fillDots(
           pixels,
@@ -120,3 +129,4 @@ export const heatmap: Backdrop = (grid) => {
     }
   };
 };
+heatmap.frameInterval = FRAME_INTERVAL;
