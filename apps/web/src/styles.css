@@ -207,7 +207,7 @@
   --input: oklch(0.1777 0.0251 144.43); /* #0a140a */
   --ring: oklch(0.4736 0.1197 151.41); /* #106e37 mid green */
   --device: oklch(0.1777 0.0251 144.43); /* #0a140a */
-  /* The backdrop planet (lib/theme/planet.ts) shades between these three, darkest first. */
+  /* The backdrop (lib/theme/backdrop.ts) draws in these: three greens, darkest first. */
   --dither-deep: oklch(0.291 0.0687 152.63); /* #07351a */
   --dither-mid: oklch(0.4736 0.1197 151.41); /* #106e37 */
   --dither-bright: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
@@ -239,7 +239,7 @@
   --device: oklch(0.2473 0.0349 156.38); /* #12261a */
   --dither-deep: oklch(
     0.1363 0.014 151.49
-  ); /* #050a06: the planet's night side is the page */
+  ); /* #050a06: the darkest shade is the page itself */
   --dither-mid: oklch(0.4736 0.1197 151.41); /* #106e37 */
   --dither-bright: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
   --dither-rim: oklch(0.8305 0.1595 78.48); /* #ffb932 amber */

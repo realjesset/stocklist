@@ -1,14 +1,14 @@
+import {
+  BACKDROP_TOKEN_NAMES,
+  pauseBackdrop,
+  primeBackdropPalette,
+  warmBackdrop,
+} from "./backdrop";
 import { createDissolve } from "./dissolve";
 import type { DissolveColors } from "./dissolve";
 import { readTokens, toRgb } from "./dither";
 import { reachOf } from "./geometry";
 import type { Point } from "./geometry";
-import {
-  PLANET_TOKEN_NAMES,
-  pausePlanet,
-  primePlanetPalette,
-  warmPlanetScene,
-} from "./planet";
 import { applyTheme, getThemeState, isSameTheme, selectTheme } from "./store";
 import type { Theme } from "./store";
 import { getEffectTier, startFrameSampler, subscribeEffectTier } from "./tier";
@@ -32,16 +32,16 @@ const applySelected = () => {
 };
 
 interface ThemePaletteSet {
+  backdrop: readonly string[];
   dissolve: DissolveColors;
-  planet: readonly string[];
 }
 
-// One probe per (skin, mode) reads every token needed by the dissolve and the planet
+// One probe per (skin, mode) reads every token needed by the dissolve and the backdrop
 // together so repeat taps never append a probe element or force a style flush.
 const PROBE_TOKEN_NAMES = [
   "--background",
   "--foreground",
-  ...PLANET_TOKEN_NAMES,
+  ...BACKDROP_TOKEN_NAMES,
 ] as const;
 
 const themePaletteCache = new Map<string, ThemePaletteSet>();
@@ -69,12 +69,12 @@ const readThemePalettes = (theme: Theme): ThemePaletteSet => {
   sample.remove();
 
   const palettes: ThemePaletteSet = {
+    backdrop: [deep, mid, bright, rim, dust],
     dissolve: { ink: foreground, mid, page: background },
-    planet: [deep, mid, bright, rim, dust],
   };
   themePaletteCache.set(key, palettes);
   if (theme.skin === "dither") {
-    primePlanetPalette(theme.mode, palettes.planet);
+    primeBackdropPalette(theme.mode, palettes.backdrop);
   }
   return palettes;
 };
@@ -164,7 +164,6 @@ const castShadow = (origin: Point) => {
   const spec = CAST_SPECS[getEffectTier()];
   const reach = reachOf(origin);
   const shadow = spec.shadow ? getShadowCanvas() : undefined;
-  const resumePlanet = pausePlanet();
 
   root.dataset.themeFx = "cast";
 
@@ -234,7 +233,6 @@ const castShadow = (origin: Point) => {
         delete root.dataset.themeFx;
         clearIfLatest(transition);
       }
-      resumePlanet();
     }
   };
   void play();
@@ -244,7 +242,6 @@ const castShadow = (origin: Point) => {
     sampler?.cancel();
     shadow?.remove();
     transition.skipTransition();
-    resumePlanet();
   };
 };
 
@@ -254,7 +251,10 @@ const castShadow = (origin: Point) => {
  */
 const sendDissolve = (next: Theme, origin: Point) => {
   const root = document.documentElement;
-  const resumePlanet = pausePlanet();
+  // The backdrop keeps moving under the dissolve, except on the lightest tier, where every
+  // frame it drew would be one taken from the dissolve.
+  const resumeBackdrop =
+    getEffectTier() === "low" ? pauseBackdrop() : undefined;
   const dissolve = createDissolve({
     colors: readThemePalettes(next).dissolve,
     origin,
@@ -295,7 +295,7 @@ const sendDissolve = (next: Theme, origin: Point) => {
         delete root.dataset.themeFx;
         clearIfLatest(transition);
       }
-      resumePlanet();
+      resumeBackdrop?.();
     }
   };
   void play();
@@ -305,7 +305,7 @@ const sendDissolve = (next: Theme, origin: Point) => {
     sampler?.cancel();
     transition.skipTransition();
     dissolve.stop();
-    resumePlanet();
+    resumeBackdrop?.();
   };
 };
 
@@ -331,13 +331,13 @@ const runWarmup = () => {
     toRgb(dissolve.mid);
     toRgb(dissolve.page);
   }
-  warmPlanetScene();
+  warmBackdrop();
   if (CAST_SPECS[getEffectTier()].shadow) {
     getShadowCanvas();
   }
 };
 
-/** Pre-warms cached palettes, planet geometry, and shadow ring when idle. */
+/** Pre-warms cached palettes, the backdrop's scene, and shadow ring when idle. */
 export const warmTransitions = () => {
   if (warmed || cancelPendingWarmup) {
     return;

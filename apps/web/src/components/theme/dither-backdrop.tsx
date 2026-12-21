@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { startPlanet } from "@/lib/theme/planet";
+import { startBackdrop } from "@/lib/theme/backdrop";
 import { useAppliedTheme } from "@/lib/theme/store";
 
 /** The dither skin's animated page background. Hidden, and idle, in the classic skin. */
@@ -10,7 +10,7 @@ const DitherBackdrop = () => {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    return active && canvas ? startPlanet(canvas) : undefined;
+    return active && canvas ? startBackdrop(canvas) : undefined;
   }, [active]);
 
   return (

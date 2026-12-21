@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { PhoneFrame } from "@/components/phone-frame";
+import { BackdropPicker } from "@/components/theme/backdrop-picker";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,6 +52,7 @@ const GetStarted = () => (
         className="hidden h-[min(44rem,calc(100svh-6rem))] lg:block"
       />
     </main>
+    <BackdropPicker />
     <ThemeSwitcher />
   </>
 );
