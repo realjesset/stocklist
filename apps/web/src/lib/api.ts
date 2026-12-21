@@ -1,15 +1,21 @@
-import { type Treaty, treaty } from '@elysiajs/eden'
+import { treaty } from '@elysiajs/eden'
 import type { App } from '@stocklist/api'
-import { type TreatyQueryHelpers, createTreatyQuery } from 'treaty-query'
-
-/** Typed client for the API, served on the web origin under `/api`. */
-export const api = treaty<App>(window.location.origin)
+import { createTreatyQuery } from 'treaty-query'
 
 /**
- * TanStack Query hooks and helpers over `api`. Hooks (`tq.<route>.get.useQuery()`)
- * need `tq.Provider`; outside React use `tq.createHelpers({ client: api })`.
+ * Typed client for the API. The API must be reachable on the web origin under
+ * `/api`: the Vite proxy does that in dev, a reverse proxy has to in production.
  */
+export const client = treaty<App>(window.location.origin, {
+  // Eden would turn ISO date strings into Date objects, which the route types do not describe.
+  parseDate: false,
+})
+
+/** TanStack Query hooks per API route: `tq.<route>.get.useQuery()`. Needs `tq.Provider`. */
 export const tq = createTreatyQuery<App>()
 
-/** What `tq.createHelpers()` returns: query and mutation options per API route. */
-export type ApiHelpers = TreatyQueryHelpers<Treaty.Create<App>>
+/**
+ * Query and mutation options per API route, for code outside React such as
+ * route loaders. Builds the same cache keys as the `tq` hooks.
+ */
+export const helpers = tq.createHelpers({ client })

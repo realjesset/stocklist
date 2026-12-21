@@ -14,7 +14,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@elysiajs/openapi": "^1.4.17",
-        "elysia": "^1.4.34",
+        "elysia": "catalog:",
       },
       "devDependencies": {
         "@stocklist/tsconfig": "workspace:*",
@@ -53,7 +53,7 @@
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^6.3.1",
-        "elysia": "^1.4.34",
+        "elysia": "catalog:",
         "vite": "^8.4.5",
       },
     },
@@ -61,6 +61,9 @@
       "name": "@stocklist/tsconfig",
       "version": "0.0.0",
     },
+  },
+  "catalog": {
+    "elysia": "^1.4.34",
   },
   "packages": {
     "@babel/code-frame": ["@babel/code-frame@7.29.20", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.20", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA=="],
