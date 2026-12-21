@@ -11,11 +11,8 @@
       "persistent": true,
       "passThroughEnv": ["PORT"]
     },
-    "transit": {
-      "dependsOn": ["^transit"]
-    },
     "typecheck": {
-      "dependsOn": ["transit"]
+      "dependsOn": ["^typecheck"]
     }
   }
 }
