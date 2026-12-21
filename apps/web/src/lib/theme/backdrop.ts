@@ -1,6 +1,8 @@
 import { BACKDROPS, getBackdrop, subscribeBackdrop } from "./backdrops/choice";
 import type { Painter } from "./backdrops/shared";
+import { viewportSize } from "./effect";
 import { ditherColors } from "./palette";
+import { getThemeState, subscribeTheme } from "./store";
 import { getEffectTier, subscribeEffectTier } from "./tier";
 import type { EffectTier } from "./tier";
 
@@ -27,8 +29,9 @@ const TIER_CONFIG: Record<EffectTier, TierConfig> = {
 };
 
 /**
- * A frame is drawn up to this much early. The intervals above are whole numbers of 60 Hz
- * frames, and without the slack a frame that arrives a hair early would wait for the next.
+ * A frame is drawn up to this much early. The display's frames come at its own pace, four
+ * or five of them to an interval above on a 60 Hz one, and without the slack one that
+ * arrives a hair early would wait for the next.
  */
 const FRAME_SLACK_MS = 4;
 
@@ -42,8 +45,7 @@ interface Scene {
 }
 
 const createScene = (config: TierConfig): Scene => {
-  const width = window.innerWidth;
-  const height = window.innerHeight;
+  const { height, width } = viewportSize();
   const dot = Math.max(
     config.minDot,
     Math.ceil(Math.max(width, height) / config.dotDivisor)
@@ -60,9 +62,6 @@ const createScene = (config: TierConfig): Scene => {
     rows,
   };
 };
-
-const currentMode = () =>
-  document.documentElement.classList.contains("dark") ? "dark" : "light";
 
 // A theme change on the lightest tier pauses the backdrop, so that the two do not compete for
 // frames. Each caller holds its own token; overlapping changes keep it paused until all end.
@@ -94,18 +93,23 @@ export const pauseBackdrop = () => {
   };
 };
 
-/** Draws the backdrop on the canvas, in the page's dither colours, until the returned function is called. */
+/**
+ * Draws the backdrop on the canvas, in the dither colours of the mode the page is in, until
+ * the returned function is called.
+ */
 export const startBackdrop = (canvas: HTMLCanvasElement) => {
   const context = canvas.getContext("2d");
-  if (!context) {
+  let { mode } = getThemeState().applied;
+  const colors = ditherColors(mode);
+  if (!context || !colors) {
     return () => {
-      // No drawing context was to be had, so the page goes without its backdrop and there
-      // is nothing to stop.
+      // The browser had no canvas to draw on, so the page goes without its backdrop and
+      // there is nothing to stop.
     };
   }
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let config = TIER_CONFIG[getEffectTier()];
-  let palette = ditherColors(currentMode());
+  let palette = colors;
   let scene: Scene | undefined;
   /** The next frame of the running loop, and of a single redraw while it stands still. */
   let loopId = 0;
@@ -189,20 +193,19 @@ export const startBackdrop = (canvas: HTMLCanvasElement) => {
     }
   };
 
-  const themeWatch = new MutationObserver(() => {
-    // Leaving the dither skin sets this off before React takes the backdrop down; there is
-    // nothing to draw for a canvas that is about to be hidden.
-    if (document.documentElement.dataset.skin !== "dither") {
+  const onThemeChange = () => {
+    const { applied } = getThemeState();
+    // Leaving the dither skin takes the backdrop down: there is nothing to draw for it.
+    if (applied.skin !== "dither" || applied.mode === mode) {
       return;
     }
-    palette = ditherColors(currentMode());
+    ({ mode } = applied);
+    palette = ditherColors(mode) ?? palette;
     redraw();
-  });
-  themeWatch.observe(document.documentElement, {
-    attributeFilter: ["class", "data-skin"],
-  });
+  };
 
   pauseListeners.add(onPauseChange);
+  const stopThemeWatch = subscribeTheme(onThemeChange);
   const stopTierWatch = subscribeEffectTier(rebuild);
   const stopChoiceWatch = subscribeBackdrop(rebuild);
   window.addEventListener("resize", onResize);
@@ -215,9 +218,9 @@ export const startBackdrop = (canvas: HTMLCanvasElement) => {
     cancelAnimationFrame(loopId);
     cancelAnimationFrame(redrawId);
     pauseListeners.delete(onPauseChange);
+    stopThemeWatch();
     stopTierWatch();
     stopChoiceWatch();
-    themeWatch.disconnect();
     window.removeEventListener("resize", onResize);
     reducedMotion.removeEventListener("change", onMotionChange);
     // Release the backing store while the classic skin is active.

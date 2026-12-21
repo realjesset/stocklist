@@ -6,7 +6,10 @@ import { cn } from "cn";
 // The dither skin's button: a solid outline and dither shading over the fill. Variants
 // without a fill (ghost, link) leave it out. The shading is laid out against the button,
 // which the `relative` in the base classes provides.
-const pixelFill = "dither:border-2 dither:border-border dither:dither-shade";
+// The `dither:` border would otherwise win over the focus and invalid borders of the base
+// classes: it comes later in the stylesheet and weighs the same.
+const ditherFill =
+  "dither:border-2 dither:border-border dither:dither-shade dither:focus-visible:border-ring dither:aria-invalid:border-destructive";
 
 // Heights follow Sarwa's buttons: 40px with 16px text in the navigation, 50px with 18px text
 // for the main call to action, 16px of side padding on both.
@@ -15,12 +18,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: `bg-primary text-primary-foreground hover:bg-primary/80 dither:hover:bg-primary ${pixelFill}`,
-        outline: `border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 ${pixelFill}`,
-        secondary: `bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground ${pixelFill}`,
+        default: `bg-primary text-primary-foreground hover:bg-primary/80 dither:hover:bg-primary ${ditherFill}`,
+        outline: `border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 ${ditherFill}`,
+        secondary: `bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground ${ditherFill}`,
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
-        destructive: `bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40 ${pixelFill}`,
+        destructive: `bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40 ${ditherFill}`,
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

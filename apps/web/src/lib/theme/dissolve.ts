@@ -1,6 +1,7 @@
 import { BAYER_LEVELS, bayerAt } from "./dither";
-import { reachOf } from "./effect";
+import { reachOf, viewportSize } from "./effect";
 import type { Point, ThemeEffect } from "./effect";
+import type { DitherColors } from "./palette";
 import { getEffectTier } from "./tier";
 import type { EffectTier } from "./tier";
 
@@ -10,15 +11,8 @@ import type { EffectTier } from "./tier";
  * high, coarser dots and a shorter run on mid and low.
  */
 
-/** Colours of the theme coming in, each packed for `ImageData` (see palette.ts). */
-export interface DissolveColors {
-  /** The text colour. */
-  ink: number;
-  /** The middle green. */
-  mid: number;
-  /** The page background. */
-  page: number;
-}
+/** The colours of the theme coming in that the wave is drawn in. */
+export type DissolveColors = Pick<DitherColors, "ink" | "mid" | "page">;
 
 interface DissolveOptions {
   colors: DissolveColors;
@@ -26,18 +20,19 @@ interface DissolveOptions {
   origin: Point;
 }
 
-/** A full-screen canvas with one pixel per dither dot, scaled up without smoothing. */
-const createFxCanvas = (dot: number) => {
+/**
+ * A canvas over the whole page with one pixel per dither dot, scaled up without smoothing.
+ * Nothing where the browser has no drawing context to give.
+ */
+const createFxCanvas = (dot: number, width: number, height: number) => {
   const canvas = document.createElement("canvas");
   canvas.className = "theme-fx-canvas";
   canvas.setAttribute("aria-hidden", "true");
-  canvas.width = Math.ceil(window.innerWidth / dot);
-  canvas.height = Math.ceil(window.innerHeight / dot);
+  // At least one dot each way: an image cannot be empty, and a window can be sized to nothing.
+  canvas.width = Math.max(1, Math.ceil(width / dot));
+  canvas.height = Math.max(1, Math.ceil(height / dot));
   const context = canvas.getContext("2d");
-  if (!context) {
-    throw new Error("2D canvas is unavailable");
-  }
-  return { canvas, context };
+  return context ? { canvas, context } : undefined;
 };
 
 /** Calls `draw` every frame with the time since the start, until it returns false. */
@@ -83,21 +78,27 @@ const DISSOLVE_SWAY = 14;
  * middle. The new theme opens in a circle that stays under the solid part, so the old page
  * seems to dissolve into dots and the new one to come out of them.
  *
- * Instead of precomputing per-pixel distance grids on tap or scanning the whole canvas every
- * frame, each frame walks only the horizontal spans intersecting the active annulus and
- * uploads only the dirty bounding box.
+ * Each frame walks only the rows and spans that the ring crosses, and uploads only the box
+ * around the dots it drew or cleared.
+ *
+ * Returns nothing where the browser has no canvas to draw it on.
  */
 export const createDissolve = ({
   colors,
   origin,
-}: DissolveOptions): ThemeEffect => {
+}: DissolveOptions): ThemeEffect | undefined => {
   const spec = DISSOLVE_SPECS[getEffectTier()];
   const { dot } = spec;
-  const { canvas, context } = createFxCanvas(dot);
+  const { height, width } = viewportSize();
+  const fx = createFxCanvas(dot, width, height);
+  if (!fx) {
+    return undefined;
+  }
+  const { canvas, context } = fx;
   const cols = canvas.width;
   const rows = canvas.height;
   /** Half the width of the wave. */
-  const band = window.innerWidth < 640 ? spec.phoneBand : spec.desktopBand;
+  const band = width < 640 ? spec.phoneBand : spec.desktopBand;
   const invBand = 1 / band;
   const reach = reachOf(origin);
   // The middle of the wave starts one half-width inside the origin and ends one past the
@@ -264,11 +265,12 @@ export const createDissolve = ({
 
   return {
     duration: spec.duration,
-    name: "dissolve",
     overlay: canvas,
-    play: (startedAt) => {
+    play: (startedAt, offset) => {
       loop.start(startedAt);
-      const at = `at ${origin.x}px ${origin.y}px`;
+      // The circle is cut out of the page's picture, where the origin lies `offset` further
+      // in. The dots are on a canvas of their own, which the browser lays where it belongs.
+      const at = `at ${origin.x + offset.x}px ${origin.y + offset.y}px`;
       // The circle's edge is the middle of the wave: closed until the middle is on screen.
       const reveal = document.documentElement.animate(
         [

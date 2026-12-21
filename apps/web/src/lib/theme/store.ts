@@ -37,7 +37,8 @@ const setState = (next: ThemeState) => {
   }
 };
 
-const subscribe = (listener: () => void) => {
+/** Calls `listener` whenever the selected or the applied theme changes. */
+export const subscribeTheme = (listener: () => void) => {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -71,7 +72,7 @@ const getSelectedTheme = () => state.selected;
 const getAppliedTheme = () => state.applied;
 
 export const useSelectedTheme = () =>
-  useSyncExternalStore(subscribe, getSelectedTheme);
+  useSyncExternalStore(subscribeTheme, getSelectedTheme);
 
 export const useAppliedTheme = () =>
-  useSyncExternalStore(subscribe, getAppliedTheme);
+  useSyncExternalStore(subscribeTheme, getAppliedTheme);

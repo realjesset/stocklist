@@ -104,16 +104,17 @@ const ThemeSwitcher = () => {
 
   // While a theme change plays, the browser shows pictures of the page and every tap lands on
   // <html>, not on what is drawn under the finger. Taps over the switcher are handed to its
-  // buttons, so a tap in the middle of a change still counts. (`pointer-events: none` on the
-  // pictures does not let taps through: tried, and they still land on <html>.)
+  // buttons, so a tap in the middle of a change still counts. (`pointer-events: none` on
+  // `::view-transition` does not let taps through: tried, and they still land on <html>.)
+  // So is a press that began during a change and was let go just after it: its tap lands
+  // on <html> too, which is why this does not ask whether a change is still playing.
   useEffect(() => {
     const root = document.documentElement;
     const controller = new AbortController();
     root.addEventListener(
       "click",
       (event) => {
-        // Only while a change plays, and only a tap that landed on the pictures.
-        if (event.target !== root || root.dataset.themeFx === undefined) {
+        if (event.target !== root) {
           return;
         }
         const buttons = groupRef.current?.querySelectorAll("button") ?? [];
@@ -139,7 +140,7 @@ const ThemeSwitcher = () => {
     <fieldset
       ref={groupRef}
       data-theme-switcher=""
-      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 grid grid-cols-2 rounded-full bg-card p-1 shadow-lg ring-1 ring-foreground/10 [view-transition-name:theme-switcher] dither:border-2 dither:border-border dither:p-0.5 dither:shadow-none dither:ring-0"
+      className="fixed right-4 bottom-4 z-50 grid grid-cols-2 rounded-full bg-card p-1 shadow-lg ring-1 ring-foreground/10 dither:border-2 dither:border-border dither:p-0.5 dither:shadow-none dither:ring-0"
     >
       <legend className="sr-only">Theme</legend>
       {/* Read out when it changes: the buttons' names and pressed states can stay the same. */}
@@ -152,7 +153,7 @@ const ThemeSwitcher = () => {
       <span
         aria-hidden="true"
         data-side={selected.skin === "dither" ? "end" : "start"}
-        className="theme-thumb absolute inset-y-1 rounded-full bg-primary dither:inset-y-0.5"
+        className="theme-thumb absolute inset-y-1 rounded-full bg-primary forced-colors:bg-[Highlight] dither:inset-y-0.5"
       />
       {(["classic", "dither"] as const).map((skin) => {
         const on = skin === selected.skin;
@@ -164,7 +165,7 @@ const ThemeSwitcher = () => {
             aria-label={`${SKIN_LABELS[skin]} theme`}
             aria-describedby={on ? hintId : undefined}
             onClick={pick(skin)}
-            className="relative grid size-11 place-items-center rounded-full text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 aria-pressed:text-primary-foreground"
+            className="relative grid size-11 place-items-center rounded-full text-muted-foreground outline-hidden transition-colors duration-200 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 aria-pressed:text-primary-foreground motion-reduce:transition-none forced-colors:aria-pressed:text-[HighlightText]"
           >
             <ModeIcon mode={selected.mode} skin={skin} />
           </button>

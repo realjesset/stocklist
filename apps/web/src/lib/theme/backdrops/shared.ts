@@ -11,7 +11,9 @@ export interface Grid {
 
 /**
  * Draws one frame into `pixels`: one word per dot, row by row, cleared beforehand. `time` is
- * in milliseconds and only ever grows.
+ * in milliseconds. A frame has to follow from `time` alone: it mostly grows from one frame to
+ * the next, but stands still while the backdrop is held and is 0 for people who asked for
+ * less motion.
  */
 export type Painter = (
   pixels: Uint32Array,
@@ -51,6 +53,10 @@ export const fillDots = (
   color: number,
   density = 1
 ) => {
+  // No dot is on at a density of nothing.
+  if (density <= 0) {
+    return;
+  }
   const fromX = Math.max(0, Math.round(left));
   const toX = Math.min(cols, Math.round(left + width));
   const fromY = Math.max(0, Math.round(top));

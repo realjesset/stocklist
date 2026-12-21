@@ -18,7 +18,9 @@ const GetStarted = () => (
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(64rem_40rem_at_92%_112%,var(--accent),transparent_70%)] dither:hidden"
     />
-    <main className="mx-auto grid min-h-svh w-full max-w-6xl items-center gap-16 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-12">
+    {/* Below `lg` the bottom padding is deeper than the switcher is tall, so that on a short
+        screen the page can be scrolled until the button is clear of it. */}
+    <main className="mx-auto grid min-h-svh w-full max-w-6xl items-center gap-16 px-6 py-12 max-lg:pb-24 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-12">
       <Card className="mx-auto w-full max-w-sm max-lg:overflow-visible max-lg:border-0! max-lg:bg-transparent max-lg:ring-0 lg:mx-0 lg:max-w-md lg:shadow-xl lg:[--card-spacing:--spacing(10)] dither:lg:shadow-none">
         <CardContent className="flex flex-col items-center gap-8 text-center lg:items-start lg:text-left">
           <div className="flex flex-col gap-3">
@@ -48,10 +50,10 @@ const GetStarted = () => (
         </CardContent>
       </Card>
       {/* Blank until the screens behind "Get started" exist; they render inside this frame.
-          Below `xl` it reaches the right edge of the page, so it stops above the switcher. */}
+          On a window too narrow to leave room beside it for the switcher, it stops above it. */}
       <PhoneFrame
         label="Preview of Stocklist on a phone"
-        className="hidden h-[min(44rem,calc(100svh-10rem))] lg:block xl:h-[min(44rem,calc(100svh-6rem))]"
+        className="hidden h-[min(44rem,calc(100svh-10rem))] lg:block min-[82rem]:h-[min(44rem,calc(100svh-6rem))]"
       />
     </main>
     <BackdropPicker />

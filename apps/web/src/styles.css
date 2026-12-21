@@ -391,8 +391,17 @@ html[data-theme-fx]
 }
 
 /*
- * The shadow, the canvas and the switcher (named in theme-switcher.tsx, so that it stays on
- * top and in place) are shown live from the first frame: no old picture, no fade, no movement.
+ * The switcher has a transition name while a theme change is made, so that it stays on top
+ * and in place. Not otherwise: a transition of some other kind should treat it as it does the
+ * rest of the page.
+ */
+html[data-theme-fx] [data-theme-switcher] {
+  view-transition-name: theme-switcher;
+}
+
+/*
+ * The shadow, the canvas and the switcher are shown live from the first frame: no old
+ * picture, no fade, no movement.
  */
 ::view-transition-group(theme-cast),
 ::view-transition-new(theme-cast),

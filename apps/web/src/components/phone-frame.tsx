@@ -24,7 +24,11 @@ interface PhoneFrameProps {
 const PhoneFrame = ({ children, className, label }: PhoneFrameProps) => (
   <figure
     aria-label={label}
-    aria-hidden={children === undefined ? true : undefined}
+    aria-hidden={
+      children === undefined || children === null || children === false
+        ? true
+        : undefined
+    }
     className={cn("relative aspect-[393/852]", className)}
   >
     <span

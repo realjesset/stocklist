@@ -36,7 +36,7 @@ let cachedShadow: HTMLCanvasElement | undefined;
  */
 let shadowOwner: symbol | undefined;
 
-const getShadow = () => {
+const getShadow = (): HTMLCanvasElement | undefined => {
   if (cachedShadow) {
     return cachedShadow;
   }
@@ -47,7 +47,8 @@ const getShadow = () => {
   canvas.height = SHADOW_CANVAS_SIZE;
   const context = canvas.getContext("2d");
   if (!context) {
-    throw new Error("2D canvas is unavailable");
+    // No drawing context to be had: the circle opens without a shadow.
+    return undefined;
   }
   const radius = SHADOW_CANVAS_SIZE / 2;
   const inner = radius * SHADOW_INNER_RATIO;
@@ -100,12 +101,13 @@ export const createCast = (origin: Point): ThemeEffect => {
 
   return {
     duration: spec.duration,
-    name: "cast",
     overlay: shadow,
-    play: (startedAt) => {
+    play: (startedAt, offset) => {
       const root = document.documentElement;
-      const reach = reachOf(origin);
-      const at = `at ${origin.x}px ${origin.y}px`;
+      // The circle is cut out of the page's picture, where the origin lies `offset` further
+      // in, and has that much further to go to its farthest corner.
+      const radius = reachOf(origin) + Math.hypot(offset.x, offset.y);
+      const at = `at ${origin.x + offset.x}px ${origin.y + offset.y}px`;
       const timing: KeyframeAnimationOptions = {
         duration: spec.duration,
         easing: CAST_EASING,
@@ -113,14 +115,16 @@ export const createCast = (origin: Point): ThemeEffect => {
       };
       const animations = [
         root.animate(
-          { clipPath: [`circle(0px ${at})`, `circle(${reach}px ${at})`] },
+          { clipPath: [`circle(0px ${at})`, `circle(${radius}px ${at})`] },
           { ...timing, pseudoElement: "::view-transition-new(root)" }
         ),
       ];
       if (shadow) {
-        // The inner edge of the ring stays on the edge of the circle.
+        // The shadow's own picture lies where its canvas does, at the page's top left corner,
+        // so it is moved by the origin as measured on the page. The inner edge of the ring
+        // stays on the edge of the circle.
         const move = `translate(${origin.x - SHADOW_HALF}px, ${origin.y - SHADOW_HALF}px)`;
-        const scale = reach / (SHADOW_HALF * SHADOW_INNER_RATIO);
+        const scale = radius / (SHADOW_HALF * SHADOW_INNER_RATIO);
         animations.push(
           root.animate(
             { transform: [`${move} scale(0)`, `${move} scale(${scale})`] },

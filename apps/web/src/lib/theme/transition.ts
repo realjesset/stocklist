@@ -16,7 +16,8 @@ import type { FrameSampler } from "./tier";
  * Both theme changes are view transitions: the browser keeps a picture of the page in the old
  * theme and lays the live page, in the new theme, over it. An effect decides how the new one
  * is uncovered: a cast shadow into the classic skin (cast.ts), a wave of dither dots into the
- * dither skin (dissolve.ts). `data-theme-fx` on <html> names the running effect for styles.css.
+ * dither skin (dissolve.ts). `data-theme-fx` is on <html> for as long as a change is being
+ * made; styles.css goes by it.
  */
 
 /** Stops the change that is playing, if any. */
@@ -29,6 +30,8 @@ let latestTransition: ViewTransition | undefined;
  * that the browser ended early says nothing about the device.
  */
 const FULL_RUN = 0.9;
+
+const NO_OFFSET: Point = { x: 0, y: 0 };
 
 const applySelected = () => {
   applyTheme(getThemeState().selected);
@@ -46,11 +49,34 @@ const canAnimate = () =>
  */
 const applyAtOnce = () => {
   const root = document.documentElement;
-  root.dataset.themeFx = "none";
+  root.dataset.themeFx = "";
   applySelected();
   // Measuring makes the browser work the new styles out now, under the freeze.
   root.getBoundingClientRect();
   delete root.dataset.themeFx;
+};
+
+/**
+ * Where the page's top left corner lies in the transition's picture of the page. The pictures
+ * cover the whole window, which on a phone takes in the strip under the browser's address
+ * bar, so a point on the page is that much further into them. The browser places the
+ * switcher's own picture by the same measure, and it is read from there.
+ */
+const pictureOffset = (): Point => {
+  const switcher = document.querySelector("[data-theme-switcher]");
+  if (!switcher) {
+    return NO_OFFSET;
+  }
+  const { transform } = getComputedStyle(
+    document.documentElement,
+    "::view-transition-group(theme-switcher)"
+  );
+  if (!transform.startsWith("matrix")) {
+    return NO_OFFSET;
+  }
+  const placed = new DOMMatrixReadOnly(transform);
+  const box = switcher.getBoundingClientRect();
+  return { x: placed.e - box.left, y: placed.f - box.top };
 };
 
 /**
@@ -60,56 +86,70 @@ const applyAtOnce = () => {
  */
 const runTransition = (effect: ThemeEffect) => {
   const root = document.documentElement;
-  root.dataset.themeFx = effect.name;
+  root.dataset.themeFx = "";
 
   /** Stopped from here, by a newer change. */
   let stopped = false;
-  /** Cleared up after, whatever ended it. */
+  /** Over, whatever ended it. */
   let ended = false;
+  let animations: Animation[] = [];
+  let sampler: FrameSampler | undefined;
+
+  const cleanUp = () => {
+    sampler?.cancel();
+    // They fill forwards, so they would otherwise stay on <html> and clip the next change.
+    for (const animation of animations) {
+      animation.cancel();
+    }
+    animations = [];
+    effect.stop();
+  };
 
   // The browser makes this call even for a change that is already over, and before it takes
   // the old picture for the next one. So a change that a newer one stopped does nothing here:
-  // the newer one applies the theme, after its own old picture is taken. A change the browser
-  // skipped still applies the theme, but its overlay has been cleared away and stays off the
-  // page: a stray canvas would hold its transition name, and every later change would fail.
+  // the newer one applies the theme, after its own old picture is taken.
   const transition = document.startViewTransition(() => {
     if (stopped) {
       return;
     }
     applySelected();
+    if (ended) {
+      // The browser skipped it before this call. There are no pictures to hide the page's
+      // controls changing, so their styles are worked out now, while the freeze is still on.
+      // Its overlay has been cleared away and stays off the page: a stray canvas would hold
+      // its transition name, and every later change would fail.
+      root.getBoundingClientRect();
+      return;
+    }
     // Put on the page here, at the swap, so that the old picture is taken without it.
-    if (effect.overlay && !ended) {
+    if (effect.overlay) {
       document.body.append(effect.overlay);
     }
   });
   latestTransition = transition;
 
-  let animations: Animation[] = [];
-  let sampler: FrameSampler | undefined;
-
   const play = async () => {
     try {
-      await transition.ready;
-      if (stopped) {
+      // It is turned down when the change is skipped before it shows.
+      const shown = await transition.ready.then(() => true).catch(() => false);
+      if (!shown || stopped) {
         return;
       }
       const startedAt = performance.now();
-      animations = effect.play(startedAt);
-      sampler = startFrameSampler();
+      animations = effect.play(startedAt, pictureOffset());
+      sampler = startFrameSampler(startedAt);
       await transition.finished;
       if (performance.now() - startedAt >= effect.duration * FULL_RUN) {
         sampler.finish();
       }
-    } catch {
-      // Skipped before it could start. The theme is applied all the same.
     } finally {
       ended = true;
-      sampler?.cancel();
-      // They fill forwards, so they would otherwise stay on <html> and clip the next change.
-      for (const animation of animations) {
-        animation.cancel();
-      }
-      effect.stop();
+      cleanUp();
+      // A change the browser skipped still has the call above to come. Until it has been
+      // made this stays the change that a newer one stops, and <html> stays marked.
+      await transition.updateCallbackDone.catch(() => {
+        // What it threw is reported through `finished`.
+      });
       if (transition === latestTransition) {
         delete root.dataset.themeFx;
         latestTransition = undefined;
@@ -121,18 +161,18 @@ const runTransition = (effect: ThemeEffect) => {
 
   return () => {
     stopped = true;
-    sampler?.cancel();
     transition.skipTransition();
-    effect.stop();
+    cleanUp();
   };
 };
 
-/** The dissolve into a dither theme, from `origin`. */
-const dissolveInto = (next: Theme, origin: Point): ThemeEffect => {
-  const dissolve = createDissolve({ colors: ditherColors(next.mode), origin });
+/** The dissolve into a dither theme, from `origin`. Nothing where it cannot be drawn. */
+const dissolveInto = (next: Theme, origin: Point): ThemeEffect | undefined => {
+  const colors = ditherColors(next.mode);
+  const dissolve = colors && createDissolve({ colors, origin });
   // The backdrop keeps moving under the dissolve, except on the lightest tier, where every
   // frame it drew would be one taken from the dissolve.
-  if (getEffectTier() !== "low") {
+  if (!dissolve || getEffectTier() !== "low") {
     return dissolve;
   }
   const resumeBackdrop = pauseBackdrop();
@@ -161,14 +201,10 @@ const runWarmup = () => {
   }
   warmed = true;
   measureRefreshInterval();
-  try {
-    // Read now, so that the first tap does not stop to work out styles for them.
-    ditherColors("light");
-    ditherColors("dark");
-    warmCast();
-  } catch {
-    // No canvas to be had. The first change finds that out again and goes without its effect.
-  }
+  // Read now, so that the first tap does not stop to work out styles for them.
+  ditherColors("light");
+  ditherColors("dark");
+  warmCast();
 };
 
 /** Does, while the page is idle, what the first theme change would otherwise wait for. */
@@ -207,13 +243,10 @@ export const changeTheme = (next: Theme, origin: Point) => {
     return;
   }
 
-  let effect: ThemeEffect;
-  try {
-    effect =
-      next.skin === "dither" ? dissolveInto(next, origin) : createCast(origin);
-  } catch {
-    // The effect could not be set up: a browser that is out of canvas memory hands out no
-    // drawing context. It is decoration, and the theme changes without it.
+  const effect =
+    next.skin === "dither" ? dissolveInto(next, origin) : createCast(origin);
+  if (!effect) {
+    // The effect is decoration: where it cannot be drawn, the theme changes without it.
     applyAtOnce();
     return;
   }

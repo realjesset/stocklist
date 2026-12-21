@@ -24,17 +24,23 @@ const REFRESH_SAMPLES = 10;
 // The budgets, as multiples of the display's frame interval: 28, 24 and 40 ms at 60 Hz.
 /** A frame longer than this is late. */
 const LATE_FRAME = 1.7;
-/** An average frame longer than this steps the tier down. */
+/** A change whose average frame is longer than this ran late. */
 const MAX_AVG_FRAME = 1.45;
-/** An average frame longer than this skips from high straight to low: the next tap is smooth. */
+/** An average frame longer than this steps straight down to low: the next tap is smooth. */
 const SEVERE_AVG_FRAME = 2.4;
 /**
- * The share of late frames that steps the tier down: one in seven. A few stray ones, from a
- * garbage collection or another program, do not.
+ * A change with this share of late frames ran late: three in twenty. A few stray ones, from
+ * a garbage collection or another program, do not make it so.
  */
 const MAX_LATE_RATIO = 0.15;
 /** Frames have to add up to this long to be judged at all. */
 const MIN_SAMPLED_MS = 300;
+/**
+ * Changes in a row that have to run late for the tier to step down. One alone can be the
+ * page's doing, not the device's: fonts arriving, or a cap on the display that began since
+ * it was last measured.
+ */
+const LATE_RUNS = 2;
 
 const isEffectTier = (value: unknown): value is EffectTier =>
   value === "high" || value === "mid" || value === "low";
@@ -120,19 +126,44 @@ const setTier = (next: EffectTier) => {
   }
 };
 
-/** The display's frame interval. A 60 Hz screen is assumed until it has been measured. */
-let refreshInterval = FRAME_60HZ_MS;
+/** The display's frame interval, once it has been measured. */
+let refreshInterval: number | undefined;
+/** Goes up when a measurement starts and when one has to be given up: only the newest counts. */
+let measurement = 0;
+let watchingVisibility = false;
 
 /**
  * Times a few frames while the page is idle to learn the display's own frame interval. Where
  * the browser caps frames to save power (Safari does, at 30 a second, in Low Power Mode),
  * every frame of a theme change is that long however light the effect is, and stepping the
  * tier down would only make it look worse.
+ *
+ * It is measured again after every theme change and whenever the page comes back into view,
+ * since such a cap comes and goes. A measurement that a theme change cuts into is given up.
  */
 export const measureRefreshInterval = () => {
+  // Nothing is judged on the lowest tier.
+  if (getEffectTier() === "low") {
+    return;
+  }
+  if (!watchingVisibility) {
+    watchingVisibility = true;
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        measureRefreshInterval();
+      }
+    });
+  }
+
+  measurement += 1;
+  const run = measurement;
   const deltas: number[] = [];
   let prev = 0;
   const tick = (now: number) => {
+    // A hidden page gets no frames, or slow ones.
+    if (run !== measurement || document.hidden) {
+      return;
+    }
     if (prev !== 0) {
       deltas.push(now - prev);
     }
@@ -143,43 +174,60 @@ export const measureRefreshInterval = () => {
     }
     // The third shortest: the display shows in the fastest frames, and one or two come early.
     deltas.sort((a, b) => a - b);
-    refreshInterval = Math.min(MAX_REFRESH_MS, deltas[2] ?? FRAME_60HZ_MS);
+    // A faster display gets no stricter budget: 60 frames a second is smooth on any of them.
+    refreshInterval = Math.min(
+      MAX_REFRESH_MS,
+      Math.max(FRAME_60HZ_MS, deltas[2] ?? FRAME_60HZ_MS)
+    );
   };
   requestAnimationFrame(tick);
 };
 
+let lateRuns = 0;
+
 /**
  * Judges the frame intervals of one theme change against the display's own interval. Steps
- * down one tier when frames ran late, or straight from high to low when they ran very late.
+ * down one tier when two changes in a row ran late, or straight to low when one ran very late.
  */
-const reportTransitionFrames = (deltas: readonly number[]) => {
+const judgeFrames = (deltas: readonly number[]) => {
   const tier = getEffectTier();
-  if (tier === "low") {
+  // Without a measurement of the display there is nothing to hold the frames against. One is
+  // taken after every change, this one included.
+  if (tier === "low" || refreshInterval === undefined) {
     return;
   }
 
-  // A faster display gets no stricter budget: 60 frames a second is smooth on any of them.
-  const frame = Math.max(FRAME_60HZ_MS, refreshInterval);
   let total = 0;
   let late = 0;
   for (const delta of deltas) {
     total += delta;
-    if (delta > frame * LATE_FRAME) {
+    if (delta > refreshInterval * LATE_FRAME) {
       late += 1;
     }
   }
-  // Too little to go by. A device so slow that it drew only a few frames is still judged:
-  // those few frames add up to the whole length of the effect.
+  // Too little to go by. A device so slow that it drew only a frame or two is still judged:
+  // the time before the first frame and after the last one is counted, so the intervals of
+  // a change that ran to its end add up to its whole length.
   if (total < MIN_SAMPLED_MS) {
     return;
   }
 
   const avg = total / deltas.length;
-  if (tier === "high" && avg > frame * SEVERE_AVG_FRAME) {
+  if (avg > refreshInterval * SEVERE_AVG_FRAME) {
+    lateRuns = 0;
     setTier("low");
     return;
   }
-  if (late / deltas.length >= MAX_LATE_RATIO || avg > frame * MAX_AVG_FRAME) {
+  if (
+    late / deltas.length < MAX_LATE_RATIO &&
+    avg <= refreshInterval * MAX_AVG_FRAME
+  ) {
+    lateRuns = 0;
+    return;
+  }
+  lateRuns += 1;
+  if (lateRuns >= LATE_RUNS) {
+    lateRuns = 0;
     setTier(tier === "high" ? "mid" : "low");
   }
 };
@@ -201,31 +249,37 @@ const NOOP_SAMPLER: FrameSampler = {
 };
 
 /**
- * Times the frames of a theme change. It is started once the change is on screen, so the
- * frame in which the browser takes its pictures of the page is left out.
+ * Times the frames of a theme change from `startedAt`, on the clock of `performance.now()`.
+ * It is started once the change is on screen, so the frame in which the browser takes its
+ * pictures of the page is left out.
  */
-export const startFrameSampler = (): FrameSampler => {
+export const startFrameSampler = (startedAt: number): FrameSampler => {
   if (getEffectTier() === "low") {
     return NOOP_SAMPLER;
   }
+  // A measurement of the display in flight would time this change's frames instead.
+  measurement += 1;
 
   const deltas: number[] = [];
-  let prev = 0;
+  let prev = startedAt;
   let frameId = 0;
   let active = true;
 
   const tick = (now: number) => {
-    if (prev !== 0) {
-      deltas.push(now - prev);
-    }
+    deltas.push(Math.max(0, now - prev));
     prev = now;
     frameId = requestAnimationFrame(tick);
   };
 
   const stop = () => {
+    if (!active) {
+      return;
+    }
     active = false;
     cancelAnimationFrame(frameId);
     document.removeEventListener("visibilitychange", stop);
+    // The change is out of the way: the display is measured afresh for the next one.
+    measureRefreshInterval();
   };
 
   frameId = requestAnimationFrame(tick);
@@ -239,8 +293,9 @@ export const startFrameSampler = (): FrameSampler => {
       if (!active) {
         return;
       }
+      deltas.push(Math.max(0, performance.now() - prev));
       stop();
-      reportTransitionFrames(deltas);
+      judgeFrames(deltas);
     },
   };
 };
