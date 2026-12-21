@@ -1,130 +1,179 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/outfit";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Inter Variable', sans-serif;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+  --font-heading: var(--font-sans);
+  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --font-mono: monospace;
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
+  --tracking-tight: calc(var(--tracking-normal) - 0.025em);
+  --tracking-wide: calc(var(--tracking-normal) + 0.025em);
+  --tracking-wider: calc(var(--tracking-normal) + 0.05em);
+  --tracking-widest: calc(var(--tracking-normal) + 0.1em);
+  --shadow-2xl: var(--shadow-2xl);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-md: var(--shadow-md);
+  --shadow: var(--shadow);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-2xs: var(--shadow-2xs);
+  --color-destructive-foreground: var(--destructive-foreground);
 }
 
+/*
+ * Colours are Sarwa's (sarwa.co), read from the live site; each token names its source hex.
+ * Tokens marked "derived" have no counterpart on the site and are mixed from the ones that do.
+ * Radius, shadows and tracking come from the tweakcn theme this file was generated from.
+ */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+  --background: oklch(0.9814 0.0011 197.14); /* #f8f9f9 page */
+  --foreground: oklch(0.1777 0.0251 144.43); /* #0a140a ink */
+  --card: oklch(1 0 0); /* #ffffff */
+  --card-foreground: oklch(0.1777 0.0251 144.43); /* #0a140a */
+  --popover: oklch(1 0 0); /* #ffffff */
+  --popover-foreground: oklch(0.1777 0.0251 144.43); /* #0a140a */
+  --primary: oklch(0.291 0.0687 152.63); /* #07351a brand green */
+  --primary-foreground: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
+  --secondary: oklch(0.8763 0.0212 140.89); /* #cfdacd sage */
+  --secondary-foreground: oklch(0.291 0.0687 152.63); /* #07351a */
+  --muted: oklch(
+    0.9531 0.0034 145.55
+  ); /* #eef0ee derived: between page and border */
+  /* #646a64 derived: Sarwa's #848984 darkened, which is 3.4:1 on the page, to reach 4.5:1 */
+  --muted-foreground: oklch(0.5172 0.0118 145.4);
+  --accent: oklch(
+    0.9282 0.0158 139.44
+  ); /* #e2eae0 derived: midpoint of the sage band */
+  --accent-foreground: oklch(0.291 0.0687 152.63); /* #07351a */
+  --destructive: oklch(0.5523 0.1927 32.7272);
+  --destructive-foreground: oklch(0.9934 0.0032 17.2118);
+  --border: oklch(0.9269 0.0017 145.56); /* #e6e7e6 */
+  --input: oklch(0.8555 0.0035 145.54); /* #ced0ce */
+  --ring: oklch(0.4736 0.1197 151.41); /* #106e37 mid green */
+  --chart-1: oklch(0.4736 0.1197 151.41); /* #106e37 */
+  --chart-2: oklch(0.291 0.0687 152.63); /* #07351a */
+  --chart-3: oklch(0.8305 0.1595 78.48); /* #ffb932 amber */
+  --chart-4: oklch(0.9367 0.1485 131.92); /* #c5ff94 lime */
+  --chart-5: oklch(0.6244 0.0094 145.46); /* #848984 */
+  --radius: 0.5rem;
+  --sidebar: oklch(1 0 0); /* #ffffff */
+  --sidebar-foreground: oklch(0.1777 0.0251 144.43); /* #0a140a */
+  --sidebar-primary: oklch(0.291 0.0687 152.63); /* #07351a */
+  --sidebar-primary-foreground: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
+  --sidebar-accent: oklch(0.9282 0.0158 139.44); /* #e2eae0 */
+  --sidebar-accent-foreground: oklch(0.291 0.0687 152.63); /* #07351a */
+  --sidebar-border: oklch(0.9269 0.0017 145.56); /* #e6e7e6 */
+  --sidebar-ring: oklch(0.4736 0.1197 151.41); /* #106e37 */
+  --spacing: 0.25rem;
+  --tracking-normal: 0.025em;
+  --shadow-2xs: 0px 1px 5.5px 0px hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0px 1px 5.5px 0px hsl(0 0% 0% / 0.05);
+  --shadow-sm:
+    0px 1px 5.5px 0px hsl(0 0% 0% / 0.1), 0px 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow:
+    0px 1px 5.5px 0px hsl(0 0% 0% / 0.1), 0px 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow-md:
+    0px 1px 5.5px 0px hsl(0 0% 0% / 0.1), 0px 2px 4px -1px hsl(0 0% 0% / 0.1);
+  --shadow-lg:
+    0px 1px 5.5px 0px hsl(0 0% 0% / 0.1), 0px 4px 6px -1px hsl(0 0% 0% / 0.1);
+  --shadow-xl:
+    0px 1px 5.5px 0px hsl(0 0% 0% / 0.1), 0px 8px 10px -1px hsl(0 0% 0% / 0.1);
+  --shadow-2xl: 0px 1px 5.5px 0px hsl(0 0% 0% / 0.25);
 }
 
+/* Sarwa has no dark theme. This one is derived: ink background, lime as the primary. */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+  --background: oklch(0.1777 0.0251 144.43); /* #0a140a ink */
+  --foreground: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
+  --card: oklch(0.221 0.0307 153.24); /* #0f1f14 derived */
+  --card-foreground: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
+  --popover: oklch(0.221 0.0307 153.24); /* #0f1f14 derived */
+  --popover-foreground: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
+  --primary: oklch(0.9367 0.1485 131.92); /* #c5ff94 lime */
+  --primary-foreground: oklch(0.291 0.0687 152.63); /* #07351a */
+  --secondary: oklch(0.2566 0.0343 152.21); /* #16281b derived */
+  --secondary-foreground: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
+  --muted: oklch(0.2566 0.0343 152.21); /* #16281b derived */
+  --muted-foreground: oklch(0.7303 0.0127 145.44); /* #a3aaa3 derived */
+  --accent: oklch(0.3616 0.0871 151.72); /* #0d4a25 derived */
+  --accent-foreground: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.1777 0.0251 144.43); /* #0a140a */
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
+  --chart-1: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
+  --chart-2: oklch(0.4736 0.1197 151.41); /* #106e37 */
+  --chart-3: oklch(0.8305 0.1595 78.48); /* #ffb932 */
+  --chart-4: oklch(0.8763 0.0212 140.89); /* #cfdacd */
+  --chart-5: oklch(0.6244 0.0094 145.46); /* #848984 */
+  --sidebar: oklch(0.221 0.0307 153.24); /* #0f1f14 */
+  --sidebar-foreground: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
+  --sidebar-primary: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
+  --sidebar-primary-foreground: oklch(0.291 0.0687 152.63); /* #07351a */
+  --sidebar-accent: oklch(0.2566 0.0343 152.21); /* #16281b */
+  --sidebar-accent-foreground: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
+  }
   body {
     @apply bg-background text-foreground;
-    }
+    letter-spacing: var(--tracking-normal);
+  }
   html {
     @apply font-sans;
-    }
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }

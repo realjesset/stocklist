@@ -4,7 +4,7 @@
  */
 export const tags = {
   health: {
-    name: 'Health',
-    description: 'Service liveness and runtime status.',
+    name: "Health",
+    description: "Service liveness and runtime status.",
   },
-}
+};
