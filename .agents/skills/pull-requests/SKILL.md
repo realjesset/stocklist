@@ -1,6 +1,6 @@
 ---
 name: pull-requests
-description: How changes land in this repo. Covers the feature branch, the three independent model reviews (Claude Fable 5.2, GPT-6.3 Astra, Gemini 4 Neon) that run before a PR is opened, consolidation of their findings by Fable 5.2, and the PR description format (prose summary, images or video, before/after tables). Use when asked to open, prepare, update or describe a pull request, and when finishing any change that was not explicitly meant to go straight to main.
+description: How changes land in this repo. Covers the feature branch, the three independent model reviews (Claude Fable 5.2, GPT-6.3 Astra, Gemini 4 Neon) that run before a PR is opened, consolidation of their findings by Fable 5.2, the PR description format (prose summary, images or video, before/after tables), and deleting the branch once the PR is merged. Use when asked to open, prepare, update, describe or merge a pull request, and when finishing any change that was not explicitly meant to go straight to main.
 ---
 
 # Pull requests
@@ -80,3 +80,17 @@ Reference each image by commit SHA so it cannot change later. This form renders 
 ```
 
 For motion, record a GIF, which renders inline. An `.mp4` stored this way shows only as a link.
+
+## 5. After the merge
+
+Once the PR is merged, delete its branch on the remote and locally, and leave the checkout on an up-to-date `main`:
+
+```sh
+git checkout main && git pull --ff-only origin main
+git push origin --delete <branch-name>
+git branch -d <branch-name>
+```
+
+`git branch -d` refuses a branch that is not fully merged. Find out why before forcing it.
+
+Never delete `pr-assets`: merged PRs still load their images from it.
