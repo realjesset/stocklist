@@ -17,6 +17,8 @@ export const reachOf = (origin: Point) =>
 export interface ThemeEffect {
   /** How long it plays, in milliseconds. */
   duration: number;
+  /** What `data-theme-fx` on <html> is set to while it plays. */
+  name: "cast" | "dissolve";
   /** Drawn over the page while the effect plays. It goes on the page as the theme swaps. */
   overlay?: HTMLCanvasElement;
   /**

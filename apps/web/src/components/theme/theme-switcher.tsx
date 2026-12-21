@@ -112,7 +112,8 @@ const ThemeSwitcher = () => {
     root.addEventListener(
       "click",
       (event) => {
-        if (event.target !== root) {
+        // Only while a change plays, and only a tap that landed on the pictures.
+        if (event.target !== root || root.dataset.themeFx === undefined) {
           return;
         }
         const buttons = groupRef.current?.querySelectorAll("button") ?? [];

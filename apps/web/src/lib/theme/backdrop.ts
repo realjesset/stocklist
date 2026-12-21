@@ -98,7 +98,10 @@ export const pauseBackdrop = () => {
 export const startBackdrop = (canvas: HTMLCanvasElement) => {
   const context = canvas.getContext("2d");
   if (!context) {
-    throw new Error("2D canvas is unavailable");
+    return () => {
+      // No drawing context was to be had, so the page goes without its backdrop and there
+      // is nothing to stop.
+    };
   }
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let config = TIER_CONFIG[getEffectTier()];

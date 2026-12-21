@@ -100,6 +100,7 @@ export const createCast = (origin: Point): ThemeEffect => {
 
   return {
     duration: spec.duration,
+    name: "cast",
     overlay: shadow,
     play: (startedAt) => {
       const root = document.documentElement;

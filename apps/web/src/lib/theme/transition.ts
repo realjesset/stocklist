@@ -58,9 +58,9 @@ const applyAtOnce = () => {
  * end, stopped by a newer change, or skipped by the browser (a hidden tab, a resized window).
  * Returns what stops it.
  */
-const runTransition = (fx: "cast" | "dissolve", effect: ThemeEffect) => {
+const runTransition = (effect: ThemeEffect) => {
   const root = document.documentElement;
-  root.dataset.themeFx = fx;
+  root.dataset.themeFx = effect.name;
 
   /** Stopped from here, by a newer change. */
   let stopped = false;
@@ -161,10 +161,14 @@ const runWarmup = () => {
   }
   warmed = true;
   measureRefreshInterval();
-  // Read now, so that the first tap does not stop to work out styles for them.
-  ditherColors("light");
-  ditherColors("dark");
-  warmCast();
+  try {
+    // Read now, so that the first tap does not stop to work out styles for them.
+    ditherColors("light");
+    ditherColors("dark");
+    warmCast();
+  } catch {
+    // No canvas to be had. The first change finds that out again and goes without its effect.
+  }
 };
 
 /** Does, while the page is idle, what the first theme change would otherwise wait for. */
@@ -203,8 +207,15 @@ export const changeTheme = (next: Theme, origin: Point) => {
     return;
   }
 
-  stopRunning =
-    next.skin === "dither"
-      ? runTransition("dissolve", dissolveInto(next, origin))
-      : runTransition("cast", createCast(origin));
+  let effect: ThemeEffect;
+  try {
+    effect =
+      next.skin === "dither" ? dissolveInto(next, origin) : createCast(origin);
+  } catch {
+    // The effect could not be set up: a browser that is out of canvas memory hands out no
+    // drawing context. It is decoration, and the theme changes without it.
+    applyAtOnce();
+    return;
+  }
+  stopRunning = runTransition(effect);
 };

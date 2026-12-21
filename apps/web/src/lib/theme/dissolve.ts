@@ -264,6 +264,7 @@ export const createDissolve = ({
 
   return {
     duration: spec.duration,
+    name: "dissolve",
     overlay: canvas,
     play: (startedAt) => {
       loop.start(startedAt);
