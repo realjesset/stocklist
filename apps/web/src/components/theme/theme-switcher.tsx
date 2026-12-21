@@ -1,7 +1,7 @@
 import { Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { MouseEvent } from "react";
 
 import { getThemeState, useSelectedTheme } from "@/lib/theme/store";
@@ -49,7 +49,7 @@ const PixelIcon = ({
 /** Sun and moon stacked in one cell; the one for the other mode is spun down to nothing. */
 const ModeIcon = ({ mode, skin }: { mode: Mode; skin: Skin }) => {
   const layer =
-    "col-start-1 row-start-1 size-5 transition-[scale,rotate,opacity] duration-300 dither:duration-200 dither:ease-[steps(3)]";
+    "col-start-1 row-start-1 size-5 transition-[scale,rotate,opacity] duration-300 motion-reduce:transition-none dither:duration-200 dither:ease-[steps(3)]";
   const sun = cn(layer, mode === "dark" && "scale-0 -rotate-90 opacity-0");
   const moon = cn(layer, mode === "light" && "scale-0 rotate-90 opacity-0");
 
@@ -90,18 +90,22 @@ const pick = (skin: Skin) => (event: MouseEvent<HTMLButtonElement>) => {
  */
 const ThemeSwitcher = () => {
   const selected = useSelectedTheme();
+  const hintId = useId();
   const groupRef = useRef<HTMLFieldSetElement>(null);
 
   useEffect(() => {
     for (const font of SKIN_FONTS) {
-      void document.fonts.load(font);
+      document.fonts.load(font).catch(() => {
+        // The font could not be fetched: its fallback shows, as it would have anyway.
+      });
     }
     warmTransitions();
   }, []);
 
   // While a theme change plays, the browser shows pictures of the page and every tap lands on
   // <html>, not on what is drawn under the finger. Taps over the switcher are handed to its
-  // buttons, so a tap in the middle of a change still counts.
+  // buttons, so a tap in the middle of a change still counts. (`pointer-events: none` on the
+  // pictures does not let taps through: tried, and they still land on <html>.)
   useEffect(() => {
     const root = document.documentElement;
     const controller = new AbortController();
@@ -137,6 +141,13 @@ const ThemeSwitcher = () => {
       className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 grid grid-cols-2 rounded-full bg-card p-1 shadow-lg ring-1 ring-foreground/10 [view-transition-name:theme-switcher] dither:border-2 dither:border-border dither:p-0.5 dither:shadow-none dither:ring-0"
     >
       <legend className="sr-only">Theme</legend>
+      {/* Read out when it changes: the buttons' names and pressed states can stay the same. */}
+      <output className="sr-only">
+        {SKIN_LABELS[selected.skin]} theme, {selected.mode}
+      </output>
+      <span id={hintId} hidden>
+        Press again to switch to {otherMode(selected.mode)}.
+      </span>
       <span
         aria-hidden="true"
         data-side={selected.skin === "dither" ? "end" : "start"}
@@ -149,11 +160,8 @@ const ThemeSwitcher = () => {
             key={skin}
             type="button"
             aria-pressed={on}
-            aria-label={
-              on
-                ? `${SKIN_LABELS[skin]} theme, ${selected.mode}. Switch to ${otherMode(selected.mode)}.`
-                : `${SKIN_LABELS[skin]} theme`
-            }
+            aria-label={`${SKIN_LABELS[skin]} theme`}
+            aria-describedby={on ? hintId : undefined}
             onClick={pick(skin)}
             className="relative grid size-11 place-items-center rounded-full text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 aria-pressed:text-primary-foreground"
           >

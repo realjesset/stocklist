@@ -205,14 +205,18 @@
     0.1777 0.0251 144.43
   ); /* #0a140a: outlines are ink, not hairlines */
   --input: oklch(0.1777 0.0251 144.43); /* #0a140a */
-  --ring: oklch(0.4736 0.1197 151.41); /* #106e37 mid green */
+  /* #0a140a ink: components draw the ring at 50%, where ink is 3.4:1 on the paper */
+  --ring: oklch(0.1777 0.0251 144.43);
   --device: oklch(0.1777 0.0251 144.43); /* #0a140a */
-  /* The backdrop (lib/theme/backdrop.ts) draws in these: three greens, darkest first. */
+  /*
+   * The backdrop and the dissolve (lib/theme/palette.ts) draw in these: three greens, darkest
+   * first, an amber accent, and a colour for fine lines that stands out from the page.
+   */
   --dither-deep: oklch(0.291 0.0687 152.63); /* #07351a */
   --dither-mid: oklch(0.4736 0.1197 151.41); /* #106e37 */
   --dither-bright: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
-  --dither-rim: oklch(0.619 0.1338 70.07); /* #b87501 amber, darkened */
-  --dither-dust: oklch(0.291 0.0687 152.63); /* #07351a */
+  --dither-accent: oklch(0.619 0.1338 70.07); /* #b87501 amber, darkened */
+  --dither-line: oklch(0.291 0.0687 152.63); /* #07351a */
 }
 
 [data-skin="dither"].dark {
@@ -242,20 +246,21 @@
   ); /* #050a06: the darkest shade is the page itself */
   --dither-mid: oklch(0.4736 0.1197 151.41); /* #106e37 */
   --dither-bright: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
-  --dither-rim: oklch(0.8305 0.1595 78.48); /* #ffb932 amber */
-  --dither-dust: oklch(0.9462 0.0318 130.59); /* #e6f2dc */
+  --dither-accent: oklch(0.8305 0.1595 78.48); /* #ffb932 amber */
+  --dither-line: oklch(0.9462 0.0318 130.59); /* #e6f2dc */
 }
 
 /*
  * Ordered-dither shading for any filled element: dots of the text colour that thicken towards
  * the bottom edge and turn solid there, the way a gradient would. `--dither-fade` is a 4x4
  * Bayer ramp in eight steps, drawn at `--dither-px` per dot; hover and press pull it upwards.
+ * The element has to be positioned (`relative` or any other): the utility leaves that to it,
+ * so that it does not override an `absolute` or `fixed` of the element's own.
  */
 @utility dither-shade {
   --dither-px: 2px;
   --dither-top: 6px;
   --dither-fade: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM1 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM0 8h3v1h-3zM1 9h1v1h-1zM3 9h1v1h-1zM0 10h4v1h-4zM1 11h1v1h-1zM3 11h1v1h-1zM0 12h4v1h-4zM0 13h2v1h-2zM3 13h1v1h-1zM0 14h4v1h-4zM0 15h4v1h-4z'/%3E%3C/svg%3E");
-  position: relative;
   isolation: isolate;
 
   &::before {
@@ -263,6 +268,8 @@
     position: absolute;
     inset: 0;
     z-index: -1;
+    /* Without it the shading's square corners show past the element's round ones. */
+    border-radius: inherit;
     pointer-events: none;
     background-color: color-mix(in oklch, currentColor 24%, transparent);
     mask-image: var(--dither-fade), linear-gradient(#000, #000);
@@ -274,6 +281,10 @@
       0 var(--dither-top),
       0 calc(var(--dither-top) + var(--dither-px) * 16);
     transition: mask-position 160ms steps(2);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   &:hover {
@@ -309,6 +320,12 @@
   --thumb-inset: 0.125rem;
   transition-timing-function: steps(3, end);
 }
+@media (prefers-reduced-motion: reduce) {
+  .theme-thumb,
+  .theme-thumb[data-side="end"] {
+    transition: none;
+  }
+}
 
 /*
  * Theme changes (lib/theme/transition.ts) are view transitions. The old theme's picture and
@@ -327,6 +344,7 @@ html[data-theme-fx]::view-transition-new(root) {
  * Changing tokens on <html> starts CSS transitions on controls across the page (borders,
  * letter-spacing, radii), forcing per-frame layout and repaint of the live new snapshot.
  * Freeze those while a theme change plays, keeping the switcher's own thumb and icon motion.
+ * A change without an animation is frozen the same way, for the moment its styles are set.
  */
 html[data-theme-fx] :not([data-theme-switcher], [data-theme-switcher] *),
 html[data-theme-fx]
@@ -339,7 +357,7 @@ html[data-theme-fx]
 
 /*
  * Classic theme change: static 200x200 shadow ring canvas scaled from the switcher on the
- * compositor via Web Animations (`lib/theme/transition.ts`), alongside a `clip-path: circle()`
+ * compositor via Web Animations (`lib/theme/cast.ts`), alongside a `clip-path: circle()`
  * reveal on `::view-transition-new(root)`. Separate transition name so the reveal never clips it.
  */
 .theme-cast {

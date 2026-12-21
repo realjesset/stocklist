@@ -1,6 +1,6 @@
-import { bayerAt, packRgb, toRgb } from "./dither";
-import { reachOf } from "./geometry";
-import type { Point } from "./geometry";
+import { BAYER_LEVELS, bayerAt } from "./dither";
+import { reachOf } from "./effect";
+import type { Point, ThemeEffect } from "./effect";
 import { getEffectTier } from "./tier";
 import type { EffectTier } from "./tier";
 
@@ -10,14 +10,14 @@ import type { EffectTier } from "./tier";
  * high, coarser dots and a shorter run on mid and low.
  */
 
-/** Colours of the theme coming in. */
+/** Colours of the theme coming in, each packed for `ImageData` (see palette.ts). */
 export interface DissolveColors {
   /** The text colour. */
-  ink: string;
+  ink: number;
   /** The middle green. */
-  mid: string;
+  mid: number;
   /** The page background. */
-  page: string;
+  page: number;
 }
 
 interface DissolveOptions {
@@ -71,8 +71,8 @@ const DISSOLVE_SPECS: Record<EffectTier, DissolveSpec> = {
 };
 
 /**
- * How fast the dots thicken towards the middle of the wave. Above 16, the number of dither
- * levels, the middle is solid: here for the inner 40% of the wave's width on either side.
+ * How fast the dots thicken towards the middle of the wave. Above the number of dither
+ * levels the middle is solid: here for the inner 40% of the wave's width on either side.
  */
 const DISSOLVE_GAIN = 27;
 /** How far the wave's edge wanders from a true circle, in CSS pixels. */
@@ -86,10 +86,11 @@ const DISSOLVE_SWAY = 14;
  * Instead of precomputing per-pixel distance grids on tap or scanning the whole canvas every
  * frame, each frame walks only the horizontal spans intersecting the active annulus and
  * uploads only the dirty bounding box.
- *
- * Nothing shows until `play` is called. The canvas goes on the page as the theme swaps.
  */
-export const createDissolve = ({ colors, origin }: DissolveOptions) => {
+export const createDissolve = ({
+  colors,
+  origin,
+}: DissolveOptions): ThemeEffect => {
   const spec = DISSOLVE_SPECS[getEffectTier()];
   const { dot } = spec;
   const { canvas, context } = createFxCanvas(dot);
@@ -103,16 +104,16 @@ export const createDissolve = ({ colors, origin }: DissolveOptions) => {
   // farthest corner, so that the whole wave enters and leaves the screen.
   const travel = reach + band * 2;
 
-  const ink = packRgb(toRgb(colors.ink));
-  const mid = packRgb(toRgb(colors.mid));
-  const page = packRgb(toRgb(colors.page));
   // Dots that come on first are dark, the next ones green, and the rest fill in the page.
-  const colorByLevel = Uint32Array.from({ length: 16 }, (_, level) => {
-    if (level < 1) {
-      return ink;
+  const colorByLevel = Uint32Array.from(
+    { length: BAYER_LEVELS },
+    (_, level) => {
+      if (level < 1) {
+        return colors.ink;
+      }
+      return level < 4 ? colors.mid : colors.page;
     }
-    return level < 4 ? mid : page;
-  });
+  );
 
   const image = context.createImageData(cols, rows);
   const pixels = new Uint32Array(image.data.buffer);
@@ -133,11 +134,18 @@ export const createDissolve = ({ colors, origin }: DissolveOptions) => {
   const originX = origin.x;
   const originY = origin.y;
   const invDot = 1 / dot;
+  // The boxes around the dots of the frame before and of this one, in canvas pixels. A box
+  // with its minimum past its maximum is empty.
   let prevMinX = cols;
   let prevMinY = rows;
   let prevMaxX = 0;
   let prevMaxY = 0;
+  let curMinX = cols;
+  let curMinY = rows;
+  let curMaxX = 0;
+  let curMaxY = 0;
 
+  /** Draws one row's dots from `startX` up to `endX` and widens this frame's box to them. */
   const paintSpan = (
     y: number,
     rowOffset: number,
@@ -156,31 +164,31 @@ export const createDissolve = ({ colors, origin }: DissolveOptions) => {
       if (off < band) {
         const order = bayerAt(x, y);
         if (order < (1 - off * invBand) * DISSOLVE_GAIN) {
-          pixels[rowOffset + x] = colorByLevel[order] ?? page;
-          if (x < minWritten) {
-            minWritten = x;
-          }
-          if (x + 1 > maxWritten) {
-            maxWritten = x + 1;
-          }
+          pixels[rowOffset + x] = colorByLevel[order] ?? colors.page;
+          minWritten = Math.min(minWritten, x);
+          maxWritten = Math.max(maxWritten, x + 1);
         }
       }
     }
-    return maxWritten > minWritten ? [minWritten, maxWritten] : undefined;
+    if (maxWritten > minWritten) {
+      curMinX = Math.min(curMinX, minWritten);
+      curMaxX = Math.max(curMaxX, maxWritten);
+      curMinY = Math.min(curMinY, y);
+      curMaxY = Math.max(curMaxY, y + 1);
+    }
   };
 
   const loop = createLoop((elapsed) => {
-    const progress = Math.min(1, elapsed / spec.duration);
+    const progress = Math.max(0, Math.min(1, elapsed / spec.duration));
     const middle = progress * travel - band;
 
     if (prevMaxY > prevMinY) {
       pixels.fill(0, prevMinY * cols, prevMaxY * cols);
     }
-
-    let curMinX = cols;
-    let curMinY = rows;
-    let curMaxX = 0;
-    let curMaxY = 0;
+    curMinX = cols;
+    curMinY = rows;
+    curMaxX = 0;
+    curMaxY = 0;
 
     // Conservative outer and inner circle bounds accounting for maximum sway perturbation.
     const rOut = middle + band + DISSOLVE_SWAY;
@@ -191,29 +199,6 @@ export const createDissolve = ({ colors, origin }: DissolveOptions) => {
       const rInSq = rIn * rIn;
       const minY = Math.max(0, Math.floor((originY - rOut) * invDot));
       const maxY = Math.min(rows, Math.ceil((originY + rOut) * invDot));
-
-      const recordBounds = (
-        bounds: readonly number[] | undefined,
-        y: number
-      ) => {
-        if (!bounds) {
-          return;
-        }
-        const left = bounds[0] ?? cols;
-        const right = bounds[1] ?? 0;
-        if (left < curMinX) {
-          curMinX = left;
-        }
-        if (right > curMaxX) {
-          curMaxX = right;
-        }
-        if (y < curMinY) {
-          curMinY = y;
-        }
-        if (y + 1 > curMaxY) {
-          curMaxY = y + 1;
-        }
-      };
 
       for (let y = minY; y < maxY; y += 1) {
         const dy = (y + 0.5) * dot - originY;
@@ -242,22 +227,13 @@ export const createDissolve = ({ colors, origin }: DissolveOptions) => {
             Math.min(rightOut, Math.floor((originX + xInner) * invDot))
           );
           if (leftOut < leftIn) {
-            recordBounds(
-              paintSpan(y, rowOffset, dySq, swayY, middle, leftOut, leftIn),
-              y
-            );
+            paintSpan(y, rowOffset, dySq, swayY, middle, leftOut, leftIn);
           }
           if (rightIn < rightOut) {
-            recordBounds(
-              paintSpan(y, rowOffset, dySq, swayY, middle, rightIn, rightOut),
-              y
-            );
+            paintSpan(y, rowOffset, dySq, swayY, middle, rightIn, rightOut);
           }
         } else {
-          recordBounds(
-            paintSpan(y, rowOffset, dySq, swayY, middle, leftOut, rightOut),
-            y
-          );
+          paintSpan(y, rowOffset, dySq, swayY, middle, leftOut, rightOut);
         }
       }
     }
@@ -287,12 +263,9 @@ export const createDissolve = ({ colors, origin }: DissolveOptions) => {
   });
 
   return {
-    canvas,
-    /**
-     * Starts the wave, with `startedAt` as its time zero on the clock of `performance.now()`.
-     * Returns the animation it put on the new theme's picture, for the caller to cancel.
-     */
-    play: (startedAt: number) => {
+    duration: spec.duration,
+    overlay: canvas,
+    play: (startedAt) => {
       loop.start(startedAt);
       const at = `at ${origin.x}px ${origin.y}px`;
       // The circle's edge is the middle of the wave: closed until the middle is on screen.
@@ -310,9 +283,8 @@ export const createDissolve = ({ colors, origin }: DissolveOptions) => {
       );
       // The same time zero as the dots, so that neither runs a frame ahead.
       reveal.startTime = startedAt;
-      return reveal;
+      return [reveal];
     },
-    /** Stops the drawing and takes the canvas off the page. */
     stop: () => {
       loop.stop();
       canvas.remove();

@@ -142,7 +142,7 @@ export const tape: Backdrop = ({ cols, rows }) => {
           const at = (((x + travel) % span) + span) % span;
           const tone = ink[inkRow + Math.floor(at / SCALE)] ?? 0;
           if (tone !== 0 && dotOn(x, top + y, density)) {
-            pixels[row + x] = tone === ROSE ? palette.mid : palette.rim;
+            pixels[row + x] = tone === ROSE ? palette.mid : palette.accent;
           }
         }
       }

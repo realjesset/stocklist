@@ -91,7 +91,7 @@ export const heatmap: Backdrop = (grid) => {
           tile.top,
           width,
           height,
-          palette.rim,
+          palette.accent,
           level
         );
       } else {

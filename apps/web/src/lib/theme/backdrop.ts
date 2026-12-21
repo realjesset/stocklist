@@ -1,21 +1,13 @@
 import { BACKDROPS, getBackdrop, subscribeBackdrop } from "./backdrops/choice";
-import type { Painter, Palette } from "./backdrops/shared";
-import { packRgb, readTokens, toRgb } from "./dither";
+import type { Painter } from "./backdrops/shared";
+import { ditherColors } from "./palette";
 import { getEffectTier, subscribeEffectTier } from "./tier";
 import type { EffectTier } from "./tier";
 
 /*
  * The dither skin's page background: an animated scene (backdrops/ has them) on a canvas
- * under the page, drawn a few CSS pixels per dot in the skin's `--dither-*` colours.
+ * under the page, drawn a few CSS pixels per dot in the skin's colours (palette.ts).
  */
-
-export const BACKDROP_TOKEN_NAMES = [
-  "--dither-deep",
-  "--dither-mid",
-  "--dither-bright",
-  "--dither-rim",
-  "--dither-dust",
-] as const;
 
 interface TierConfig {
   /** The longer side of the viewport is at most this many dots. */
@@ -34,85 +26,43 @@ const TIER_CONFIG: Record<EffectTier, TierConfig> = {
   mid: { dotDivisor: 320, fine: true, frameInterval: 1000 / 12, minDot: 5 },
 };
 
+/**
+ * A frame is drawn up to this much early. The intervals above are whole numbers of 60 Hz
+ * frames, and without the slack a frame that arrives a hair early would wait for the next.
+ */
+const FRAME_SLACK_MS = 4;
+
 interface Scene {
   cols: number;
   image: ImageData;
-  key: string;
   paint: Painter;
   /** The image's dots as one word each, row by row. */
   pixels: Uint32Array;
   rows: number;
 }
 
-let cachedScene: Scene | undefined;
-
-const getScene = (width: number, height: number, config: TierConfig): Scene => {
+const createScene = (config: TierConfig): Scene => {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
   const dot = Math.max(
     config.minDot,
     Math.ceil(Math.max(width, height) / config.dotDivisor)
   );
-  const cols = Math.ceil(width / dot);
-  const rows = Math.ceil(height / dot);
-  const id = getBackdrop();
-  const key = `${id}:${cols}x${rows}:${config.fine}`;
-  if (cachedScene?.key === key) {
-    return cachedScene;
-  }
+  // At least one dot each way: an image cannot be empty, and a window can be sized to nothing.
+  const cols = Math.max(1, Math.ceil(width / dot));
+  const rows = Math.max(1, Math.ceil(height / dot));
   const image = new ImageData(cols, rows);
-  cachedScene = {
+  return {
     cols,
     image,
-    key,
-    paint: BACKDROPS[id]({ cols, fine: config.fine, rows }),
+    paint: BACKDROPS[getBackdrop()]({ cols, fine: config.fine, rows }),
     pixels: new Uint32Array(image.data.buffer),
     rows,
   };
-  return cachedScene;
 };
 
-const packPalette = (tokens: readonly string[]): Palette => {
-  const [deep = "", mid = "", bright = "", rim = "", dust = ""] = tokens;
-  return {
-    bright: packRgb(toRgb(bright)),
-    deep: packRgb(toRgb(deep)),
-    dust: packRgb(toRgb(dust)),
-    mid: packRgb(toRgb(mid)),
-    rim: packRgb(toRgb(rim)),
-  };
-};
-
-// Cached per mode ("light" / "dark") so switching modes never forces a synchronous style flush.
-const paletteCache = new Map<string, Palette>();
-
-const readPalette = (): Palette => {
-  const mode = document.documentElement.classList.contains("dark")
-    ? "dark"
-    : "light";
-  const cached = paletteCache.get(mode);
-  if (cached) {
-    return cached;
-  }
-  const palette = packPalette(
-    readTokens(document.documentElement, BACKDROP_TOKEN_NAMES)
-  );
-  paletteCache.set(mode, palette);
-  return palette;
-};
-
-/** Caches a mode's backdrop palette from tokens already read during idle warmup. */
-export const primeBackdropPalette = (
-  mode: "dark" | "light",
-  tokens: readonly string[]
-) => {
-  if (!paletteCache.has(mode)) {
-    paletteCache.set(mode, packPalette(tokens));
-  }
-};
-
-/** Sets the scene up during idle time so the first switch into dither never stalls on it. */
-export const warmBackdrop = () => {
-  getScene(window.innerWidth, window.innerHeight, TIER_CONFIG[getEffectTier()]);
-};
+const currentMode = () =>
+  document.documentElement.classList.contains("dark") ? "dark" : "light";
 
 // A theme change on the lightest tier pauses the backdrop, so that the two do not compete for
 // frames. Each caller holds its own token; overlapping changes keep it paused until all end.
@@ -144,25 +94,24 @@ export const pauseBackdrop = () => {
   };
 };
 
-/**
- * Draws the backdrop on the canvas until the returned function is called. Its colours are the
- * document's `--dither-*` tokens, read again whenever the theme on <html> changes.
- */
+/** Draws the backdrop on the canvas, in the page's dither colours, until the returned function is called. */
 export const startBackdrop = (canvas: HTMLCanvasElement) => {
   const context = canvas.getContext("2d");
   if (!context) {
     throw new Error("2D canvas is unavailable");
   }
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let config = TIER_CONFIG[getEffectTier()];
-  let palette = readPalette();
+  let palette = ditherColors(currentMode());
   let scene: Scene | undefined;
-  let frameId = 0;
-  let paintedAt = -config.frameInterval;
+  /** The next frame of the running loop, and of a single redraw while it stands still. */
+  let loopId = 0;
+  let redrawId = 0;
+  let paintedAt = -Infinity;
   let lastTime = 0;
 
   const render = (time: number) => {
-    scene ??= getScene(window.innerWidth, window.innerHeight, config);
+    scene ??= createScene(config);
     if (canvas.width !== scene.cols || canvas.height !== scene.rows) {
       canvas.width = scene.cols;
       canvas.height = scene.rows;
@@ -173,74 +122,78 @@ export const startBackdrop = (canvas: HTMLCanvasElement) => {
     lastTime = time;
   };
 
-  const stopLoop = () => {
-    if (frameId !== 0) {
-      cancelAnimationFrame(frameId);
-      frameId = 0;
-    }
-  };
-
   const frame = (time: number) => {
-    if (pauseTokens.size > 0) {
-      frameId = 0;
-      return;
-    }
-    if (time - paintedAt >= config.frameInterval) {
+    if (time - paintedAt >= config.frameInterval - FRAME_SLACK_MS) {
       paintedAt = time;
       render(time);
     }
-    frameId = requestAnimationFrame(frame);
+    loopId = requestAnimationFrame(frame);
   };
 
-  const startLoop = () => {
-    if (still || pauseTokens.size > 0 || frameId !== 0) {
-      return;
+  /** It stands still for people who asked for less motion, and while it is paused. */
+  const isHeld = () => reducedMotion.matches || pauseTokens.size > 0;
+
+  /** Sets it moving or stops it, whichever `isHeld` says. */
+  const syncLoop = () => {
+    if (isHeld()) {
+      cancelAnimationFrame(loopId);
+      loopId = 0;
+    } else if (loopId === 0) {
+      loopId = requestAnimationFrame(frame);
     }
-    frameId = requestAnimationFrame(frame);
   };
 
   /** Shows a change in what it draws from (colours, scene, size) on the next frame. */
-  const refresh = () => {
-    if (still) {
-      render(0);
-    } else if (pauseTokens.size > 0) {
-      // One frame, at the moment it stopped at, without setting it moving again.
-      stopLoop();
-      frameId = requestAnimationFrame((time) => {
-        frameId = 0;
-        render(lastTime || time);
-      });
-    } else {
+  const redraw = () => {
+    if (!isHeld()) {
       // The running loop draws on its next frame instead of waiting out its interval.
-      paintedAt = -config.frameInterval;
+      paintedAt = -Infinity;
+    } else if (redrawId === 0) {
+      redrawId = requestAnimationFrame((time) => {
+        redrawId = 0;
+        // Paused, it shows the moment it stopped at; with less motion, always the same one.
+        render(reducedMotion.matches ? 0 : lastTime || time);
+      });
     }
   };
 
   const onPauseChange = () => {
-    if (pauseTokens.size > 0) {
-      stopLoop();
-    } else {
+    if (pauseTokens.size === 0) {
       // Wait one full interval after the theme change is cleared away before moving again,
       // so that the first frame drawn never lands on the one that clears it.
       paintedAt = performance.now();
-      startLoop();
     }
+    syncLoop();
+  };
+
+  const onMotionChange = () => {
+    syncLoop();
+    redraw();
   };
 
   const rebuild = () => {
     config = TIER_CONFIG[getEffectTier()];
     scene = undefined;
-    refresh();
+    redraw();
+  };
+
+  const onResize = () => {
+    scene = undefined;
+    // While it moves, the loop rebuilds the scene at its own pace: once per drawn frame, not
+    // once per resize event.
+    if (isHeld()) {
+      redraw();
+    }
   };
 
   const themeWatch = new MutationObserver(() => {
-    // Switching away from dither triggers this microtask before React unmounts the backdrop;
-    // bail out so we never force a synchronous style read for a canvas that is hiding.
+    // Leaving the dither skin sets this off before React takes the backdrop down; there is
+    // nothing to draw for a canvas that is about to be hidden.
     if (document.documentElement.dataset.skin !== "dither") {
       return;
     }
-    palette = readPalette();
-    refresh();
+    palette = ditherColors(currentMode());
+    redraw();
   });
   themeWatch.observe(document.documentElement, {
     attributeFilter: ["class", "data-skin"],
@@ -249,21 +202,21 @@ export const startBackdrop = (canvas: HTMLCanvasElement) => {
   pauseListeners.add(onPauseChange);
   const stopTierWatch = subscribeEffectTier(rebuild);
   const stopChoiceWatch = subscribeBackdrop(rebuild);
-  window.addEventListener("resize", rebuild);
+  window.addEventListener("resize", onResize);
+  reducedMotion.addEventListener("change", onMotionChange);
 
-  if (still || pauseTokens.size > 0) {
-    refresh();
-  } else {
-    startLoop();
-  }
+  syncLoop();
+  redraw();
 
   return () => {
-    stopLoop();
+    cancelAnimationFrame(loopId);
+    cancelAnimationFrame(redrawId);
     pauseListeners.delete(onPauseChange);
     stopTierWatch();
     stopChoiceWatch();
     themeWatch.disconnect();
-    window.removeEventListener("resize", rebuild);
+    window.removeEventListener("resize", onResize);
+    reducedMotion.removeEventListener("change", onMotionChange);
     // Release the backing store while the classic skin is active.
     canvas.width = 0;
     canvas.height = 0;

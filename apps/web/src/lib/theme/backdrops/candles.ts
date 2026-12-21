@@ -35,7 +35,7 @@ export const candles: Backdrop = (grid) => {
         for (let x = 0; x < cols; x += 4) {
           // Only under the chart, so that the lines stay off the page's content.
           if (y > horizon(x) - lift - swing) {
-            pixels[y * cols + x] = palette.dust;
+            pixels[y * cols + x] = palette.line;
           }
         }
       }
@@ -51,7 +51,7 @@ export const candles: Backdrop = (grid) => {
       const open = closeOf(index - 1);
       const close = closeOf(index);
       const rose = close >= open;
-      const color = rose ? palette.mid : palette.rim;
+      const color = rose ? palette.mid : palette.accent;
       const top = Math.round(middle - Math.max(open, close));
       const height = Math.max(1, Math.round(Math.abs(close - open)));
 

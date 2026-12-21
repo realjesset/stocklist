@@ -1,7 +1,7 @@
 /*
  * Picks an effect tier for the device so full effects run on capable hardware and lighter
  * versions of the same effects run on weaker phones or slower browsers. Starts from static
- * hardware hints and steps down when live frames during any transition miss budget.
+ * hardware hints and steps down when the frames of a theme change run late.
  */
 
 export type EffectTier = "high" | "mid" | "low";
@@ -14,18 +14,27 @@ const TIER_RANK: Record<EffectTier, number> = {
   mid: 1,
 };
 
-/** Frame gap (ms) considered a dropped frame during an active animation (below ~36 fps). */
-const SLOW_FRAME_MS = 28;
-/** Gaps longer than this usually come from a backgrounded tab, not rendering load. */
-const IGNORE_GAP_MS = 250;
-/** Low enough that a 12-15 fps run over ~700 ms still produces enough samples to step down. */
-const MIN_SAMPLES = 5;
-const MAX_SLOW_FRAMES = 3;
-const MAX_SLOW_RATIO = 0.3;
-const MAX_AVG_FRAME_MS = 24;
-/** Severe lag (~25 fps or worse) skips straight from high to low so the next tap is smooth. */
-const SEVERE_AVG_FRAME_MS = 40;
-const SEVERE_SLOW_RATIO = 0.6;
+/** The frame interval of a 60 Hz display: the shortest one the budgets are worked out from. */
+const FRAME_60HZ_MS = 1000 / 60;
+/** No display is slower than this. A longer frame while idle is the device, not its screen. */
+const MAX_REFRESH_MS = 1000 / 24;
+/** Idle frames timed to learn the display's interval. */
+const REFRESH_SAMPLES = 10;
+
+// The budgets, as multiples of the display's frame interval: 28, 24 and 40 ms at 60 Hz.
+/** A frame longer than this is late. */
+const LATE_FRAME = 1.7;
+/** An average frame longer than this steps the tier down. */
+const MAX_AVG_FRAME = 1.45;
+/** An average frame longer than this skips from high straight to low: the next tap is smooth. */
+const SEVERE_AVG_FRAME = 2.4;
+/**
+ * The share of late frames that steps the tier down: one in seven. A few stray ones, from a
+ * garbage collection or another program, do not.
+ */
+const MAX_LATE_RATIO = 0.15;
+/** Frames have to add up to this long to be judged at all. */
+const MIN_SAMPLED_MS = 300;
 
 const isEffectTier = (value: unknown): value is EffectTier =>
   value === "high" || value === "mid" || value === "low";
@@ -61,7 +70,6 @@ const detectInitialTier = (): EffectTier => {
   const cores = navigator.hardwareConcurrency || 0;
   const memory = readDeviceMemory();
   const dpr = window.devicePixelRatio || 1;
-  const area = window.innerWidth * window.innerHeight;
 
   if (
     (memory !== undefined && memory <= 2) ||
@@ -73,8 +81,8 @@ const detectInitialTier = (): EffectTier => {
 
   // A core count of four on its own decides nothing: Safari reports four on every iPhone,
   // the fastest included, and has no `deviceMemory`. Such a device starts on the full effect
-  // and `reportTransitionFrames` steps it down if its frames run late.
-  if ((memory !== undefined && memory <= 4) || (dpr >= 3 && area > 450_000)) {
+  // and steps down if its frames run late.
+  if (memory !== undefined && memory <= 4) {
     return "mid";
   }
 
@@ -112,9 +120,37 @@ const setTier = (next: EffectTier) => {
   }
 };
 
+/** The display's frame interval. A 60 Hz screen is assumed until it has been measured. */
+let refreshInterval = FRAME_60HZ_MS;
+
 /**
- * Evaluates frame intervals recorded during a transition (excluding the initial view-transition
- * capture frame). Steps down one tier on moderate jank, or straight to low on severe lag.
+ * Times a few frames while the page is idle to learn the display's own frame interval. Where
+ * the browser caps frames to save power (Safari does, at 30 a second, in Low Power Mode),
+ * every frame of a theme change is that long however light the effect is, and stepping the
+ * tier down would only make it look worse.
+ */
+export const measureRefreshInterval = () => {
+  const deltas: number[] = [];
+  let prev = 0;
+  const tick = (now: number) => {
+    if (prev !== 0) {
+      deltas.push(now - prev);
+    }
+    prev = now;
+    if (deltas.length < REFRESH_SAMPLES) {
+      requestAnimationFrame(tick);
+      return;
+    }
+    // The third shortest: the display shows in the fastest frames, and one or two come early.
+    deltas.sort((a, b) => a - b);
+    refreshInterval = Math.min(MAX_REFRESH_MS, deltas[2] ?? FRAME_60HZ_MS);
+  };
+  requestAnimationFrame(tick);
+};
+
+/**
+ * Judges the frame intervals of one theme change against the display's own interval. Steps
+ * down one tier when frames ran late, or straight from high to low when they ran very late.
  */
 const reportTransitionFrames = (deltas: readonly number[]) => {
   const tier = getEffectTier();
@@ -122,47 +158,36 @@ const reportTransitionFrames = (deltas: readonly number[]) => {
     return;
   }
 
-  let count = 0;
-  let slow = 0;
+  // A faster display gets no stricter budget: 60 frames a second is smooth on any of them.
+  const frame = Math.max(FRAME_60HZ_MS, refreshInterval);
   let total = 0;
+  let late = 0;
   for (const delta of deltas) {
-    if (delta > 0 && delta < IGNORE_GAP_MS) {
-      count += 1;
-      total += delta;
-      if (delta > SLOW_FRAME_MS) {
-        slow += 1;
-      }
+    total += delta;
+    if (delta > frame * LATE_FRAME) {
+      late += 1;
     }
   }
-
-  if (count < MIN_SAMPLES) {
+  // Too little to go by. A device so slow that it drew only a few frames is still judged:
+  // those few frames add up to the whole length of the effect.
+  if (total < MIN_SAMPLED_MS) {
     return;
   }
 
-  const avg = total / count;
-  const slowRatio = slow / count;
-
-  if (
-    tier === "high" &&
-    (avg > SEVERE_AVG_FRAME_MS || slowRatio >= SEVERE_SLOW_RATIO)
-  ) {
+  const avg = total / deltas.length;
+  if (tier === "high" && avg > frame * SEVERE_AVG_FRAME) {
     setTier("low");
     return;
   }
-
-  if (
-    slow >= MAX_SLOW_FRAMES ||
-    slowRatio >= MAX_SLOW_RATIO ||
-    avg > MAX_AVG_FRAME_MS
-  ) {
+  if (late / deltas.length >= MAX_LATE_RATIO || avg > frame * MAX_AVG_FRAME) {
     setTier(tier === "high" ? "mid" : "low");
   }
 };
 
 export interface FrameSampler {
-  /** Cancels sampling without reporting (for interrupted transitions). */
+  /** Stops sampling without judging the frames: for a change that did not run to its end. */
   cancel: () => void;
-  /** Stops sampling and evaluates the collected intervals. */
+  /** Stops sampling and judges the frames. */
   finish: () => void;
 }
 
@@ -176,8 +201,8 @@ const NOOP_SAMPLER: FrameSampler = {
 };
 
 /**
- * Lightweight rAF sampler that times the frames of a transition. Starts after
- * `transition.ready`, so the initial snapshot capture frame is excluded.
+ * Times the frames of a theme change. It is started once the change is on screen, so the
+ * frame in which the browser takes its pictures of the page is left out.
  */
 export const startFrameSampler = (): FrameSampler => {
   if (getEffectTier() === "low") {
@@ -190,9 +215,6 @@ export const startFrameSampler = (): FrameSampler => {
   let active = true;
 
   const tick = (now: number) => {
-    if (!active) {
-      return;
-    }
     if (prev !== 0) {
       deltas.push(now - prev);
     }
@@ -200,15 +222,16 @@ export const startFrameSampler = (): FrameSampler => {
     frameId = requestAnimationFrame(tick);
   };
 
-  frameId = requestAnimationFrame(tick);
-
   const stop = () => {
     active = false;
-    if (frameId !== 0) {
-      cancelAnimationFrame(frameId);
-      frameId = 0;
-    }
+    cancelAnimationFrame(frameId);
+    document.removeEventListener("visibilitychange", stop);
   };
+
+  frameId = requestAnimationFrame(tick);
+  // A tab that is hidden or shown part of the way gets no frames, or slow ones, for reasons
+  // that have nothing to do with the device.
+  document.addEventListener("visibilitychange", stop);
 
   return {
     cancel: stop,

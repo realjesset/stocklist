@@ -1,4 +1,5 @@
 import { BAYER_LEVELS, bayerAt } from "../dither";
+import type { DitherColors } from "../palette";
 
 /** The grid a backdrop draws on: one cell per dither dot. */
 export interface Grid {
@@ -8,27 +9,13 @@ export interface Grid {
   rows: number;
 }
 
-/** The dither skin's backdrop colours, packed for `ImageData` (see `packRgb`). */
-export interface Palette {
-  /** The lime highlight. */
-  bright: number;
-  /** The darkest green. In dark mode it is the page colour itself. */
-  deep: number;
-  /** Ink that stands out from the page in both modes: dark on light, pale on dark. */
-  dust: number;
-  /** The middle green. */
-  mid: number;
-  /** The amber accent. */
-  rim: number;
-}
-
 /**
  * Draws one frame into `pixels`: one word per dot, row by row, cleared beforehand. `time` is
  * in milliseconds and only ever grows.
  */
 export type Painter = (
   pixels: Uint32Array,
-  palette: Palette,
+  palette: DitherColors,
   time: number
 ) => void;
 

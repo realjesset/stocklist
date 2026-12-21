@@ -35,7 +35,7 @@ export const chart: Backdrop = (grid) => {
 
     const last = lineAt(cols - 1, drift) * cols;
     for (let x = 0; x < cols; x += 4) {
-      pixels[last + x] = palette.dust;
+      pixels[last + x] = palette.line;
     }
 
     for (let x = 0; x < cols; x += 1) {
@@ -45,7 +45,7 @@ export const chart: Backdrop = (grid) => {
         const below = y - line;
         let color = 0;
         if (below < LINE) {
-          color = palette.rim;
+          color = palette.accent;
         } else {
           // From 1.7 at the line, where most dots are lime, down to 0 at the bottom.
           const shade = (1 - below / depth) ** 1.4 * 1.7;

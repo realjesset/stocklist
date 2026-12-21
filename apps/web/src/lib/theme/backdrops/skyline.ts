@@ -1,5 +1,6 @@
+import type { DitherColors } from "../palette";
 import { createHorizon, fillDots, hash } from "./shared";
-import type { Backdrop, Grid, Palette } from "./shared";
+import type { Backdrop, Grid } from "./shared";
 
 /** Dots from one window to the next, each way. A window is two dots square. */
 const WINDOW_PITCH = 4;
@@ -45,7 +46,7 @@ const raise = (grid: Grid, behind: boolean) => {
 const drawWindows = (
   pixels: Uint32Array,
   grid: Grid,
-  palette: Palette,
+  palette: DitherColors,
   tower: Tower,
   time: number
 ) => {
@@ -62,7 +63,7 @@ const drawWindows = (
       if (roll < 0.4) {
         color = palette.bright;
       } else if (roll < 0.47) {
-        color = palette.rim;
+        color = palette.accent;
       }
       fillDots(pixels, grid, x, y, 2, 2, color);
     }
@@ -94,7 +95,7 @@ export const skyline: Backdrop = (grid) => {
         const middle = left + Math.floor(width / 2);
         fillDots(pixels, grid, middle, top - mast, 1, mast, palette.mid);
         if (Math.floor(time / BEACON_BEAT + seed) % 2 === 0) {
-          fillDots(pixels, grid, middle, top - mast - 1, 1, 1, palette.rim);
+          fillDots(pixels, grid, middle, top - mast - 1, 1, 1, palette.accent);
         }
       }
     }
