@@ -103,9 +103,8 @@
   /* Chart colours are each at least 3:1 on the page and on a card. */
   --chart-1: oklch(0.4736 0.1197 151.41); /* #106e37 mid green */
   --chart-2: oklch(0.291 0.0687 152.63); /* #07351a */
-  --chart-3: oklch(
-    0.62 0.134 70
-  ); /* #b87501 derived: #ffb932 amber, darkened */
+  /* #b87501 derived: #ffb932 amber, darkened */
+  --chart-3: oklch(0.62 0.134 70);
   --chart-4: oklch(0.6 0.16 135); /* #529420 derived: #c5ff94 lime, darkened */
   --chart-5: oklch(0.6244 0.0094 145.46); /* #848984 */
   --radius: 0.5rem;
