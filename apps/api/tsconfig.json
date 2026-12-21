@@ -2,7 +2,14 @@
   "extends": "@stocklist/tsconfig/base.json",
   "compilerOptions": {
     "lib": ["ES2022"],
-    "types": ["bun"]
+    "types": ["bun"],
+    // Emits declarations only, so the web app's project reference reads the
+    // API's types without type-checking API source under browser settings.
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": ".tsbuild"
   },
-  "include": ["src"]
+  "include": ["src", "package.json"]
 }
