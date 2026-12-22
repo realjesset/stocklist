@@ -20,6 +20,11 @@ export default defineConfig(({ mode }) => {
     // Resolves the `@/*` alias from tsconfig.json `paths`.
     resolve: { tsconfigPaths: true },
     // The browser calls the API on the web origin; dev and preview forward it to the API server.
-    server: { proxy: { "^/api(/|$)": `http://localhost:${PORT}` } },
+    // The Host header stays the web origin's, which the API compares with Origin on sockets.
+    server: {
+      proxy: {
+        "^/api(/|$)": { target: `http://localhost:${PORT}`, ws: true },
+      },
+    },
   };
 });
