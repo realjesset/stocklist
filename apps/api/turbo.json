@@ -6,6 +6,7 @@
       "passThroughEnv": [
         "$TURBO_EXTENDS$",
         "MARKET_DATA_PROVIDER",
+        "CATEGORY_PROVIDER",
         "ALPACA_API_KEY_ID",
         "ALPACA_API_SECRET_KEY"
       ]

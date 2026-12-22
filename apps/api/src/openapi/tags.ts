@@ -12,4 +12,9 @@ export const tags = {
     description:
       "Stocks, prices and news, passed on from the market data provider. Only the list of stocks is kept, in memory.",
   },
+  categories: {
+    name: "Categories",
+    description:
+      "Stocks grouped by theme, for someone who has not picked any yet. Not investment advice.",
+  },
 };

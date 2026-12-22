@@ -92,4 +92,47 @@ export interface MarketDataProvider {
 }
 
 /** Builds a provider. Must not throw over missing keys: the first call reports those. */
-export type ProviderPlugin = () => MarketDataProvider;
+export type MarketDataPlugin = () => MarketDataProvider;
+
+/**
+ * The categories people choose from, in the order they are shown. They belong to the app and
+ * not to a provider, so that a choice someone made outlives a change of provider.
+ */
+export const CATEGORIES = [
+  { id: "ai", name: "AI" },
+  { id: "chips", name: "Chips" },
+  { id: "tech-giants", name: "Tech giants" },
+  { id: "cybersecurity", name: "Cybersecurity" },
+  { id: "healthcare", name: "Healthcare" },
+  { id: "biotech", name: "Biotech" },
+  { id: "finance", name: "Banks and finance" },
+  { id: "everyday-brands", name: "Everyday brands" },
+  { id: "dividends", name: "Dividends" },
+  { id: "electric-cars", name: "Electric and self-driving cars" },
+  { id: "gaming", name: "Gaming" },
+  { id: "defense", name: "Space and defense" },
+] as const;
+export type CategoryId = (typeof CATEGORIES)[number]["id"];
+
+/** Where a category's stocks come from. The page has to credit it with a link. */
+export const CategorySourceSchema = t.Object({
+  name: t.String({ examples: ["TickerInside"] }),
+  url: t.String(),
+  asOf: t.String({
+    description: "The day the stocks were listed, as YYYY-MM-DD.",
+    examples: ["2026-12-21"],
+  }),
+});
+
+export interface CategoryMembers {
+  source: typeof CategorySourceSchema.static;
+  /** Most important first. May hold symbols the market data provider does not know. */
+  symbols: string[];
+}
+
+export interface CategoryProvider {
+  getMembers: (category: CategoryId) => Promise<CategoryMembers>;
+}
+
+/** Builds a provider. Must not throw over missing keys: the first call reports those. */
+export type CategoryPlugin = () => CategoryProvider;
