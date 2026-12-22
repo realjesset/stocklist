@@ -99,6 +99,14 @@ export const previewOf = (stocks: readonly Stock[]) => {
   return rest > 0 ? `${first.join(", ")} and ${rest} more` : first.join(", ");
 };
 
+const CATEGORY_STOCKS = new Map(
+  CATEGORIES.map((category) => [category.id, stocksIn(category)])
+);
+
+/** The same list every time, so that what is drawn from it need not be drawn again. */
+export const categoryStocks = ({ id }: Category): readonly Stock[] =>
+  CATEGORY_STOCKS.get(id) ?? [];
+
 /** How many stocks each category opens with: more of each when fewer were chosen. */
 export const firstFew = (chosen: number) => {
   if (chosen <= 1) {

@@ -4,13 +4,28 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Stocklist</title>
-    <!-- The default skin's typeface, fetched ahead of the stylesheet that asks for it. -->
+    <!-- Each skin's typefaces. The script below fetches the ones of the skin that is on ahead
+         of the stylesheet that asks for them. -->
     <link
-      rel="preload"
+      data-font-of="classic"
       as="font"
       type="font/woff2"
       crossorigin
       href="/node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2"
+    />
+    <link
+      data-font-of="dither"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2"
+    />
+    <link
+      data-font-of="dither"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource/geist-pixel/files/geist-pixel-latin-400-normal.woff2"
     />
     <script>
       // Applies the saved theme before first paint. Key and shape match src/lib/theme/store.ts.
@@ -26,6 +41,12 @@
         );
       } catch {
         // Storage is blocked or holds something else: the default theme stays.
+      }
+      const skin = document.documentElement.dataset.skin ?? "classic";
+      for (const link of document.querySelectorAll(
+        `link[data-font-of="${skin}"]`
+      )) {
+        link.rel = "preload";
       }
     </script>
   </head>

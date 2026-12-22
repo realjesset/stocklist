@@ -52,6 +52,8 @@ const GetStarted = () => (
           {/* The switcher's tutorial scrolls the page to keep its note off it. */}
           <Link
             data-keep-clear=""
+            // Not on intent: a tap gives no warning, and would wait for the next page's code.
+            preload="viewport"
             to="/getting-started/$step"
             params={{ step: "categories" }}
             className={cn(

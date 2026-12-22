@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { memo } from "react";
 
 import type { Stock } from "../data";
 import { performanceOf, toneOf } from "../model";
@@ -7,7 +8,7 @@ import { performanceOf, toneOf } from "../model";
  * How a category did since the last close: the average change, over a bar split between the
  * stocks that rose and the ones that fell. For large windows only.
  */
-export const Performance = ({
+const PerformanceBar = ({
   flip,
   stocks,
 }: {
@@ -54,3 +55,6 @@ export const Performance = ({
     </span>
   );
 };
+
+/** Every pick draws the stocks again, and none changes this. */
+export const Performance = memo(PerformanceBar);

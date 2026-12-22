@@ -1,11 +1,12 @@
 import "./buttons.css";
 import { cn } from "cn";
-import { useId, useRef, useState } from "react";
+import { memo, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import { CATEGORIES } from "../data";
 import type { Category, Stock } from "../data";
+import { fillWindow, useStaged } from "../flow";
 import type { FlowProps } from "../flow";
 import { isAnyIn, moveOf, orphansOf, priceOf, toneOf } from "../model";
 import { Frame, Heading } from "./frame";
@@ -27,19 +28,18 @@ const firstHere = () => {
     : FIRST_ON_PHONE;
 };
 
-const hiddenWhenNarrow = (index: number) => {
-  if (index >= FIRST_ON_TABLET) {
-    return "max-lg:hidden";
+const watchWindow = (onChange: () => void) => {
+  const queries = ["(min-width: 64rem)", "(min-width: 40rem)"].map((query) =>
+    window.matchMedia(query)
+  );
+  for (const query of queries) {
+    query.addEventListener("change", onChange);
   }
-  return index >= FIRST_ON_PHONE ? "max-sm:hidden" : undefined;
-};
-
-/** The button that shows the rest is only there where something is hidden. */
-const moreWhenWide = (count: number) => {
-  if (count > FIRST_ON_TABLET) {
-    return count > FIRST ? undefined : "lg:hidden";
-  }
-  return "sm:hidden";
+  return () => {
+    for (const query of queries) {
+      query.removeEventListener("change", onChange);
+    }
+  };
 };
 
 /** A square that goes down when pressed and stays down while it is on. */
@@ -95,22 +95,20 @@ const CategoryKey = ({
   </li>
 );
 
-const StockKey = ({
+const PlainStockKey = ({
   checked,
-  className,
   from,
   onToggle,
   stock,
 }: {
   checked: boolean;
-  className?: string;
   from?: string;
   onToggle: FlowProps["onToggleStock"];
   stock: Stock;
 }) => {
   const move = moveOf(stock);
   return (
-    <li data-from={from} className={cn("min-w-0", className)}>
+    <li data-from={from} className="min-w-0">
       <Key
         checked={checked}
         onToggle={() => {
@@ -140,13 +138,19 @@ const StockKey = ({
   );
 };
 
+/** Drawn again only when it is pressed, not with every other stock. */
+const StockKey = memo(PlainStockKey);
+
 const Row = ({
+  first,
   id,
   name,
   onToggle,
   picked,
   stocks,
 }: {
+  /** How many stocks it opens with. */
+  first: number;
   id?: string;
   name: string;
   onToggle: FlowProps["onToggleStock"];
@@ -157,10 +161,10 @@ const Row = ({
   const listRef = useRef<HTMLUListElement>(null);
   // Open from the start when something picked before would be out of sight.
   const [expanded, setExpanded] = useState(() =>
-    isAnyIn(stocks.slice(firstHere()), picked)
+    isAnyIn(stocks.slice(first), picked)
   );
   const flip = id === undefined ? undefined : `category:${id}`;
-  const shown = expanded ? stocks : stocks.slice(0, FIRST);
+  const shown = expanded ? stocks : stocks.slice(0, first);
 
   // The button moves by all that comes or goes above it: the focus goes to the first of what
   // came, and the button stays in sight when they go.
@@ -171,7 +175,7 @@ const Row = ({
     if (expanded) {
       button.scrollIntoView({ block: "nearest" });
     } else {
-      listRef.current?.querySelectorAll("input")[firstHere()]?.focus();
+      listRef.current?.querySelectorAll("input")[first]?.focus();
     }
   };
 
@@ -197,14 +201,13 @@ const Row = ({
             </span>
           </h2>
         </li>
-        {shown.map((stock, index) => (
+        {shown.map((stock) => (
           <StockKey
             key={stock.symbol}
             stock={stock}
             from={flip}
             checked={picked.includes(stock.symbol)}
             onToggle={onToggle}
-            className={expanded ? undefined : hiddenWhenNarrow(index)}
           />
         ))}
       </ul>
@@ -213,22 +216,77 @@ const Row = ({
           All of these are under another category you chose.
         </p>
       )}
-      {stocks.length > FIRST_ON_PHONE && (
+      {stocks.length > first && (
         <button
           type="button"
           aria-expanded={expanded}
           onClick={({ currentTarget }) => {
             toggle(currentTarget);
           }}
-          className={cn(
-            "min-h-11 scroll-mt-4 scroll-mb-28 self-start rounded-sm text-sm text-muted-foreground underline underline-offset-4 outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
-            moreWhenWide(stocks.length)
-          )}
+          className="min-h-11 scroll-mt-4 scroll-mb-28 self-start rounded-sm text-sm text-muted-foreground underline underline-offset-4 outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {expanded ? "Show fewer" : `Show all ${stocks.length}`}
         </button>
       )}
     </section>
+  );
+};
+
+/** The least there is above the first row. */
+const ABOVE_ROWS = 120;
+
+/** The least height of a row: its lines of square keys, and the button for the rest. */
+const heightOf = (stocks: readonly Stock[], first: number) => {
+  const across = first === FIRST ? FIRST + 1 : (first + 1) / 2;
+  const lines = Math.ceil((Math.min(stocks.length, first) + 1) / across);
+  // Without the edges of the page and what is between the keys.
+  const size = (window.innerWidth / across) * 0.85;
+  return lines * size + (stocks.length > first ? 44 : 0);
+};
+
+/** Step two: a row of keys for each chosen category. */
+const Stocks = ({
+  onToggleStock,
+  picked,
+  sections,
+  staged,
+}: Pick<FlowProps, "onToggleStock" | "picked" | "sections" | "staged">) => {
+  const orphans = orphansOf(picked, sections);
+  const first = useSyncExternalStore(watchWindow, firstHere);
+  const count = useStaged(
+    staged,
+    sections.length,
+    first === FIRST ? 1 : 2,
+    () =>
+      fillWindow(
+        sections.map(({ stocks }) => heightOf(stocks, first)),
+        { above: ABOVE_ROWS }
+      )
+  );
+
+  return (
+    <div className="pb-board flex flex-col gap-3 pt-5 lg:gap-2 lg:pt-6">
+      {sections.slice(0, count).map(({ category: { id, name }, stocks }) => (
+        <Row
+          key={id}
+          id={id}
+          name={name}
+          first={first}
+          stocks={stocks}
+          picked={picked}
+          onToggle={onToggleStock}
+        />
+      ))}
+      {count >= sections.length && orphans.length > 0 && (
+        <Row
+          name="Picked earlier"
+          first={first}
+          stocks={orphans}
+          picked={picked}
+          onToggle={onToggleStock}
+        />
+      )}
+    </div>
   );
 };
 
@@ -238,9 +296,15 @@ const Row = ({
  * head of a row of their stocks, which are keys of the same kind.
  */
 export const Pixel = (flow: FlowProps) => {
-  const { chosen, onToggleCategory, onToggleStock, picked, sections, step } =
-    flow;
-  const orphans = orphansOf(picked, sections);
+  const {
+    chosen,
+    onToggleCategory,
+    onToggleStock,
+    picked,
+    sections,
+    staged,
+    step,
+  } = flow;
 
   return (
     <Frame flow={flow}>
@@ -272,26 +336,12 @@ export const Pixel = (flow: FlowProps) => {
             title="Pick your stocks"
             intro="Press the ones you want on your watchlist."
           />
-          <div className="pb-board flex flex-col gap-3 pt-5 lg:gap-2 lg:pt-6">
-            {sections.map(({ category: { id, name }, stocks }) => (
-              <Row
-                key={id}
-                id={id}
-                name={name}
-                stocks={stocks}
-                picked={picked}
-                onToggle={onToggleStock}
-              />
-            ))}
-            {orphans.length > 0 && (
-              <Row
-                name="Picked earlier"
-                stocks={orphans}
-                picked={picked}
-                onToggle={onToggleStock}
-              />
-            )}
-          </div>
+          <Stocks
+            onToggleStock={onToggleStock}
+            picked={picked}
+            sections={sections}
+            staged={staged}
+          />
         </>
       )}
     </Frame>

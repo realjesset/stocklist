@@ -1,11 +1,19 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import { useAppliedTheme } from "@/lib/theme/store";
 import {
   finishWatchlist,
+  getWatchlist,
   resetWatchlist,
   toggleCategory,
   toggleSymbol,
@@ -69,6 +77,7 @@ export const GettingStarted = ({ step }: { step: Step }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const shownStep = useRef(step);
   const changing = useRef(false);
+  const staged = useRef(false);
   const before = useRef<Snapshot>(null);
   const focused = useRef<Element>(null);
 
@@ -159,6 +168,30 @@ export const GettingStarted = ({ step }: { step: Step }) => {
     }, SETTLE_MS);
   };
 
+  // The same function every time, so that only the stock that was picked is drawn again.
+  const onToggleStock = useCallback(
+    (symbol: string, source?: HTMLElement | null) => {
+      focused.current = document.activeElement;
+      const root = rootRef.current;
+      // Only a pick flies, and only where the watchlist can be seen.
+      if (
+        !root ||
+        !source ||
+        getWatchlist().symbols.includes(symbol) ||
+        !window.matchMedia("(min-width: 64rem)").matches
+      ) {
+        toggleSymbol(symbol);
+        return;
+      }
+      // Drawn at once, so that there is a place on the watchlist for the copy to travel to.
+      flushSync(() => {
+        toggleSymbol(symbol);
+      });
+      send(root, source, symbol);
+    },
+    []
+  );
+
   const flow: FlowProps = {
     chosen,
     onBack: () => {
@@ -192,31 +225,20 @@ export const GettingStarted = ({ step }: { step: Step }) => {
     onNext: () => {
       if (chosen.size > 0) {
         void change(async () => {
+          staged.current = true;
           await navigate({
             params: { step: "stocks" },
             to: "/getting-started/$step",
           });
+          staged.current = false;
         });
       }
     },
     onToggleCategory: toggleCategory,
-    onToggleStock: (symbol, source) => {
-      focused.current = document.activeElement;
-      if (picked.includes(symbol)) {
-        toggleSymbol(symbol);
-        return;
-      }
-      const root = rootRef.current;
-      // Drawn at once, so that there is a place on the watchlist for the copy to travel to.
-      flushSync(() => {
-        toggleSymbol(symbol);
-      });
-      if (source && root) {
-        send(root, source, symbol);
-      }
-    },
+    onToggleStock,
     picked,
     sections,
+    staged,
     step,
   };
 
