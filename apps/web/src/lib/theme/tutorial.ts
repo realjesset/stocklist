@@ -4,7 +4,7 @@ import type { SwitcherTour } from "./tutorial-tour";
 /*
  * The switcher's tutorial. One side of the switcher does two things, and the second is not
  * to be guessed: tapping the side that is already on flips light and dark. The first time
- * someone uses the switcher, a note above it says so and has them try it, there and back.
+ * someone uses the switcher, a note by it says so and has them try it, there and back.
  *
  * This is the part everyone gets: who is offered it, and when. The note itself, and
  * driver.js to draw it, are in tutorial-tour.ts, which is fetched at that first tap and
@@ -15,7 +15,7 @@ const STORAGE_KEY = "stocklist-switcher-tutorial";
 
 /**
  * How long after the tap that asked for it the note may still come up, in milliseconds. On a
- * connection too slow for that it waits for the next tap, by which time it has been fetched.
+ * connection too slow for that it waits for a later tap.
  */
 const OFFER_LASTS_MS = 4000;
 
@@ -47,12 +47,18 @@ const markSeen = () => {
 
 /** One offer of the tutorial, from the tap that asked for it to its end. */
 interface Session {
-  /** Set when it is stopped before it shows. */
+  /** Set when it is stopped, before it shows or while it does. */
   cancelled: boolean;
+  /** When the tap that asked for it was made, by `performance.now()`. */
+  offeredAt: number;
   tour?: SwitcherTour;
 }
 
 let session: Session | undefined;
+
+/** Whether an offer has gone so long without its note that it no longer stands. */
+const isStale = (offer: Session) =>
+  !offer.tour && performance.now() - offer.offeredAt > OFFER_LASTS_MS;
 
 /** Lets the tutorial be offered again, unless a newer offer has taken this one's place. */
 const release = (ended: Session) => {
@@ -75,12 +81,11 @@ const fetchTour = async () => {
 };
 
 const begin = async (current: Session) => {
-  const offeredAt = performance.now();
   const fetched = await fetchTour();
   if (current.cancelled) {
     return;
   }
-  if (!fetched || performance.now() - offeredAt > OFFER_LASTS_MS) {
+  if (!fetched || isStale(current)) {
     release(current);
     return;
   }
@@ -108,10 +113,14 @@ const begin = async (current: Session) => {
  * switcher: it does nothing while one is on its way or showing, and nothing ever after.
  */
 export const offerSwitcherTutorial = () => {
-  if (session || hasSeen()) {
+  if ((session && !isStale(session)) || hasSeen()) {
     return;
   }
-  session = { cancelled: false };
+  if (session) {
+    // Its fetch has outlasted it. This tap asks afresh, and gets what that fetch brings.
+    session.cancelled = true;
+  }
+  session = { cancelled: false, offeredAt: performance.now() };
   void begin(session);
 };
 

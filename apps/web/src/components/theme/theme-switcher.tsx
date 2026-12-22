@@ -124,9 +124,10 @@ const ThemeSwitcher = () => {
         if (event.target !== root) {
           return;
         }
+        // The note first: it is drawn over everything else.
         const buttons = [
-          ...(groupRef.current?.querySelectorAll("button") ?? []),
           ...switcherTutorialButtons(),
+          ...(groupRef.current?.querySelectorAll("button") ?? []),
         ];
         const tapped = buttons.find((button) => {
           const box = button.getBoundingClientRect();

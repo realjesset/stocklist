@@ -46,8 +46,9 @@ export const showSwitcherTour = (
   let byPerson = false;
 
   const side = () => (beside.matches ? "left" : "top");
-  /** Its far edge in line with the switcher's own: the right one above it, the bottom one beside. */
   const note = (instruction: string): Popover => ({
+    // Its far edge in line with the switcher's own: the right one above it, the bottom one
+    // beside it.
     align: "end",
     instruction,
     side: side(),
@@ -64,7 +65,13 @@ export const showSwitcherTour = (
 
   const dismiss = () => {
     byPerson = true;
+    const onClose = document.activeElement === closeButton;
     tour.destroy();
+    // driver.js puts the keyboard back where it was before the note, but only knows where
+    // that was for its first step. Someone who closed the note from it goes to the switcher.
+    if (onClose && document.activeElement === document.body) {
+      switcher.querySelector<HTMLElement>("[aria-pressed='true']")?.focus();
+    }
   };
 
   /** Whether the page is in the mode it was in when the note came up. */
@@ -75,6 +82,16 @@ export const showSwitcherTour = (
     const first = tour.getActiveIndex() === 0;
     if (first !== isBack()) {
       tour.advance();
+    }
+  };
+
+  /**
+   * driver.js marks what it points at as a button that has opened a dialog, each time it
+   * shows a step and after it has placed the note. The switcher is a group, and opens nothing.
+   */
+  const unmark = () => {
+    for (const mark of ["aria-haspopup", "aria-expanded", "aria-controls"]) {
+      switcher.removeAttribute(mark);
     }
   };
 
@@ -100,28 +117,30 @@ export const showSwitcherTour = (
       stopWatching();
       onEnd(byPerson);
     },
-    // A flip made while the step before was still showing as done.
-    onHighlighted: catchUp,
     onNextClick: () => {
       // Flipped back while the first step was still showing as done: both have been tried,
       // and the second step would ask for the mode the page is in.
       if (tour.isLastStep() || isBack()) {
         dismiss();
-      } else {
-        tour.moveNext();
+        return;
+      }
+      // The note is made anew for the next step. Someone on its close button stays on it.
+      const onClose = document.activeElement === closeButton;
+      tour.moveNext();
+      unmark();
+      if (onClose) {
+        closeButton?.focus();
       }
     },
-    onPopoverPositioned: () => {
-      // driver.js marks what it points at as a button that has opened a dialog, at each
-      // step and before this. The switcher is a group, and opens nothing.
-      switcher.removeAttribute("aria-haspopup");
-      switcher.removeAttribute("aria-expanded");
-    },
+    // For the times it is placed again without a new step being shown.
+    onPopoverPositioned: unmark,
     onPopoverRender: ({ closeButton: button, description, wrapper }) => {
       closeButton = button;
       // driver.js leaves its placeholder in a description that is not given, and the note
       // would be described by it.
       description.textContent = "";
+      // The note of the step before is gone from the page.
+      sizeWatch.disconnect();
       sizeWatch.observe(wrapper);
     },
     overlayOpacity: 0,
@@ -138,7 +157,12 @@ export const showSwitcherTour = (
   window.addEventListener(
     "keydown",
     (event) => {
-      if (event.key === "Escape") {
+      // Not an Escape that something else on the page has taken, or that ends typing.
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !event.isComposing
+      ) {
         dismiss();
       }
     },
@@ -159,6 +183,7 @@ export const showSwitcherTour = (
   );
 
   tour.drive();
+  unmark();
 
   return {
     closeButton: () => (tour.isActive() ? closeButton : undefined),

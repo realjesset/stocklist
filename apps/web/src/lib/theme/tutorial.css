@@ -11,9 +11,9 @@
   --driver-instruction-indicator-color: var(--primary);
   --driver-instruction-done-background: var(--primary);
   --driver-instruction-done-color: var(--primary-foreground);
-  --driver-nudge-color: var(--ring);
   --tutorial-arrow: var(--popover);
-  width: min(18rem, calc(100vw - 2rem));
+  /* Of the window without its scrollbar, as the switcher's own place is. */
+  width: min(18rem, calc(100% - 2rem));
   min-width: 0;
   max-width: none;
   padding: 0.875rem 1rem 0.75rem;
@@ -111,12 +111,14 @@
  * switcher. tutorial-tour.ts puts it beside the switcher by the same query, in the strip
  * along the bottom that the page keeps clear for the switcher, and here it is as wide as
  * its line where the window has the room: 8.75rem is the switcher, the gap to it and the
- * margins at both ends.
+ * margins at both ends. In a window too short to show the whole page the note lies over the
+ * page's button as the switcher does, until the page is scrolled to its end.
  */
 @media (orientation: landscape) and (width < 64rem) {
   .driver-popover.switcher-tutorial {
     width: max-content;
-    max-width: calc(100vw - 8.75rem);
+    max-width: calc(100% - 8.75rem);
+    padding-inline: 0.75rem;
   }
 }
 
@@ -133,6 +135,12 @@
   }
 
   .driver-popover.switcher-tutorial .driver-popover-instruction-indicator {
+    forced-color-adjust: none;
+  }
+
+  /* Three of the arrow's sides are see-through borders, which forced colours would fill in. */
+  .driver-popover.switcher-tutorial .driver-popover-arrow {
+    --tutorial-arrow: CanvasText;
     forced-color-adjust: none;
   }
 }
