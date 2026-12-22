@@ -251,6 +251,16 @@
 }
 
 /*
+ * A page that fills the window with one composition, and would be an island in the middle of a
+ * big one: a large monitor, or a browser zoomed far out, which look the same from here. Past
+ * 1440x900 everything sized in rem grows with the window, by whichever side has less room to
+ * spare. Up to there, and on every page without the mark, it is the browser's own text size.
+ */
+html:has([data-scale-with-window]) {
+  font-size: max(100%, min(100vw / 90, 100svh / 56.25));
+}
+
+/*
  * Ordered-dither shading for any filled element: dots of the text colour that thicken towards
  * the bottom edge and turn solid there, the way a gradient would. `--dither-fade` is a 4x4
  * Bayer ramp in eight steps, drawn at `--dither-px` per dot; hover and press pull it upwards.
@@ -258,8 +268,9 @@
  * so that it does not override an `absolute` or `fixed` of the element's own.
  */
 @utility dither-shade {
-  --dither-px: 2px;
-  --dither-top: 6px;
+  /* 2px at the usual text size. Whole pixels only, or the dots would blur. */
+  --dither-px: round(0.125rem, 1px);
+  --dither-top: calc(var(--dither-px) * 3);
   --dither-fade: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM1 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM0 8h3v1h-3zM1 9h1v1h-1zM3 9h1v1h-1zM0 10h4v1h-4zM1 11h1v1h-1zM3 11h1v1h-1zM0 12h4v1h-4zM0 13h2v1h-2zM3 13h1v1h-1zM0 14h4v1h-4zM0 15h4v1h-4z'/%3E%3C/svg%3E");
   isolation: isolate;
 
@@ -288,11 +299,11 @@
   }
 
   &:hover {
-    --dither-top: -2px;
+    --dither-top: calc(var(--dither-px) * -1);
   }
 
   &:active {
-    --dither-top: -10px;
+    --dither-top: calc(var(--dither-px) * -5);
   }
 }
 
