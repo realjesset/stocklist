@@ -5,6 +5,9 @@
  */
 .driver-popover.switcher-tutorial {
   --driver-popover-font-family: var(--skin-font-sans);
+  /* driver.js's own sizes, in rem: the get-started page's text grows with the window. */
+  --driver-instruction-padding: 0.5rem 0.625rem;
+  --driver-instruction-indicator-size: 0.5rem;
   --driver-instruction-background: var(--muted);
   --driver-instruction-color: var(--foreground);
   --driver-instruction-radius: calc(var(--radius) * 0.8);
@@ -47,6 +50,7 @@
 }
 
 .driver-popover.switcher-tutorial .driver-popover-instruction {
+  gap: 0.625rem;
   margin-top: 0.625rem;
   font-size: 0.875rem;
 }
@@ -143,6 +147,10 @@
     --tutorial-arrow: CanvasText;
     forced-color-adjust: none;
   }
+}
+
+.driver-popover.switcher-tutorial .driver-popover-arrow {
+  border-width: 0.3125rem;
 }
 
 /* The arrow is a border, and only the side it points from has a colour. */

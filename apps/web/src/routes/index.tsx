@@ -12,6 +12,9 @@ import { Card, CardContent } from "@/components/ui/card";
  * First screen for someone new. On a phone it is the name and one button. From `lg` up the
  * same content sits in a card on the left, beside a phone that previews the app itself.
  *
+ * On a window larger than a laptop's it all grows with the window (`data-scale-with-window` in
+ * styles.css), so that it stays one picture on a big monitor and with the browser zoomed out.
+ *
  * Both backgrounds are this page's own, not the app's: the glow in the classic skin and the
  * animated backdrop in the dither one. The pages behind "Get started" get neither.
  */
@@ -24,11 +27,14 @@ const GetStarted = () => (
     />
     {/* Below `lg` the bottom padding is deeper than the switcher is tall, so that on a short
         screen the page can be scrolled until the button is clear of it. */}
-    <main className="mx-auto grid min-h-svh w-full max-w-6xl items-center gap-16 px-6 py-12 max-lg:pb-24 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-12">
+    <main
+      data-scale-with-window=""
+      className="mx-auto grid min-h-svh w-full max-w-6xl items-center gap-16 px-6 py-12 max-lg:pb-24 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-12"
+    >
       <Card className="mx-auto w-full max-w-sm max-lg:overflow-visible max-lg:border-0! max-lg:bg-transparent max-lg:ring-0 lg:mx-0 lg:max-w-md lg:shadow-xl lg:[--card-spacing:--spacing(10)] dither:lg:shadow-none">
         <CardContent className="flex flex-col items-center gap-8 text-center lg:items-start lg:text-left">
           <div className="flex flex-col gap-3">
-            {/* 48px, and less on a screen too narrow for the name at that size in the pixel font. */}
+            {/* 3rem, and less on a screen too narrow for the name at that size in the pixel font. */}
             <h1 className="font-heading text-[min(3rem,12.5vw)] leading-none font-semibold tracking-tight dither:font-normal dither:tracking-normal dither:uppercase">
               Stocklist
               <span
