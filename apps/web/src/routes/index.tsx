@@ -1,11 +1,12 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { cn } from "cn";
 
 import { PhoneFrame } from "@/components/phone-frame";
 import { DitherBackdrop } from "@/components/theme/dither-backdrop";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 /**
@@ -48,12 +49,15 @@ const GetStarted = () => (
               Build a watchlist and follow the markets you care about.
             </p>
           </div>
-          {/* The flow this starts is not built yet, so the button leads nowhere for now.
-              The switcher's tutorial scrolls the page to keep its note off it. */}
-          <Button
+          {/* The switcher's tutorial scrolls the page to keep its note off it. */}
+          <Link
             data-keep-clear=""
-            size="lg"
-            className="w-full lg:w-auto lg:min-w-45"
+            to="/onboarding"
+            search={{ design: "fable" }}
+            className={cn(
+              buttonVariants({ size: "lg" }),
+              "w-full lg:w-auto lg:min-w-45"
+            )}
           >
             Get started
             <HugeiconsIcon
@@ -61,7 +65,7 @@ const GetStarted = () => (
               strokeWidth={2}
               data-icon="inline-end"
             />
-          </Button>
+          </Link>
         </CardContent>
       </Card>
       {/* Blank until the screens behind "Get started" exist; they render inside this frame.
