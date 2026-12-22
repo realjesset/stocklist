@@ -3,7 +3,10 @@ import { useEffect, useRef } from "react";
 import { startBackdrop } from "@/lib/theme/backdrop";
 import { useAppliedTheme } from "@/lib/theme/store";
 
-/** The dither skin's animated page background. Hidden, and idle, in the classic skin. */
+/**
+ * The dither skin's animated background for the page it is put on. Hidden, and idle, in the
+ * classic skin.
+ */
 const DitherBackdrop = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const active = useAppliedTheme().skin === "dither";
