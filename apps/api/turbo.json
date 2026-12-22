@@ -2,6 +2,14 @@
   "$schema": "https://turborepo.dev/schema.json",
   "extends": ["//"],
   "tasks": {
+    "dev": {
+      "passThroughEnv": [
+        "$TURBO_EXTENDS$",
+        "MARKET_DATA_PROVIDER",
+        "ALPACA_API_KEY_ID",
+        "ALPACA_API_SECRET_KEY"
+      ]
+    },
     "typecheck": {
       "outputs": [".tsbuild/**"]
     }
