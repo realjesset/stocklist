@@ -10,6 +10,7 @@ import { changeTheme, warmTransitions } from "@/lib/theme/transition";
 import {
   offerSwitcherTutorial,
   stopSwitcherTutorial,
+  switcherTutorialButtons,
 } from "@/lib/theme/tutorial";
 
 // Both skins' typefaces, fetched once the switcher is on screen: a skin that is one tap away
@@ -109,7 +110,8 @@ const ThemeSwitcher = () => {
 
   // While a theme change plays, the browser shows pictures of the page and every tap lands on
   // <html>, not on what is drawn under the finger. Taps over the switcher are handed to its
-  // buttons, so a tap in the middle of a change still counts. (`pointer-events: none` on
+  // buttons, and taps over its tutorial's note to the note's, so a tap in the middle of a
+  // change still counts. (`pointer-events: none` on
   // `::view-transition` does not let taps through: tried, and they still land on <html>.)
   // So is a press that began during a change and was let go just after it: its tap lands
   // on <html> too, which is why this does not ask whether a change is still playing.
@@ -122,8 +124,11 @@ const ThemeSwitcher = () => {
         if (event.target !== root) {
           return;
         }
-        const buttons = groupRef.current?.querySelectorAll("button") ?? [];
-        const tapped = [...buttons].find((button) => {
+        const buttons = [
+          ...(groupRef.current?.querySelectorAll("button") ?? []),
+          ...switcherTutorialButtons(),
+        ];
+        const tapped = buttons.find((button) => {
           const box = button.getBoundingClientRect();
           return (
             event.clientX >= box.left &&

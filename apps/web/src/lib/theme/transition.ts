@@ -165,10 +165,12 @@ const runTransition = (effect: ThemeEffect) => {
         delete root.dataset.themeFx;
         latestTransition = undefined;
         stopRunning = undefined;
-        for (const settled of settleWaiters) {
+        // Cleared first: one of them may start a change, and wait for that one in turn.
+        const waiters = [...settleWaiters];
+        settleWaiters.clear();
+        for (const settled of waiters) {
           settled();
         }
-        settleWaiters.clear();
       }
     }
   };

@@ -1,6 +1,7 @@
 /*
- * The look of the switcher's tutorial (tutorial.ts): driver.js's popover in the colours,
- * type and corners of the skin the page is in. Fetched with the tutorial, not before.
+ * The look of the switcher's tutorial (tutorial-tour.ts): driver.js's popover in the
+ * colours, type and corners of the skin the page is in. Fetched with the tutorial, not
+ * before, and after driver.js's own stylesheet.
  */
 .driver-popover.switcher-tutorial {
   --driver-popover-font-family: var(--skin-font-sans);
@@ -79,11 +80,17 @@
 }
 
 /*
- * On a small phone or in a short window the note is its instruction alone, which leaves the
- * page's own button clear. The title is still what a screen reader calls the note.
+ * Where room is short the note is its instruction and its close button, which leaves the
+ * page's own button clear: on a small phone, and on a phone on its side. The title is still
+ * what a screen reader calls the note.
  */
-@media (max-width: 22.5rem), (max-height: 26rem) {
-  .driver-popover.switcher-tutorial .driver-popover-title {
+@media (width <= 22.5rem), (orientation: landscape) and (width < 64rem) {
+  .driver-popover.switcher-tutorial {
+    padding-block: 0.75rem;
+  }
+
+  .driver-popover.switcher-tutorial .driver-popover-title,
+  .driver-popover.switcher-tutorial .driver-popover-footer {
     display: none;
   }
 
@@ -91,6 +98,42 @@
     margin-top: 0;
     /* Room for the close button, which the title made before. */
     margin-inline-end: 1.75rem;
+  }
+
+  .driver-popover.switcher-tutorial .driver-popover-close-btn {
+    top: 50%;
+    translate: 0 -50%;
+  }
+}
+
+/*
+ * On a phone on its side the page's own button is where the note would be, above the
+ * switcher. tutorial-tour.ts puts it beside the switcher by the same query, in the strip
+ * along the bottom that the page keeps clear for the switcher, and here it is as wide as
+ * its line where the window has the room: 8.75rem is the switcher, the gap to it and the
+ * margins at both ends.
+ */
+@media (orientation: landscape) and (width < 64rem) {
+  .driver-popover.switcher-tutorial {
+    width: max-content;
+    max-width: calc(100vw - 8.75rem);
+  }
+}
+
+/*
+ * Forced colours take the shadow that outlines the note in the classic skin, and the fills
+ * that the dot at the end of the instruction and the done row are drawn with.
+ */
+@media (forced-colors: active) {
+  .driver-popover.switcher-tutorial {
+    --driver-instruction-indicator-color: CanvasText;
+    --driver-instruction-done-background: Canvas;
+    --driver-instruction-done-color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+
+  .driver-popover.switcher-tutorial .driver-popover-instruction-indicator {
+    forced-color-adjust: none;
   }
 }
 
