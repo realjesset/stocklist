@@ -9,8 +9,8 @@ import { createProvider } from "./providers";
 const provider = createProvider(env.marketDataProvider);
 
 export const app = new Elysia({
-  // A client that cannot keep up is dropped once this much is waiting for it. It reconnects
-  // and starts from fresh prices, instead of working through old ones.
+  // A client that cannot keep up is dropped once this much is waiting for it here. What the
+  // operating system had buffered by then still arrives first; `relayedAt` shows its age.
   websocket: { backpressureLimit: 1024 * 1024, closeOnBackpressureLimit: true },
 })
   .use(openapiPlugin)

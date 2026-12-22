@@ -39,7 +39,7 @@ export const ArticleSchema = t.Object({
   headline: t.String(),
   summary: t.String(),
   source: t.String(),
-  url: t.String(),
+  url: t.Nullable(t.String()),
   symbols: t.Array(t.String()),
   publishedAt: t.Number({ description: "Epoch ms." }),
   updatedAt: t.Number({ description: "Epoch ms." }),

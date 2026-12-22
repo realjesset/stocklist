@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
     // The Host header stays the web origin's, which the API compares with Origin on sockets.
     server: {
       proxy: {
-        "^/api(/|$)": { target: `http://localhost:${PORT}`, ws: true },
+        "^/api(/|$)": { target: `http://127.0.0.1:${PORT}`, ws: true },
       },
     },
   };

@@ -31,11 +31,13 @@ export const snapshots = TypeCompiler.Compile(
   )
 );
 
+const BarSchema = t.Object({ c: t.Number(), t: t.String() });
+export type AlpacaBar = typeof BarSchema.static;
+
 export const bars = TypeCompiler.Compile(
   t.Object({
-    bars: t.Nullable(
-      t.Record(t.String(), t.Array(t.Object({ c: t.Number(), t: t.String() })))
-    ),
+    bars: t.Nullable(t.Record(t.String(), t.Array(BarSchema))),
+    next_page_token: t.Nullable(t.String()),
   })
 );
 
@@ -47,7 +49,7 @@ export const news = TypeCompiler.Compile(
         headline: t.String(),
         summary: t.String(),
         source: t.String(),
-        url: t.Nullable(t.String()),
+        url: t.Optional(t.Nullable(t.String())),
         symbols: t.Array(t.String()),
         created_at: t.String(),
         updated_at: t.String(),

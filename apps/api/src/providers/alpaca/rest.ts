@@ -76,7 +76,16 @@ const get = async <T extends TSchema>(
     throw new ProviderError(code, `${EXPLANATIONS[code]} (${path})`);
   }
 
-  const body: unknown = JSON.parse(text);
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch (error) {
+    throw new ProviderError(
+      "unavailable",
+      `Alpaca sent an unreadable ${path}.`,
+      { cause: error }
+    );
+  }
   if (!shape.Check(body)) {
     const problem = shape.Errors(body).First();
     throw new ProviderError(
@@ -114,7 +123,7 @@ export const listStocks = async (): Promise<Stock[]> => {
  * alone misses the closing auction. The free plan allows that feed up to 15 minutes ago.
  */
 const getDailyCloses = async (symbols: readonly string[]) => {
-  const { bars } = await get(schema.bars, DATA_URL, "/v2/stocks/bars", {
+  const query = {
     symbols: symbols.join(","),
     timeframe: "1Day",
     adjustment: "split",
@@ -122,8 +131,23 @@ const getDailyCloses = async (symbols: readonly string[]) => {
     start: daysAgo(CLOSE_LOOKBACK_DAYS),
     end: new Date(Date.now() - 16 * MINUTE_MS).toISOString(),
     limit: "10000",
-  });
-  return bars ?? {};
+  };
+  const closes: Record<string, schema.AlpacaBar[]> = {};
+  // A page may be cut short of the limit, and what it lacks are a symbol's newest days.
+  const readFrom = async (pageToken?: string): Promise<void> => {
+    const page = await get(schema.bars, DATA_URL, "/v2/stocks/bars", {
+      ...query,
+      ...(pageToken !== undefined && { page_token: pageToken }),
+    });
+    for (const [symbol, bars] of Object.entries(page.bars ?? {})) {
+      closes[symbol] = [...(closes[symbol] ?? []), ...bars];
+    }
+    if (page.next_page_token !== null) {
+      await readFrom(page.next_page_token);
+    }
+  };
+  await readFrom();
+  return closes;
 };
 
 export const getSnapshots = async (
@@ -156,7 +180,10 @@ export const getSnapshots = async (
   });
 };
 
-/** Alpaca files a company's news under one share class only. These are the other classes. */
+/**
+ * Alpaca files a company's news under one share class only. These are the other classes, each
+ * with the one to ask for. The articles that come back are tagged with both.
+ */
 const NEWS_SYMBOLS: Partial<Record<string, string>> = {
   "BRK.B": "BRK.A",
   FOXA: "FOX",
@@ -165,6 +192,9 @@ const NEWS_SYMBOLS: Partial<Record<string, string>> = {
   "LEN.B": "LEN",
   UAA: "UA",
 };
+const OTHER_CLASS = new Map(
+  Object.entries(NEWS_SYMBOLS).map(([other, filed]) => [filed, other] as const)
+);
 
 export const getNews = async ({
   cursor,
@@ -189,8 +219,11 @@ export const getNews = async ({
       headline: article.headline,
       summary: article.summary,
       source: article.source,
-      url: article.url ?? "",
-      symbols: article.symbols,
+      url: article.url ?? null,
+      symbols: article.symbols.flatMap((symbol) => {
+        const other = OTHER_CLASS.get(symbol);
+        return other === undefined ? [symbol] : [symbol, other];
+      }),
       publishedAt: Date.parse(article.created_at),
       updatedAt: Date.parse(article.updated_at),
     })),

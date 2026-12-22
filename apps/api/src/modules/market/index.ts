@@ -1,14 +1,14 @@
-import { Elysia, t } from "elysia";
+import { Elysia, t, ValidationError } from "elysia";
 
 import { tags } from "../../openapi/tags";
 import type { MarketDataProvider } from "../../providers/contract";
 import { ProviderError } from "../../providers/error";
 import {
   marketModels,
-  providerFailures,
   StreamCommandSchema,
   StreamEventSchema,
   SymbolListSchema,
+  withProviderFailures,
 } from "./model";
 import { createRelay } from "./relay";
 import { searchStocks } from "./search";
@@ -70,7 +70,7 @@ export const market = (provider: MarketDataProvider) => {
             limit: t.Optional(t.Integer({ minimum: 1, maximum: 100 })),
             offset: t.Optional(t.Integer({ minimum: 0 })),
           }),
-          response: { 200: "StockPage", ...providerFailures },
+          response: withProviderFailures("StockPage"),
           detail: {
             operationId: "listStocks",
             summary: "List or search stocks",
@@ -82,10 +82,10 @@ export const market = (provider: MarketDataProvider) => {
       .get(
         "/snapshots",
         async ({ query }) =>
-          await provider.getSnapshots(query.symbols.split(",")),
+          await provider.getSnapshots([...new Set(query.symbols.split(","))]),
         {
           query: t.Object({ symbols: SymbolListSchema }),
-          response: { 200: "Snapshots", ...providerFailures },
+          response: withProviderFailures("Snapshots"),
           detail: {
             operationId: "getSnapshots",
             summary: "Current prices",
@@ -110,7 +110,7 @@ export const market = (provider: MarketDataProvider) => {
               t.String({ description: "`nextCursor` of the page before." })
             ),
           }),
-          response: { 200: "NewsPage", ...providerFailures },
+          response: withProviderFailures("NewsPage"),
           detail: {
             operationId: "getNews",
             summary: "Latest news",
@@ -126,6 +126,14 @@ export const market = (provider: MarketDataProvider) => {
             throw new ForeignOriginError();
           }
         },
+        // Without this, the handler for the routes above would swallow a bad command.
+        error: ({ error }) => ({
+          type: "error" as const,
+          message:
+            error instanceof ValidationError
+              ? (error.all[0]?.summary ?? "Invalid command")
+              : "Could not handle the command",
+        }),
         open: (ws) => {
           relay.join(ws.id, (event) => {
             ws.send(event);

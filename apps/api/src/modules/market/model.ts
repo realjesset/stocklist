@@ -33,13 +33,18 @@ export const marketModels = {
   }),
 };
 
-/** Responses every route that calls the provider can give besides its 200. */
-export const providerFailures = {
-  400: "ProviderFailure",
-  429: "ProviderFailure",
-  502: "ProviderFailure",
-  503: "ProviderFailure",
-} as const;
+/**
+ * The responses of a route that calls the provider. Spreading a shared constant into each
+ * route instead would lose these statuses from the types the web app reads.
+ */
+export const withProviderFailures = <const Ok extends string>(ok: Ok) =>
+  ({
+    200: ok,
+    400: "ProviderFailure",
+    429: "ProviderFailure",
+    502: "ProviderFailure",
+    503: "ProviderFailure",
+  }) as const;
 
 export const StreamCommandSchema = t.Object({
   type: t.Literal("subscribe"),
@@ -65,5 +70,7 @@ export const StreamEventSchema = t.Union([
     /** When this API passed the trades on, epoch ms. Splits up the latency. */
     relayedAt: t.Number(),
   }),
+  /** The last command was not understood. Earlier subscriptions stand. */
+  t.Object({ type: t.Literal("error"), message: t.String() }),
 ]);
 export type StreamEvent = typeof StreamEventSchema.static;

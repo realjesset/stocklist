@@ -24,6 +24,8 @@ export const openTradeStream = ({
   let authenticated = false;
   let stopped = false;
   let attempt = 0;
+  /** Why the connection is about to be given up, for the clients left waiting. */
+  let lastError: string | undefined;
   let retryTimer: Timer | undefined;
   let pingTimer: Timer | undefined;
 
@@ -67,6 +69,7 @@ export const openTradeStream = ({
       } else {
         // Includes 406: the one connection the plan allows is taken, often by the
         // process this one replaced. `close` schedules the next try.
+        lastError = text;
         socket?.close();
       }
     }
@@ -92,9 +95,19 @@ export const openTradeStream = ({
       current.send(
         JSON.stringify({ action: "auth", key: keyId, secret: secretKey })
       );
-      // On a quiet feed a dead connection looks like a slow market. Writing to it makes
-      // the network notice and close it.
+      // On a quiet feed a dead connection looks like a slow market, and writing to it
+      // succeeds for minutes. An unanswered ping is the sign. `close` would wait for the
+      // other side here; `terminate` does not.
+      let awaitingPong = false;
+      current.addEventListener("pong", () => {
+        awaitingPong = false;
+      });
       pingTimer = setInterval(() => {
+        if (awaitingPong) {
+          current.terminate();
+          return;
+        }
+        awaitingPong = true;
         current.ping();
       }, PING_MS);
     });
@@ -103,15 +116,29 @@ export const openTradeStream = ({
       if (stopped) {
         return;
       }
-      const frame: unknown = JSON.parse(String(data));
+      let frame: unknown;
+      try {
+        frame = JSON.parse(String(data));
+      } catch {
+        // Thrown from a socket listener, this would end the process.
+        console.error(
+          `Alpaca sent an unreadable frame: ${String(data).slice(0, 200)}`
+        );
+        return;
+      }
       if (!streamFrame.Check(frame)) {
         console.error("Alpaca sent an unexpected stream frame", frame);
         return;
       }
       const trades: Trade[] = [];
       for (const message of frame) {
-        if (!streamTrade.Check(message)) {
+        if (message.T !== "t") {
           handleControl(message);
+        } else if (!streamTrade.Check(message)) {
+          console.error(
+            "Alpaca sent an unexpected trade",
+            streamTrade.Errors(message).First()
+          );
         } else if (setsPrice(message)) {
           trades.push({
             symbol: message.S,
@@ -136,7 +163,8 @@ export const openTradeStream = ({
       }
       const ceiling = Math.min(MAX_RETRY_MS, 1000 * 2 ** attempt);
       attempt += 1;
-      onStatus("reconnecting");
+      onStatus("reconnecting", lastError);
+      lastError = undefined;
       retryTimer = setTimeout(connect, ceiling * (0.5 + Math.random() / 2));
     });
   };

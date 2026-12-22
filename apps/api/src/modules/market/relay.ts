@@ -64,6 +64,7 @@ export const createRelay = (provider: MarketDataProvider) => {
         stream?.close();
         stream = undefined;
         live = new Set();
+        status = { status: "connecting" };
       }, LINGER_MS);
       return;
     }
