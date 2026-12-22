@@ -195,9 +195,10 @@ export const showSwitcherTour = (
   });
 
   const stopWatching = subscribeTheme(() => {
-    // Before the old theme's picture is taken, so that both have the page in one place.
-    pageScroll.finish();
     catchUp();
+    // Before the old theme's picture is taken, so that both have the page in one place. Last,
+    // as completing a step can start a scroll.
+    pageScroll.finish();
   });
   window.addEventListener(
     "keydown",
