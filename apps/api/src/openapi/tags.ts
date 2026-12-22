@@ -10,6 +10,6 @@ export const tags = {
   market: {
     name: "Market",
     description:
-      "Stocks, prices and news, passed on from the market data provider. Nothing is stored.",
+      "Stocks, prices and news, passed on from the market data provider. Only the list of stocks is kept, in memory.",
   },
 };
