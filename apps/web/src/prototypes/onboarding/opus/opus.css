@@ -1,0 +1,137 @@
+/* Everything here is scoped to this prototype by `.opus-onb`. */
+
+.opus-onb {
+  --opus-ease: cubic-bezier(0.3, 0, 0.1, 1);
+  --opus-edge: 0rem;
+}
+[data-skin="dither"] .opus-onb {
+  --opus-ease: steps(7, end);
+  --opus-edge: 2rem;
+}
+
+/*
+ * What lies over a place when a new stock lands in it: a sheet with the category's name on,
+ * which goes at once and then lifts off, one place after the other. In the pixel skin its lower
+ * edge is a strip of thinning dots, so that it dissolves as it goes.
+ */
+.opus-onb .opus-cover {
+  animation: opus-lift 320ms var(--opus-ease) both;
+  animation-delay: calc(180ms + var(--opus-order) * 22ms);
+}
+[data-skin="dither"] .opus-onb .opus-cover::after {
+  --px: 2px;
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: var(--opus-edge);
+  background: inherit;
+  transform: scaleY(-1);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM1 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM0 8h3v1h-3zM1 9h1v1h-1zM3 9h1v1h-1zM0 10h4v1h-4zM1 11h1v1h-1zM3 11h1v1h-1zM0 12h4v1h-4zM0 13h2v1h-2zM3 13h1v1h-1zM0 14h4v1h-4zM0 15h4v1h-4z'/%3E%3C/svg%3E");
+  mask-size: 0.5rem 2rem;
+}
+@keyframes opus-lift {
+  to {
+    transform: translateY(calc(-100% - var(--opus-edge)));
+  }
+}
+
+/* The tick and the plus share a spot; a pick stamps the tick in. */
+.opus-onb .opus-mark {
+  transition:
+    scale 220ms cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 120ms linear;
+}
+[data-skin="dither"] .opus-onb .opus-mark {
+  transition-timing-function: steps(3, end);
+}
+
+/* Dots that thicken towards the bottom of a kept stock, as on the pixel skin's buttons. */
+[data-skin="dither"] .opus-onb .opus-kept::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2rem;
+  pointer-events: none;
+  background: color-mix(in oklch, currentColor 15%, transparent);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM1 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM0 8h3v1h-3zM1 9h1v1h-1zM3 9h1v1h-1zM0 10h4v1h-4zM1 11h1v1h-1zM3 11h1v1h-1zM0 12h4v1h-4zM0 13h2v1h-2zM3 13h1v1h-1zM0 14h4v1h-4zM0 15h4v1h-4z'/%3E%3C/svg%3E");
+  mask-size: 0.5rem 2rem;
+}
+
+/* An empty place in the pixel skin: a sparse, even field of dots. */
+[data-skin="dither"] .opus-onb .opus-empty {
+  background-image: conic-gradient(
+    from 270deg at 2px 2px,
+    var(--muted) 90deg,
+    transparent 0
+  );
+  background-size: 8px 8px;
+}
+
+/* On finishing, everything that was not kept goes and the watchlist is what is left. */
+.opus-onb .opus-free {
+  transition: opacity 260ms var(--opus-ease);
+}
+.opus-onb[data-finishing] .opus-free {
+  opacity: 0;
+}
+
+/*
+ * On a phone too short for all the categories and the board together, the categories become a
+ * strip two rows high that scrolls sideways and stays on top, so both are always in view.
+ */
+@media (max-width: 63.99rem) and (max-height: 48rem) {
+  .opus-onb .opus-categories {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .opus-onb .opus-categories > * {
+    width: max(100%, var(--opus-strip));
+  }
+}
+.opus-onb {
+  --opus-strip: 46rem;
+}
+[data-skin="dither"] .opus-onb {
+  --opus-strip: 54rem;
+}
+
+/* On a desktop with the height for it, the categories are an index: one to a line, and large. */
+@media (min-width: 64rem) and (min-height: 50rem) {
+  .opus-onb .opus-words {
+    flex-direction: column;
+    margin-left: -0.75rem;
+  }
+  .opus-onb .opus-word {
+    font-size: 1.5rem;
+  }
+  [data-skin="dither"] .opus-onb .opus-word {
+    font-size: 1rem;
+  }
+  .opus-onb .opus-word > span {
+    width: 100%;
+    height: 2.5rem;
+    justify-content: space-between;
+    padding-inline: 0.75rem;
+    text-decoration-line: none;
+  }
+  .opus-onb .opus-word:hover > input:not(:checked) + span {
+    background: var(--muted);
+  }
+  .opus-onb .opus-tick {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opus-onb .opus-cover {
+    display: none;
+  }
+  .opus-onb .opus-mark,
+  .opus-onb .opus-free {
+    transition: none;
+  }
+}

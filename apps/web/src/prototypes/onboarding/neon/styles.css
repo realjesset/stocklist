@@ -1,0 +1,121 @@
+/* Scoped styles for the Neon "Unfolding Index" onboarding prototype. */
+
+.neon-onb {
+  --neon-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Calibrate dither-shade on the expanded market header so the Bayer ramp sits
+   along the lower edge below the pixel heading rather than cutting through it. */
+[data-skin="dither"] .neon-onb .neon-dither-bar {
+  --dither-solid: 4.875rem;
+}
+
+@supports (width: round(1px, 1px)) {
+  [data-skin="dither"] .neon-onb .neon-dither-bar {
+    --dither-solid: round(4.875rem, 1px);
+  }
+}
+
+/* Stock row entrance inside an unfolded category. Pure transform + opacity. */
+@keyframes neon-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.neon-onb .neon-stock-row {
+  animation: neon-row-in 190ms var(--neon-ease) both;
+}
+
+[data-skin="dither"] .neon-onb .neon-stock-row {
+  animation: neon-row-in 110ms steps(2, end) both;
+}
+
+/* Watchlist arrival animation showing where a newly picked stock landed. */
+@keyframes neon-pick-land {
+  0% {
+    opacity: 0;
+    transform: translateX(-0.5rem);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.neon-onb .neon-pick-enter {
+  animation: neon-pick-land 220ms var(--neon-ease) both;
+}
+
+[data-skin="dither"] .neon-onb .neon-pick-enter {
+  animation: neon-pick-land 140ms steps(3, end) both;
+}
+
+/* Mobile top-bar ticker arrival flash showing where a pick went. */
+@keyframes neon-bar-tag {
+  0% {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+.neon-onb .neon-bar-flash {
+  animation: neon-bar-tag 1100ms var(--neon-ease) both;
+}
+
+[data-skin="dither"] .neon-onb .neon-bar-flash {
+  animation: neon-bar-tag 950ms steps(4, end) both;
+}
+
+/* Step entrance fade + micro-rise without lingering transform containing block. */
+@keyframes neon-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.neon-onb .neon-step-enter {
+  animation: neon-step-in 200ms var(--neon-ease);
+}
+
+[data-skin="dither"] .neon-onb .neon-step-enter {
+  animation: neon-step-in 130ms steps(3, end);
+}
+
+/* Hover feedback on closed tiles in pixel skin uses stepped timing. */
+[data-skin="dither"] .neon-onb .neon-tile-btn {
+  transition-timing-function: steps(2, end);
+  transition-duration: 90ms;
+}
+
+/* Respect reduced motion across every custom animation. */
+@media (prefers-reduced-motion: reduce) {
+  .neon-onb .neon-stock-row,
+  .neon-onb .neon-pick-enter,
+  .neon-onb .neon-bar-flash,
+  .neon-onb .neon-step-enter {
+    animation: none;
+  }
+}

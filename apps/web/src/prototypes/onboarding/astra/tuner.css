@@ -1,0 +1,632 @@
+.astra {
+  --gutter: clamp(0.75rem, 5vw, 1.5rem);
+  --motion: ease-out;
+  --row: clamp(3rem, calc((var(--screen) - 33rem) / 4), 4.75rem);
+  --face: var(--primary);
+  --ink: var(--primary-foreground);
+  --signal: color-mix(in srgb, var(--chart-3) 58%, var(--ink));
+  --spacing-y: clamp(0.5rem, calc((var(--screen) - 35rem) / 10), 1.5rem);
+  display: grid;
+  align-items: center;
+  padding: 0 var(--gutter) 4.75rem;
+
+  &:is(.dark *) {
+    --face: color-mix(in oklch, var(--accent) 65%, var(--card));
+    --ink: var(--primary);
+    --signal: var(--chart-3);
+  }
+
+  &:is([data-skin="dither"] *) {
+    --motion: steps(4, end);
+    --ink: var(--dither-bright);
+    --signal: color-mix(in srgb, var(--dither-accent) 48%, var(--card));
+  }
+
+  &:is([data-skin="dither"].dark *) {
+    --signal: var(--dither-accent);
+    --face: color-mix(in oklch, var(--accent) 25%, var(--card));
+  }
+
+  & button,
+  & button::before {
+    transition-property: transform, opacity;
+  }
+
+  & button:focus-visible,
+  & label:has(:focus-visible) {
+    outline: 0.15rem solid var(--ring);
+    outline-offset: 0.125rem;
+  }
+
+  & header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    margin-bottom: var(--spacing-y);
+  }
+
+  & .astra-back,
+  & .astra-skip {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0 0.5rem;
+  }
+
+  & .astra-back {
+    justify-self: start;
+    margin-left: -0.5rem;
+  }
+
+  & .astra-skip {
+    grid-column: 2;
+    grid-row: 1;
+    margin-right: -0.5rem;
+  }
+
+  & .astra-intro {
+    grid-column: 1 / -1;
+    margin-top: calc(var(--spacing-y) / 2);
+  }
+
+  & h1,
+  & h2,
+  & .astra-topic {
+    font-family: var(--skin-font-heading);
+    font-size: clamp(1.55rem, 8.1vw, 2.75rem);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+
+  &:is([data-skin="dither"] *) :is(h1, h2, .astra-topic) {
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  & p,
+  & .astra-empty {
+    color: var(--muted-foreground);
+    font-size: 1rem;
+  }
+
+  & p {
+    margin-top: 0.375rem;
+  }
+  &:is([data-skin="dither"] *) :is(p, .astra-empty) {
+    font-size: 0.875rem;
+  }
+
+  & .astra-content {
+    width: min(100%, 57rem);
+    min-width: 0;
+    justify-self: center;
+    padding: 0.25rem 0;
+    container-type: inline-size;
+  }
+
+  & .astra-radio {
+    --inset: clamp(0.875rem, 6cqi, 2.5rem);
+    --interval: -20%;
+    --limit: -140%;
+    --offset: 40%;
+    background: var(--face);
+    color: var(--ink);
+    border-radius: calc(var(--radius) * 2.5);
+    display: flex;
+    flex-direction: column;
+    height: clamp(9.25rem, calc(var(--screen) * 0.245), 13rem);
+    padding: 0.25rem var(--inset) 0.875rem;
+  }
+
+  &:is([data-skin="dither"] *) .astra-radio {
+    border-radius: calc(var(--radius) * 1.6);
+    outline: 0.125rem solid var(--border);
+    outline-offset: -0.125rem;
+  }
+
+  & .astra-display {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    min-height: 0;
+  }
+
+  & .astra-tune {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    border-radius: var(--radius);
+    font-size: clamp(0.8125rem, 3.8cqi, 1rem);
+    line-height: 1.2;
+    min-width: 45%;
+    min-height: 2.75rem;
+  }
+
+  & .astra-topic {
+    font-size: clamp(2.25rem, 12cqi, 4rem);
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  & .astra-topic[data-medium="true"] {
+    font-size: 6.5cqi;
+  }
+  & .astra-topic[data-long="true"] {
+    font-size: 5.35cqi;
+    line-height: 1.12;
+  }
+  & .astra-tune:has([data-long="true"]) + .astra-art {
+    width: 32%;
+  }
+  & .astra-topic svg {
+    width: 1.25rem;
+    flex: none;
+  }
+  /* A name that can wrap: the arrow follows its last word, not the edge of the box. */
+  & .astra-topic[data-medium="true"] {
+    display: block;
+  }
+  & .astra-topic[data-medium="true"] svg {
+    display: inline-block;
+    margin-left: 0.4rem;
+    vertical-align: middle;
+  }
+  & .astra-tune select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    opacity: 0;
+    color: var(--foreground);
+    background: var(--background);
+    font-size: 1rem;
+  }
+
+  & .astra-art {
+    width: 50%;
+    height: 90%;
+    flex: 0 0 auto;
+  }
+  & .astra-tune:has([data-medium="true"]:not([data-long="true"])) + .astra-art {
+    width: 35%;
+  }
+  & .astra-gold {
+    fill: var(--signal);
+  }
+  & .astra-cut {
+    fill: var(--face);
+  }
+  & .astra-halftone {
+    display: none;
+  }
+  &:is([data-skin="dither"] *) .astra-art {
+    shape-rendering: crispEdges;
+    & .astra-halftone {
+      display: block;
+    }
+  }
+
+  & .astra-band {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.5rem, 3cqi, 1.5rem);
+  }
+
+  & .astra-band > button {
+    width: 2.875rem;
+    height: 2.875rem;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--face);
+    background: var(--ink);
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 130ms var(--motion);
+    }
+    &:active {
+      transform: scale(0.94);
+    }
+  }
+
+  &:is([data-skin="dither"] *) .astra-band > button {
+    border-radius: var(--radius);
+    outline: 0.125rem solid var(--device);
+  }
+
+  & .astra-radio :is(button:focus-visible, label:has(:focus-visible)) {
+    outline-color: var(--ink);
+  }
+
+  & .astra-window {
+    flex: 1;
+    min-width: 0;
+    overflow: clip;
+  }
+  & .astra-scale {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 20%;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: translate 180ms var(--motion);
+    }
+  }
+
+  & .astra-scale button {
+    display: grid;
+    align-content: end;
+    position: relative;
+    height: 3rem;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+    outline-offset: -0.125rem;
+    & svg {
+      width: 100%;
+      height: 1.625rem;
+    }
+    &:has(.astra-saved) {
+      opacity: 1;
+    }
+    &[aria-current] {
+      opacity: 1;
+      color: var(--signal);
+      font-weight: 700;
+      &::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        translate: -50% 0;
+        border: 0.375rem solid transparent;
+        border-top: 0.5rem solid currentColor;
+      }
+    }
+  }
+
+  & .astra-suggestions {
+    margin-top: calc(var(--spacing-y) / 2);
+  }
+  & .astra-row {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.625rem, 4cqi, 2.5rem);
+    min-height: var(--row);
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    line-height: 1.18;
+    user-select: none;
+  }
+
+  & .astra-company,
+  & .astra-quote {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    & span + span {
+      font-size: 0.875rem;
+      color: var(--muted-foreground);
+      font-weight: 400;
+    }
+  }
+
+  & .astra-quote {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    margin-left: auto;
+  }
+  & .astra-quote [data-direction="1"] {
+    color: var(--chart-1);
+  }
+  & .astra-quote [data-direction="-1"] {
+    color: var(--destructive);
+  }
+  &:is([data-skin="dither"] *) :is(.astra-company, .astra-quote) {
+    font-size: 0.9375rem;
+  }
+
+  & .astra-check {
+    display: grid;
+    place-items: center;
+    position: relative;
+    flex: none;
+    width: 1.625rem;
+    height: 1.625rem;
+    color: var(--primary-foreground);
+    & input {
+      appearance: none;
+      position: absolute;
+      inset: 0;
+      border-radius: calc(var(--radius) * 0.9);
+      border: 0.1rem solid var(--muted-foreground);
+      cursor: pointer;
+      &:checked {
+        background: var(--primary);
+        border-color: var(--primary);
+      }
+    }
+    & svg {
+      position: relative;
+      width: 1.25rem;
+      pointer-events: none;
+    }
+    & input:not(:checked) + svg {
+      visibility: hidden;
+    }
+  }
+
+  & footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding-top: var(--spacing-y);
+    & [data-slot="button"] {
+      min-width: min(38%, 13rem);
+    }
+  }
+
+  & .astra-review {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    font-weight: 500;
+    & svg {
+      width: 1.125rem;
+    }
+  }
+
+  & .astra-sheet {
+    --row: 4.25rem;
+    width: min(32rem, 100% - 2 * var(--gutter));
+    max-height: calc(var(--screen) - 6rem);
+    margin: auto;
+    bottom: 3rem;
+    padding: 1rem 1.25rem 1.25rem;
+    background: var(--card);
+    color: var(--foreground);
+    border: 0.125rem solid var(--border);
+    border-radius: calc(var(--radius) * 1.75);
+    container-type: inline-size;
+    &::backdrop {
+      background: color-mix(in oklch, var(--device) 65%, transparent);
+    }
+    &[open] {
+      display: flex;
+      flex-direction: column;
+    }
+    & h2 {
+      font-size: 1.625rem;
+    }
+    & .astra-scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 0.375rem;
+    }
+  }
+
+  @media (hover: hover) {
+    & .astra-row:hover {
+      background-color: var(--muted);
+    }
+    & .astra-scale button:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+    & .astra-review:hover {
+      text-decoration: underline;
+    }
+    & .astra-band > button:hover {
+      transform: scale(1.06);
+    }
+    & .astra-tune:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.25rem;
+    }
+  }
+
+  @container (width < 24rem) {
+    & .astra-radio {
+      --interval: calc(-100% / 3);
+      --limit: -300%;
+      --offset: calc(100% / 3);
+    }
+    & .astra-scale {
+      grid-auto-columns: calc(100% / 3);
+    }
+    & .astra-empty,
+    & .astra-review {
+      font-size: 0.875rem;
+    }
+  }
+
+  @container (width < 21rem) {
+    & .astra-row {
+      gap: 0.5rem;
+    }
+    & .astra-company,
+    & .astra-quote {
+      font-size: 0.9375rem;
+      gap: 0.125rem;
+    }
+    & .astra-company span + span,
+    & .astra-quote span + span {
+      font-size: 0.8125rem;
+    }
+    &:is([data-skin="dither"] *)
+      :is(.astra-company, .astra-quote, .astra-review, .astra-empty) {
+      font-size: 0.875rem;
+    }
+    & .astra-topic[data-long="true"] {
+      font-size: 5.15cqi;
+    }
+  }
+
+  @container (width >= 36rem) {
+    & .astra-intro {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    & .astra-topic[data-medium="true"] {
+      font-size: 5.35cqi;
+    }
+    & .astra-topic[data-long="true"] {
+      font-size: 4.5cqi;
+    }
+    & .astra-art {
+      width: 35%;
+    }
+    & .astra-company,
+    & .astra-quote {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 1rem;
+      font-size: 1.25rem;
+    }
+    & .astra-company span + span {
+      order: -1;
+      width: 5rem;
+      font-size: 1rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    & .astra-quote span + span {
+      width: 5.25rem;
+      font-size: 1rem;
+    }
+    & .astra-row {
+      padding-inline: 1rem;
+    }
+  }
+
+  @container (width >= 47rem) {
+    & .astra-radio {
+      --interval: 0%;
+      height: clamp(12rem, calc(var(--screen) * 0.27), 16rem);
+      padding-bottom: 1.25rem;
+    }
+    & .astra-scale {
+      grid-auto-columns: calc(100% / 12);
+    }
+  }
+
+  @media (min-width: 73rem) {
+    --row: clamp(3.25rem, calc((var(--screen) - 29rem) / 4), 4.75rem);
+    padding-bottom: 1.75rem;
+  }
+
+  @media (max-height: 47rem) {
+    & .astra-intro {
+      margin-top: 0;
+    }
+    & p {
+      display: none;
+    }
+    & .astra-radio {
+      height: 8.5rem;
+      padding-bottom: 0.5rem;
+    }
+    & .astra-topic {
+      font-size: 2rem;
+    }
+    & .astra-topic[data-medium="true"] {
+      font-size: min(6.3cqi, 1.625rem);
+    }
+    & .astra-topic[data-long="true"] {
+      font-size: min(5.15cqi, 1.375rem);
+    }
+    & .astra-tune {
+      gap: 0.125rem;
+    }
+    & .astra-sheet {
+      --row: 3.625rem;
+      padding: 0.5rem 0.75rem 0.875rem;
+    }
+  }
+
+  @media (max-height: 39rem) {
+    --gutter: 0.75rem;
+    padding-bottom: 4.5rem;
+    & .astra-content {
+      padding: 0;
+    }
+    & header {
+      grid-template-columns: auto 1fr auto;
+      margin-bottom: 0.25rem;
+    }
+    & .astra-back span {
+      display: none;
+    }
+    & .astra-intro {
+      grid-column: 2;
+    }
+    & h1 {
+      font-size: min(5.7vw, 1.625rem);
+    }
+    & .astra-skip {
+      grid-column: 3;
+    }
+    & .astra-radio {
+      height: 8rem;
+    }
+    & .astra-tune {
+      font-size: 0.75rem;
+    }
+    & .astra-row {
+      line-height: 1.12;
+    }
+    & .astra-empty,
+    & .astra-review {
+      font-size: 0.8125rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & .astra-topic,
+    & .astra-art,
+    & .astra-suggestions {
+      animation: astra-tune 190ms var(--motion);
+    }
+    & .astra-saved,
+    & .astra-check input:checked + svg,
+    & .astra-review span,
+    & .astra-sheet[open] {
+      animation: astra-add 170ms var(--motion);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & button,
+    & button::before {
+      transition: none;
+    }
+    & .astra-band > button:is(:active, :hover) {
+      transform: none;
+    }
+  }
+}
+
+@keyframes astra-tune {
+  from {
+    opacity: 0.25;
+    transform: translateX(0.6rem);
+  }
+}
+
+@keyframes astra-add {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
