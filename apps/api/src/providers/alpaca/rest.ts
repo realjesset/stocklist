@@ -2,8 +2,7 @@ import type { TSchema } from "@sinclair/typebox";
 import type { TypeCheck } from "@sinclair/typebox/compiler";
 
 import type { NewsPage, NewsQuery, Snapshot, Stock } from "../contract";
-import { ProviderError } from "../error";
-import type { ProviderErrorCode } from "../error";
+import { fetchJson } from "../fetch-json";
 import { readCredentials } from "./credentials";
 import * as schema from "./schema";
 
@@ -11,39 +10,11 @@ import * as schema from "./schema";
 const TRADING_URL = "https://paper-api.alpaca.markets";
 const DATA_URL = "https://data.alpaca.markets";
 
-const TIMEOUT_MS = 15_000;
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const NEWS_LOOKBACK_DAYS = 7;
 // Long enough to reach the previous session across a holiday weekend.
 const CLOSE_LOOKBACK_DAYS = 10;
-
-const errorCode = (status: number): ProviderErrorCode => {
-  switch (status) {
-    case 400:
-    case 422: {
-      return "invalid_request";
-    }
-    case 401:
-    case 403: {
-      return "unauthorized";
-    }
-    case 429: {
-      return "rate_limited";
-    }
-    default: {
-      return "unavailable";
-    }
-  }
-};
-
-const EXPLANATIONS: Record<ProviderErrorCode, string> = {
-  not_configured: "Alpaca has no API key",
-  unauthorized: "Alpaca refused the API key, or its plan does not include this",
-  rate_limited: "Alpaca's request limit is used up. Try again in a minute",
-  invalid_request: "Alpaca did not accept the request. Check the symbols",
-  unavailable: "Alpaca is having problems",
-};
 
 const get = async <T extends TSchema>(
   shape: TypeCheck<T>,
@@ -54,46 +25,10 @@ const get = async <T extends TSchema>(
   const { keyId, secretKey } = readCredentials();
   const url = new URL(path, base);
   url.search = new URLSearchParams(params).toString();
-
-  let response: Response;
-  let text: string;
-  try {
-    response = await fetch(url, {
-      headers: { "APCA-API-KEY-ID": keyId, "APCA-API-SECRET-KEY": secretKey },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    text = await response.text();
-  } catch (error) {
-    throw new ProviderError(
-      "unavailable",
-      `Could not reach Alpaca for ${path}.`,
-      { cause: error }
-    );
-  }
-  if (!response.ok) {
-    const code = errorCode(response.status);
-    console.error(`Alpaca ${response.status} ${path}: ${text.slice(0, 500)}`);
-    throw new ProviderError(code, `${EXPLANATIONS[code]} (${path})`);
-  }
-
-  let body: unknown;
-  try {
-    body = JSON.parse(text);
-  } catch (error) {
-    throw new ProviderError(
-      "unavailable",
-      `Alpaca sent an unreadable ${path}.`,
-      { cause: error }
-    );
-  }
-  if (!shape.Check(body)) {
-    const problem = shape.Errors(body).First();
-    throw new ProviderError(
-      "unavailable",
-      `Alpaca sent an unexpected ${path}: ${problem?.path ?? ""} ${problem?.message ?? ""}`
-    );
-  }
-  return body;
+  return await fetchJson(shape, url, {
+    provider: "Alpaca",
+    headers: { "APCA-API-KEY-ID": keyId, "APCA-API-SECRET-KEY": secretKey },
+  });
 };
 
 const newYorkDate = new Intl.DateTimeFormat("en-CA", {
