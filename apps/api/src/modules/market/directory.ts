@@ -11,11 +11,14 @@ const bySymbol = (a: Stock, b: Stock) => {
 };
 
 /**
- * Keeps the provider's stock list in memory, sorted by symbol. Providers have no search of
- * their own, so every search needs the whole list, and it changes about once a day.
+ * Keeps the provider's stock list in memory, sorted by symbol. The provider contract has no
+ * search, so every search needs the whole list. Search keeps this order among equal matches,
+ * which is what makes pages independent of the provider's order.
  *
- * Only the first caller waits for the provider. Once the list is an hour old, the next call
- * still gets it at once and starts a refresh behind it.
+ * Until a first list has loaded, every call asks the provider, and calls that overlap share
+ * one request. After that the list is returned at once, however old it is. A call that finds
+ * it over an hour old (Alpaca's changes about once a day) starts a refresh behind it, and a
+ * failed refresh is tried again after a minute.
  */
 export const createDirectory = (load: () => Promise<Stock[]>) => {
   let stocks: readonly Stock[] | undefined;
@@ -31,14 +34,14 @@ export const createDirectory = (load: () => Promise<Stock[]>) => {
     } catch (error) {
       refreshAt = Date.now() + RETRY_MS;
       throw error;
-    } finally {
-      loading = undefined;
     }
   };
 
   /** Callers that arrive during a load share it. */
   const refresh = async () => {
-    loading ??= read();
+    loading ??= read().finally(() => {
+      loading = undefined;
+    });
     return await loading;
   };
 

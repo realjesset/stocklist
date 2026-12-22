@@ -77,7 +77,7 @@ export const market = (provider: MarketDataProvider) => {
             operationId: "listStocks",
             summary: "List or search stocks",
             description:
-              "US stocks and ETFs, filtered by text or by symbol. Served from a list kept in memory, which is refreshed hourly.",
+              "US stocks and ETFs, filtered by text or by symbol. Served from a list kept in memory, which can be behind the provider's.",
           },
         }
       )
