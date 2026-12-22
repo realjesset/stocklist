@@ -253,9 +253,9 @@
 /*
  * A page that fills the window with one composition, and would be an island in the middle of a
  * big one: a large monitor, or a browser zoomed far out, which look the same from here. Past
- * 1440x900 everything sized in rem grows with the window, by whichever side has less room to
- * spare. It is never smaller than the text size set in the browser, which is what it is up to
- * there and on every page without the mark.
+ * 90 by 56.25 times the text size set in the browser (1440x900 at the usual 16px) everything
+ * sized in rem grows with the window, by whichever side has less room to spare. Up to there,
+ * and on every page without the mark, it goes by the browser's text size as ever.
  *
  * What undoes zooming out undoes zooming in: on a large window the first steps of it change
  * nothing. The most it grows to is 250%, so that zooming in to 500%, as far as most browsers
