@@ -32,7 +32,6 @@ export const categories = (
           if (!(error instanceof ProviderError)) {
             throw error;
           }
-          console.error(`Could not load the category "${name}"`, error);
           return { id, error };
         }
       },
@@ -88,7 +87,7 @@ export const categories = (
           operationId: "getCollection",
           summary: "Stocks from chosen categories",
           description:
-            "One list for all the categories, without duplicates: the first stock of each, then the second of each, and so on. Among those, stocks in more of the categories come first. A smaller `limit` returns the start of the same list. The live price stream may carry fewer stocks than the largest `limit`, and reports the rest as `notLive`.",
+            "One list for all the categories, without duplicates: the first stock of each, then the second of each, and so on. Among those, stocks in more of the categories come first. A smaller `limit` returns the start of the same list, and a list can be shorter than `limit`. The live price stream may carry fewer stocks than the largest `limit`, and reports the rest as `notLive`.",
         },
       }
     );

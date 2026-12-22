@@ -1,4 +1,5 @@
 import type { CategoryId, CategoryMembers, CategoryPlugin } from "../contract";
+import { ProviderError } from "../error";
 import { fetchJson } from "../fetch-json";
 import * as schema from "./schema";
 
@@ -27,13 +28,20 @@ const getMembers = async (category: CategoryId): Promise<CategoryMembers> => {
     // They ask programs to name themselves.
     headers: { "User-Agent": "market-data-relay/1.0" },
   });
+  // The file is not always in order of weight. A weight of zero is a position the fund has
+  // closed, and one below zero is not a stock it owns.
+  const symbols = Object.entries(fund.holdings)
+    .filter(([, weight]) => weight > 0)
+    .toSorted(([, a], [, b]) => b - a)
+    .map(([symbol]) => symbol);
+  if (symbols.length === 0) {
+    throw new ProviderError(
+      "unavailable",
+      `TickerInside sent no holdings in ${url.pathname}.`
+    );
+  }
   return {
-    // The file is not always in order of weight. A weight of zero is a position the fund has
-    // closed, and one below zero is not a stock it owns.
-    symbols: Object.entries(fund.holdings)
-      .filter(([, weight]) => weight > 0)
-      .toSorted(([, a], [, b]) => b - a)
-      .map(([symbol]) => symbol),
+    symbols,
     source: {
       name: "TickerInside",
       url: fund.page_url ?? url.href,

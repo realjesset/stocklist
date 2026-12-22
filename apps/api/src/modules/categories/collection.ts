@@ -1,5 +1,11 @@
 import type { CategoryId, Stock } from "../../providers/contract";
 
+/**
+ * How many of a category's stocks count as being in it. A fund can hold hundreds, and one far
+ * down says little: Roblox is in a technology fund, but nobody would call it a tech giant.
+ */
+const CATEGORY_SIZE = 30;
+
 interface CategoryList {
   id: CategoryId;
   /** Most important first, each once. */
@@ -19,7 +25,8 @@ interface Found {
  * none is crowded out by others that overlap. Among stocks with the same best place, those in
  * more of the categories come first. The limit cuts this order and never changes it.
  *
- * Symbols missing from `stocks`, such as those listed abroad, take no place.
+ * Symbols missing from `stocks`, such as those listed abroad, take no place. Each category
+ * gives its first `CATEGORY_SIZE` stocks and no more.
  */
 export const buildCollection = (
   categories: readonly CategoryList[],
@@ -35,7 +42,9 @@ export const buildCollection = (
 
   const found = new Map<string, Found>();
   for (const { id, symbols } of categories) {
-    const listed = symbols.flatMap((symbol) => known.get(symbol) ?? []);
+    const listed = symbols
+      .flatMap((symbol) => known.get(symbol) ?? [])
+      .slice(0, CATEGORY_SIZE);
     for (const [place, stock] of listed.entries()) {
       const earlier = found.get(stock.symbol);
       if (earlier) {

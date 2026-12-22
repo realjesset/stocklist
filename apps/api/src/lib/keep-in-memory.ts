@@ -17,10 +17,10 @@ interface KeepOptions {
  * Keeps what `load` returns in memory.
  *
  * Until a first value has loaded, every call loads, unless `holdFirstFailure` says otherwise,
- * and calls that overlap share one load.
- * After that the value is returned at once, however old it is. A call that finds it older
- * than `freshMs` starts a refresh behind it, and a failed refresh is tried again after a
- * minute.
+ * and calls that overlap share one load. After that the value is returned at once, however old
+ * it is. A call that finds it older than `freshMs` starts a refresh behind it, and a failed
+ * refresh is tried again after a minute. Each failed load is logged once, however many calls it
+ * fails.
  */
 export const keepInMemory = <T extends object>(
   load: () => Promise<T>,
@@ -39,6 +39,12 @@ export const keepInMemory = <T extends object>(
     } catch (error) {
       failure = error;
       refreshAt = Date.now() + RETRY_MS;
+      console.error(
+        value
+          ? `Could not refresh ${name}, keeping the old one`
+          : `Could not load ${name}`,
+        error
+      );
       throw error;
     }
   };
@@ -54,8 +60,8 @@ export const keepInMemory = <T extends object>(
   const refreshBehind = async () => {
     try {
       await refresh();
-    } catch (error) {
-      console.error(`Could not refresh ${name}, keeping the old one`, error);
+    } catch {
+      // Logged by `read`. The old value stays.
     }
   };
 
