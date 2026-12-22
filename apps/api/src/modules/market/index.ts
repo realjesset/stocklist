@@ -3,6 +3,7 @@ import { Elysia, t, ValidationError } from "elysia";
 import { tags } from "../../openapi/tags";
 import type { MarketDataProvider } from "../../providers/contract";
 import { ProviderError } from "../../providers/error";
+import { createDirectory } from "./directory";
 import {
   marketModels,
   StreamCommandSchema,
@@ -33,6 +34,7 @@ const isForeignOrigin = ({ headers }: Request) => {
 
 export const market = (provider: MarketDataProvider) => {
   const relay = createRelay(provider);
+  const listStocks = createDirectory(async () => await provider.listStocks());
 
   return (
     new Elysia({ name: "market", tags: [tags.market.name] })
@@ -49,7 +51,7 @@ export const market = (provider: MarketDataProvider) => {
       .get(
         "/stocks",
         async ({ query: { limit = 20, offset = 0, q, symbols } }) => {
-          const all = await provider.listStocks();
+          const all = await listStocks();
           const picked =
             symbols === undefined ? null : new Set(symbols.split(","));
           const candidates = picked
@@ -75,7 +77,7 @@ export const market = (provider: MarketDataProvider) => {
             operationId: "listStocks",
             summary: "List or search stocks",
             description:
-              "US stocks and ETFs, filtered by text or by symbol. Fetches the provider's whole directory on every call.",
+              "US stocks and ETFs, filtered by text or by symbol. Served from a list kept in memory, which can be behind the provider's.",
           },
         }
       )
