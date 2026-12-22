@@ -6,6 +6,8 @@ import "driver.js/dist/driver.css";
 import "./tutorial.css";
 
 import { getThemeState, otherMode, subscribeTheme } from "./store";
+import { whenThemeSettles } from "./transition";
+import { createPageScroll } from "./tutorial-scroll";
 
 /*
  * The note of the switcher's tutorial, drawn by driver.js: two steps that each wait for
@@ -19,75 +21,12 @@ const DONE_PAUSE_MS = 700;
 /** The space between the note and what it is next to, in CSS pixels. */
 const NOTE_GAP = 12;
 
-/** How long the page takes to scroll its button clear of the note, in milliseconds. */
-const SCROLL_MS = 500;
-
-/**
- * Scrolls the page down by `distance`, easing in and out. The browser's own smooth scroll goes
- * by the distance, and is over in a blink for one as short as this. Stops where it is when
- * something else scrolls the page: the person's own scrolling comes first.
- */
-const glide = (distance: number, signal: AbortSignal) => {
-  const root = document.documentElement;
-  const from = window.scrollY;
-  const to = Math.min(from + distance, root.scrollHeight - root.clientHeight);
-  const startedAt = performance.now();
-  let last = from;
-  const step = (now: number) => {
-    if (signal.aborted || Math.abs(window.scrollY - last) > 1) {
-      return;
-    }
-    // A frame's time can be from just before the start.
-    const t = Math.min(1, Math.max(0, (now - startedAt) / SCROLL_MS));
-    window.scrollTo({
-      behavior: "instant",
-      top: from + (to - from) * t * t * (3 - 2 * t),
-    });
-    last = window.scrollY;
-    if (t < 1) {
-      requestAnimationFrame(step);
-    }
-  };
-  requestAnimationFrame(step);
-};
-
 /**
  * A window wider than tall, below the `lg` layout: a phone on its side. There is no room
  * above the switcher that the page's own button is not in, so the note sits beside it.
  * tutorial.css shapes the note by the same query.
  */
 const BESIDE_QUERY = "(orientation: landscape) and (width < 64rem)";
-
-/**
- * Scrolls the page up until the element it marks with `data-keep-clear`, its main button, is
- * out from under the note. The note stays by the switcher, which does not scroll.
- */
-const scrollClearOf = (
-  note: Element,
-  animate: boolean,
-  signal: AbortSignal
-) => {
-  const button = document.querySelector("[data-keep-clear]");
-  if (!button) {
-    return;
-  }
-  const over = note.getBoundingClientRect();
-  const under = button.getBoundingClientRect();
-  const covered =
-    under.top < over.bottom &&
-    under.bottom > over.top &&
-    under.left < over.right &&
-    under.right > over.left;
-  if (!covered) {
-    return;
-  }
-  const distance = under.bottom - over.top + NOTE_GAP;
-  if (animate) {
-    glide(distance, signal);
-  } else {
-    window.scrollBy({ behavior: "instant", top: distance });
-  }
-};
 
 export interface SwitcherTour {
   /** The note's close button, for as long as the note shows. */
@@ -109,11 +48,14 @@ export const showSwitcherTour = (
   const beside = window.matchMedia(BESIDE_QUERY);
   const animate = !window.matchMedia("(prefers-reduced-motion: reduce)")
     .matches;
+  const pageScroll = createPageScroll(animate);
   const listeners = new AbortController();
+  let noteBox: Element | undefined;
   let closeButton: HTMLElement | undefined;
   /**
-   * Set when the note comes up or changes sides, until it has been placed. Not at every
-   * placement: scrolling places it again, and the person may scroll wherever they like.
+   * Set when the note comes up, changes size or changes sides, until it has been placed. Not
+   * at every placement: scrolling places it again, and the person may scroll wherever they
+   * like. Nor when the window changes size: a phone's does as its address bar slides away.
    */
   let toClear = false;
   let byPerson = false;
@@ -168,8 +110,24 @@ export const showSwitcherTour = (
     }
   };
 
+  /**
+   * Scrolls the page's button clear of the note. Not under a theme change: the old theme's
+   * picture stays where it was taken, and the two would come apart.
+   */
+  const clearButton = () => {
+    whenThemeSettles(() => {
+      if (noteBox && !listeners.signal.aborted) {
+        pageScroll.clearOf(noteBox, NOTE_GAP);
+      }
+    });
+  };
+
+  /** Whether the note's size has been reported once, which happens without it changing. */
+  let sized = false;
   /** The note changes size with the skin and the window; driver.js only follows the switcher. */
   const sizeWatch = new ResizeObserver(() => {
+    toClear ||= sized;
+    sized = true;
     tour.refresh();
   });
 
@@ -186,6 +144,7 @@ export const showSwitcherTour = (
     onCloseClick: dismiss,
     onDestroyed: () => {
       listeners.abort();
+      pageScroll.stop();
       sizeWatch.disconnect();
       stopWatching();
       onEnd(byPerson);
@@ -205,15 +164,16 @@ export const showSwitcherTour = (
         closeButton?.focus();
       }
     },
-    onPopoverPositioned: ({ wrapper }) => {
+    onPopoverPositioned: () => {
       // For the times it is placed again without a new step being shown.
       unmark();
       if (toClear) {
         toClear = false;
-        scrollClearOf(wrapper, animate, listeners.signal);
+        clearButton();
       }
     },
     onPopoverRender: ({ closeButton: button, description, wrapper }) => {
+      noteBox = wrapper;
       closeButton = button;
       toClear = true;
       // driver.js leaves its placeholder in a description that is not given, and the note
@@ -221,6 +181,7 @@ export const showSwitcherTour = (
       description.textContent = "";
       // The note of the step before is gone from the page.
       sizeWatch.disconnect();
+      sized = false;
       sizeWatch.observe(wrapper);
     },
     overlayOpacity: 0,
@@ -233,7 +194,11 @@ export const showSwitcherTour = (
     steps,
   });
 
-  const stopWatching = subscribeTheme(catchUp);
+  const stopWatching = subscribeTheme(() => {
+    // Before the old theme's picture is taken, so that both have the page in one place.
+    pageScroll.finish();
+    catchUp();
+  });
   window.addEventListener(
     "keydown",
     (event) => {

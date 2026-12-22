@@ -112,7 +112,7 @@
  * along the bottom that the page keeps clear for the switcher, and here it is as wide as
  * its line where the window has the room: 8.75rem is the switcher, the gap to it and the
  * margins at both ends. In a window too short to show the whole page the note comes up over
- * the page's button, and tutorial-tour.ts scrolls the page until the button is clear of it.
+ * the page's button, and tutorial-scroll.ts scrolls the page to bring the button clear of it.
  */
 @media (orientation: landscape) and (width < 64rem) {
   .driver-popover.switcher-tutorial {
