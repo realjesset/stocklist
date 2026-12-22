@@ -9,7 +9,7 @@ import type { Category, CollectedStock } from "../data";
 import type { FlowProps } from "../flow";
 import { moveOf, stocksBy, toneOf } from "../model";
 import { fall, settle, snapshot } from "../motion";
-import { Frame, Heading, Symbols } from "./frame";
+import { Frame, Heading } from "./frame";
 import { CategorySprite, PixelTick } from "./sprites";
 
 /** How many new blocks fall at a time: six rows on a phone, three on a large window. */
@@ -257,7 +257,7 @@ const Pile = ({ onToggleStock, picked, sections }: FlowProps) => {
  * stock: keep some, clear the others, and new ones fall on top of what was kept.
  */
 export const Blocks = (flow: FlowProps) => (
-  <Frame flow={flow} tokens={<Symbols picked={flow.picked} />}>
+  <Frame flow={flow}>
     {flow.step === "categories" ? <Pieces {...flow} /> : <Pile {...flow} />}
   </Frame>
 );

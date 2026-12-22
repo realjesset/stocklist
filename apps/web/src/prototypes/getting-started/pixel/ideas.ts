@@ -1,7 +1,7 @@
 /** Prototypes of the pixel skin's getting started. Once one is chosen, the others go. */
 export const IDEAS = [
+  { id: "buttons", name: "Buttons" },
   { id: "city", name: "City" },
-  { id: "vending", name: "Vending machine" },
   { id: "blocks", name: "Falling blocks" },
 ] as const;
 

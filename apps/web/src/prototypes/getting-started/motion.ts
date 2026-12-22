@@ -1,5 +1,3 @@
-import type { Flight } from "./flow";
-
 /*
  * The flow's motion, all of it transform and opacity through the Web Animations API, so that
  * nothing is left on an element afterwards and the next tap never waits. The pixel skin moves
@@ -20,7 +18,6 @@ const ROW_GAP_MS = 35;
 const APPEAR_MS = 260;
 const FADE_GAP_MS = 14;
 const FLY_MS = 360;
-const DROP_MS = 520;
 const FALL_MS = 440;
 /** Later ones start together: a long list must not keep anyone waiting. */
 const MAX_STAGGERED = 14;
@@ -184,41 +181,16 @@ export const fall = (well: HTMLElement, blocks: readonly HTMLElement[]) => {
   }
 };
 
-const flightOf = (from: DOMRect, to: DOMRect, flight: Flight) => {
-  const x = to.left - from.left;
-  const y = to.top - from.top;
-  const landed = `translate(${x}px, ${y}px) scale(${Math.min(1, to.height / from.height)})`;
-  if (flight === "fly") {
-    return [{ transform: "none" }, { transform: landed }];
-  }
-  // Pushed off its shelf, straight down, and only then across.
-  return [
-    { easing: "steps(2, end)", transform: "none" },
-    {
-      easing: "steps(7, end)",
-      offset: 0.2,
-      transform: "translateY(-0.375rem) rotate(-6deg)",
-    },
-    {
-      easing: "steps(3, end)",
-      offset: 0.8,
-      transform: `translateY(${y}px) rotate(8deg)`,
-    },
-    { transform: landed },
-  ];
-};
-
 /** A copy of what was picked travels to its place on the watchlist. */
 export const send = (
   root: HTMLElement,
   source: HTMLElement,
-  symbol: string,
-  flight: Flight
+  symbol: string
 ) => {
   if (still()) {
     return;
   }
-  // The watchlist can be drawn twice, for small and for large windows, with one of them hidden.
+  // Only the classic skin draws a watchlist, and only on a large window.
   const target = [
     ...root.querySelectorAll<HTMLElement>(`[data-token="${symbol}"]`),
   ].find((element) => element.getClientRects().length > 0);
@@ -245,16 +217,22 @@ export const send = (
     zIndex: "45",
   });
   root.append(ghost);
-  const duration = flight === "drop" ? DROP_MS : FLY_MS;
-  const animation = ghost.animate(flightOf(from, to, flight), {
-    duration,
-    easing: pixel() ? "steps(6, end)" : EASE,
-  });
+  const x = to.left - from.left;
+  const y = to.top - from.top;
+  const animation = ghost.animate(
+    [
+      { transform: "none" },
+      {
+        transform: `translate(${x}px, ${y}px) scale(${Math.min(1, to.height / from.height)})`,
+      },
+    ],
+    { duration: FLY_MS, easing: EASE }
+  );
   const land = () => {
     ghost.remove();
   };
   animation.addEventListener("finish", land);
   animation.addEventListener("cancel", land);
   // Its place stays empty until the copy arrives.
-  target.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
+  target.animate([{ opacity: 0 }, { opacity: 0 }], { duration: FLY_MS });
 };

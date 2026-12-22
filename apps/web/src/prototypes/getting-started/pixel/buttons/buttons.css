@@ -1,0 +1,150 @@
+/*
+ * The board of buttons. A key is a cap sitting over a well. Pressing drops the cap into the
+ * well, where it latches and lights. Only the cap's transform moves, and it moves in steps.
+ */
+.pb-board {
+  /* How far a cap travels, and how far up a latched one stays from the bottom. */
+  --pb-travel: 0.5rem;
+  --pb-latch: 0.125rem;
+  /* The only shades that are not tokens: the side of a cap and the dark of a well. */
+  --pb-side: color-mix(in oklch, var(--card), var(--foreground) 22%);
+  --pb-well: var(--foreground);
+  --pb-line: var(--foreground);
+}
+
+.dark .pb-board {
+  --pb-side: color-mix(in oklch, var(--secondary), var(--border) 45%);
+  --pb-well: oklch(0.09 0.01 151.49); /* darker than the page: a hole in it */
+  --pb-line: var(--border);
+}
+
+@media (min-width: 64rem) {
+  .pb-board {
+    --pb-travel: 0.625rem;
+  }
+}
+
+/* Step one never scrolls on a large window: two rows of five, as large as the height allows. */
+@media (min-width: 64rem) {
+  .pb-categories {
+    --pb-room: calc(var(--screen) - 17.5rem);
+    width: min(100%, calc(var(--pb-room) * 2.5 + 2.25rem));
+  }
+}
+
+.pb-key {
+  container-type: inline-size;
+}
+
+.pb-well {
+  border-radius: calc(var(--radius) + 0.125rem);
+  background: var(--pb-well);
+}
+
+/* On a dark page the hole needs a rim to be seen. */
+.dark .pb-well {
+  box-shadow: inset 0 0 0 0.125rem var(--pb-line);
+}
+
+.pb-cap {
+  inset: 0 0 var(--pb-travel);
+  border: 0.125rem solid var(--pb-line);
+  border-radius: calc(var(--radius) + 0.125rem);
+  background: var(--card);
+  color: var(--card-foreground);
+  /* A lighter top edge, and the side of the cap below it. */
+  box-shadow: inset 0 0.125rem 0 color-mix(in oklch, var(--card), white 60%);
+  transition: transform 100ms steps(3, end);
+}
+
+.dark .pb-cap {
+  background: var(--secondary);
+  box-shadow: inset 0 0.125rem 0
+    color-mix(in oklch, var(--secondary), var(--foreground) 14%);
+}
+
+/* The side of the cap: what is seen of it while it stands up. */
+.pb-cap::after {
+  position: absolute;
+  inset: 100% -0.125rem auto;
+  height: var(--pb-travel);
+  border: 0.125rem solid var(--pb-line);
+  border-top: 0;
+  border-radius: 0 0 calc(var(--radius) + 0.125rem)
+    calc(var(--radius) + 0.125rem);
+  /* Shaded in a two by two dither of the line colour. */
+  background:
+    conic-gradient(
+        var(--pb-line) 25%,
+        transparent 0 50%,
+        var(--pb-line) 0 75%,
+        transparent 0
+      )
+      0 0 / 0.25rem 0.25rem,
+    var(--pb-side);
+  content: "";
+}
+
+@media (hover: hover) {
+  .pb-key:hover .pb-cap {
+    background: var(--muted);
+  }
+
+  .dark .pb-key:hover .pb-cap {
+    background: color-mix(in oklch, var(--secondary), var(--border) 25%);
+  }
+}
+
+/* Latched: down in the well and lit, the wall of the well shading its upper edge. */
+.pb-key:has(:checked) .pb-cap {
+  background: var(--on);
+  color: var(--on-ink);
+  box-shadow: inset 0 0.25rem 0
+    color-mix(in oklch, var(--on), var(--on-ink) 28%);
+  transform: translateY(calc(var(--pb-travel) - var(--pb-latch)));
+}
+
+/* Nothing of the side shows once the cap is in the well. */
+.pb-key:has(:checked) .pb-cap::after,
+.pb-key:active .pb-cap::after {
+  opacity: 0;
+}
+
+.pb-key:has(:checked) .pb-move {
+  color: inherit;
+}
+
+/* Bottomed out, at once, for as long as it is held. */
+.pb-key:active .pb-cap {
+  transform: translateY(var(--pb-travel));
+  transition: none;
+}
+
+.pb-key:has(:focus-visible) .pb-cap {
+  outline: 0.1875rem solid var(--ring);
+  outline-offset: 0.125rem;
+}
+
+/* A category's plate at the head of its stocks: flat, not a key. */
+.pb-plate {
+  border-radius: calc(var(--radius) + 0.125rem);
+  background: var(--night);
+  color: var(--on);
+  container-type: inline-size;
+}
+
+.dark .pb-plate {
+  box-shadow: inset 0 0 0 0.125rem var(--border);
+}
+
+.pb-plate-plain {
+  background: transparent;
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 0.125rem var(--pb-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-cap {
+    transition: none;
+  }
+}

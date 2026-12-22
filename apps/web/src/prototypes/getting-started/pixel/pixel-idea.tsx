@@ -1,12 +1,12 @@
 import type { FlowProps } from "../flow";
 import { Blocks } from "./blocks";
+import { Buttons } from "./buttons";
 import { City } from "./city";
 import type { IdeaId } from "./ideas";
-import { Vending } from "./vending";
 
 import "./pixel.css";
 
-const COMPONENTS = { blocks: Blocks, city: City, vending: Vending };
+const COMPONENTS = { blocks: Blocks, buttons: Buttons, city: City };
 
 export const PixelIdea = ({
   flow,

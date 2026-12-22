@@ -25,31 +25,28 @@ export const Heading = ({ intro, title }: { intro: string; title: string }) => (
 );
 
 /**
- * What the ideas share: the way back and out on top, and along the bottom the watchlist so far
- * and the way on, which stops short of the theme switcher.
+ * What the ideas share: the way back and out on top, and along the bottom the way on, which
+ * stops short of the theme switcher.
  */
 export const Frame = ({
   children,
   className,
   flow: { chosen, onBack, onFinish, onNext, onSkip, picked, sections, step },
-  tokens,
 }: {
   children: ReactNode;
   className?: string;
   flow: FlowProps;
-  /** The watchlist so far, drawn the idea's way. */
-  tokens: ReactNode;
 }) => {
   const statusId = useId();
   const first = step === "categories";
   const count = first ? chosen.size : picked.length;
-  const names = sections.map(({ category }) => category.name).join(", ");
+  const names = first ? sections.map(({ category }) => category.name) : picked;
   const finish = count === 0 ? "Skip for now" : `Finish with ${count}`;
 
   return (
     <main
       className={cn(
-        "flex min-h-(--screen) flex-col px-4 pt-1 pb-30 lg:px-10 lg:pt-4 lg:pb-21",
+        "flex min-h-(--screen) flex-col px-4 pt-1 pb-24 lg:px-10 lg:pt-4 lg:pb-21",
         className
       )}
     >
@@ -73,17 +70,12 @@ export const Frame = ({
         )}
       </div>
       {children}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2 border-t-2 bg-background px-4 pt-2 pb-4 lg:h-21 lg:flex-row lg:items-center lg:gap-6 lg:px-10 lg:py-0">
-        <div className="flex h-7 min-w-0 flex-1 items-center gap-2 overflow-x-clip text-xs whitespace-nowrap text-muted-foreground lg:text-sm">
-          <output id={statusId} className="min-w-0 truncate">
-            {count === 0 && "Nothing picked yet."}
-            {count > 0 && first && `${count} picked: ${names}`}
-            {count > 0 && !first && (
-              <span className="sr-only">{count} on your watchlist</span>
-            )}
-          </output>
-          {!first && tokens}
-        </div>
+      <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col border-t-2 bg-background px-4 pt-3 pb-4 lg:h-21 lg:flex-row lg:items-center lg:justify-end lg:px-10 lg:py-0">
+        <output id={statusId} className="sr-only">
+          {count === 0
+            ? "Nothing picked."
+            : `${count} picked: ${names.join(", ")}`}
+        </output>
         <Button
           size="lg"
           variant={!first && count === 0 ? "outline" : "default"}
@@ -103,18 +95,3 @@ export const Frame = ({
     </main>
   );
 };
-
-/** The picks as plain symbols. */
-export const Symbols = ({ picked }: { picked: readonly string[] }) => (
-  <span className="flex gap-3">
-    {picked.map((symbol) => (
-      <span
-        key={symbol}
-        data-token={symbol}
-        className="font-heading text-lg leading-none text-foreground"
-      >
-        {symbol}
-      </span>
-    ))}
-  </span>
-);

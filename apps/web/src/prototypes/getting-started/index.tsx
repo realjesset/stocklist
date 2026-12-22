@@ -158,7 +158,7 @@ export const GettingStarted = ({
     onToggleCategory: (id) => {
       setChosen(toggled(chosen, id));
     },
-    onToggleStock: (symbol, source, flight = "fly") => {
+    onToggleStock: (symbol, source) => {
       if (picked.includes(symbol)) {
         setPicked(picked.filter((held) => held !== symbol));
         return;
@@ -169,7 +169,7 @@ export const GettingStarted = ({
         setPicked([symbol, ...picked]);
       });
       if (source && root) {
-        send(root, source, symbol, flight);
+        send(root, source, symbol);
       }
     },
     picked,

@@ -5,7 +5,7 @@ import { CATEGORIES } from "../data";
 import type { Category, Stock } from "../data";
 import type { FlowProps } from "../flow";
 import { firstFew, moveOf, orphansOf, priceOf, toneOf } from "../model";
-import { Frame, Heading, Symbols } from "./frame";
+import { Frame, Heading } from "./frame";
 import { Cat, CategorySprite, Sky } from "./sprites";
 
 /** How many windows a building opens with. The rest are behind a button. */
@@ -167,7 +167,7 @@ const Facade = ({
             }}
             className="mt-auto min-h-11 rounded-sm text-sm underline underline-offset-4 outline-hidden focus-visible:ring-3 focus-visible:ring-current"
           >
-            {rest} more windows
+            {rest} more {rest === 1 ? "window" : "windows"}
           </button>
         )}
       </div>
@@ -186,11 +186,7 @@ export const City = (flow: FlowProps) => {
   const orphans = orphansOf(picked, sections);
 
   return (
-    <Frame
-      className="relative"
-      flow={flow}
-      tokens={<Symbols picked={picked} />}
-    >
+    <Frame className="relative" flow={flow}>
       <Sky />
       {step === "categories" ? (
         <>

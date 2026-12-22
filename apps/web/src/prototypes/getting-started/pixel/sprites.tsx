@@ -191,14 +191,6 @@ const TICK = `
 ..####....
 ...##.....`;
 
-const COIL = `
-..###....###....###....###..
-.#...#..#...#..#...#..#...#.
-.#...#..#...#..#...#..#...#.
-.....#..#...#..#...#..#.....
-....#....#.#....#.#....#....
-.....................#......`;
-
 const rowsOf = (art: string) => art.trim().split("\n");
 
 /** One path with a unit square for every run of filled pixels in a row. */
@@ -269,8 +261,4 @@ export const Sky = () => (
 
 export const PixelTick = ({ className }: { className?: string }) => (
   <Art art={TICK} className={className} />
-);
-
-export const Coil = ({ className }: { className?: string }) => (
-  <Art art={COIL} className={className} />
 );
