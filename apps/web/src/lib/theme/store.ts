@@ -47,6 +47,9 @@ export const subscribeTheme = (listener: () => void) => {
 
 export const getThemeState = () => state;
 
+export const otherMode = (mode: Mode): Mode =>
+  mode === "dark" ? "light" : "dark";
+
 export const isSameTheme = (a: Theme, b: Theme) =>
   a.skin === b.skin && a.mode === b.mode;
 

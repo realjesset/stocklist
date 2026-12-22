@@ -1,0 +1,112 @@
+/*
+ * The look of the switcher's tutorial (tutorial.ts): driver.js's popover in the colours,
+ * type and corners of the skin the page is in. Fetched with the tutorial, not before.
+ */
+.driver-popover.switcher-tutorial {
+  --driver-popover-font-family: var(--skin-font-sans);
+  --driver-instruction-background: var(--muted);
+  --driver-instruction-color: var(--foreground);
+  --driver-instruction-radius: calc(var(--radius) * 0.8);
+  --driver-instruction-indicator-color: var(--primary);
+  --driver-instruction-done-background: var(--primary);
+  --driver-instruction-done-color: var(--primary-foreground);
+  --driver-nudge-color: var(--ring);
+  --tutorial-arrow: var(--popover);
+  width: min(18rem, calc(100vw - 2rem));
+  min-width: 0;
+  max-width: none;
+  padding: 0.875rem 1rem 0.75rem;
+  border-radius: calc(var(--radius) * 1.4);
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    var(--shadow-lg);
+}
+
+/* The dither skin outlines in ink and casts no shadow, as its cards do. */
+[data-skin="dither"] .driver-popover.switcher-tutorial {
+  --tutorial-arrow: var(--border);
+  border: 2px solid var(--border);
+  box-shadow: none;
+}
+
+.driver-popover.switcher-tutorial .driver-popover-title {
+  /* Room for the close button beside it. */
+  padding-inline-end: 1.75rem;
+  font-family: var(--skin-font-heading);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+[data-skin="dither"] .driver-popover.switcher-tutorial .driver-popover-title {
+  /* The pixel face has one weight; a heavier one would be faked. */
+  font-weight: 400;
+}
+
+.driver-popover.switcher-tutorial .driver-popover-instruction {
+  margin-top: 0.625rem;
+  font-size: 0.875rem;
+}
+
+.driver-popover.switcher-tutorial .driver-popover-footer {
+  margin-top: 0.625rem;
+}
+
+.driver-popover.switcher-tutorial .driver-popover-progress-text {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.driver-popover.switcher-tutorial .driver-popover-close-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: calc(var(--radius) * 1.4);
+  color: var(--muted-foreground);
+  font-size: 1.25rem;
+  line-height: 2.5rem;
+}
+
+.driver-popover.switcher-tutorial .driver-popover-close-btn:hover,
+.driver-popover.switcher-tutorial .driver-popover-close-btn:focus-visible {
+  color: var(--popover-foreground);
+}
+
+.driver-popover.switcher-tutorial .driver-popover-close-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -4px;
+}
+
+/*
+ * On a small phone or in a short window the note is its instruction alone, which leaves the
+ * page's own button clear. The title is still what a screen reader calls the note.
+ */
+@media (max-width: 22.5rem), (max-height: 26rem) {
+  .driver-popover.switcher-tutorial .driver-popover-title {
+    display: none;
+  }
+
+  .driver-popover.switcher-tutorial .driver-popover-instruction {
+    margin-top: 0;
+    /* Room for the close button, which the title made before. */
+    margin-inline-end: 1.75rem;
+  }
+}
+
+/* The arrow is a border, and only the side it points from has a colour. */
+.driver-popover.switcher-tutorial .driver-popover-arrow-side-top {
+  border-top-color: var(--tutorial-arrow);
+}
+
+.driver-popover.switcher-tutorial .driver-popover-arrow-side-bottom {
+  border-bottom-color: var(--tutorial-arrow);
+}
+
+.driver-popover.switcher-tutorial .driver-popover-arrow-side-left {
+  border-left-color: var(--tutorial-arrow);
+}
+
+.driver-popover.switcher-tutorial .driver-popover-arrow-side-right {
+  border-right-color: var(--tutorial-arrow);
+}

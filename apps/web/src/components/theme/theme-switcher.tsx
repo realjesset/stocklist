@@ -4,9 +4,13 @@ import { cn } from "cn";
 import { useEffect, useId, useRef } from "react";
 import type { MouseEvent } from "react";
 
-import { getThemeState, useSelectedTheme } from "@/lib/theme/store";
+import { getThemeState, otherMode, useSelectedTheme } from "@/lib/theme/store";
 import type { Mode, Skin } from "@/lib/theme/store";
 import { changeTheme, warmTransitions } from "@/lib/theme/transition";
+import {
+  offerSwitcherTutorial,
+  stopSwitcherTutorial,
+} from "@/lib/theme/tutorial";
 
 // Both skins' typefaces, fetched once the switcher is on screen: a skin that is one tap away
 // should not show its fallback font first.
@@ -26,8 +30,6 @@ const SKIN_LABELS: Record<Skin, string> = {
   classic: "Classic",
   dither: "Pixel",
 };
-
-const otherMode = (mode: Mode): Mode => (mode === "dark" ? "light" : "dark");
 
 const PixelIcon = ({
   className,
@@ -82,6 +84,8 @@ const pick = (skin: Skin) => (event: MouseEvent<HTMLButtonElement>) => {
     },
     { x: box.left + box.width / 2, y: box.top + box.height / 2 }
   );
+  // Someone new to the switcher is shown what tapping the same side again does.
+  offerSwitcherTutorial();
 };
 
 /**
@@ -100,6 +104,7 @@ const ThemeSwitcher = () => {
       });
     }
     warmTransitions();
+    return stopSwitcherTutorial;
   }, []);
 
   // While a theme change plays, the browser shows pictures of the page and every tap lands on
