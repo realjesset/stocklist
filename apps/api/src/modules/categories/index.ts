@@ -5,7 +5,7 @@ import { tags } from "../../openapi/tags";
 import { CATEGORIES } from "../../providers/contract";
 import type { CategoryProvider } from "../../providers/contract";
 import { ProviderError } from "../../providers/error";
-import type { ListStocks } from "../market/directory";
+import type { ListStocks } from "../directory";
 import { providerFailures, withProviderFailures } from "../provider-failures";
 import { buildCollection } from "./collection";
 import { categoryModels, CategoryListSchema } from "./model";
@@ -20,6 +20,7 @@ export const categories = (
   const kept = CATEGORIES.map(({ id, name }) => {
     const read = keepInMemory(async () => await provider.getMembers(id), {
       freshMs: DAY_MS,
+      holdFirstFailure: true,
       name: `the category "${name}"`,
     });
     return {
@@ -39,7 +40,6 @@ export const categories = (
   });
 
   return new Elysia({ name: "categories", tags: [tags.categories.name] })
-    .use(providerFailures)
     .model(categoryModels)
     .get("/categories", () => [...CATEGORIES], {
       response: { 200: "Categories" },
@@ -49,6 +49,7 @@ export const categories = (
         description: "In the order to show them.",
       },
     })
+    .use(providerFailures)
     .get(
       "/collections",
       async ({ query }) => {
@@ -87,7 +88,7 @@ export const categories = (
           operationId: "getCollection",
           summary: "Stocks from chosen categories",
           description:
-            "One list for all the categories, without duplicates. Stocks that are in more of them come first. Each category is kept in memory and refreshed daily.",
+            "One list for all the categories, without duplicates: the first stock of each, then the second of each, and so on. Among those, stocks in more of the categories come first. A smaller `limit` returns the start of the same list. The live price stream may carry fewer stocks than the largest `limit`, and reports the rest as `notLive`.",
         },
       }
     );

@@ -2,9 +2,9 @@ import { Elysia } from "elysia";
 
 import { env } from "./config/env";
 import { categories } from "./modules/categories";
+import { createDirectory } from "./modules/directory";
 import { health } from "./modules/health";
 import { market } from "./modules/market";
-import { createDirectory } from "./modules/market/directory";
 import { openapiPlugin } from "./openapi";
 import { createCategoryProvider, createMarketDataProvider } from "./providers";
 

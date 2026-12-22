@@ -1,7 +1,7 @@
 import { t } from "elysia";
 
 /*
- * What the rest of the API knows about market data. A provider plugin translates its own
+ * What the rest of the API knows about market data and categories. A provider plugin translates its own
  * wire format into these shapes; nothing outside its folder sees anything else.
  * Times are epoch milliseconds: Eden turns ISO strings on a socket into Date objects.
  */
@@ -119,14 +119,15 @@ export const CategorySourceSchema = t.Object({
   name: t.String({ examples: ["TickerInside"] }),
   url: t.String(),
   asOf: t.String({
-    description: "The day the stocks were listed, as YYYY-MM-DD.",
+    description:
+      "The date of the holdings the stocks are taken from, as YYYY-MM-DD. It can be months back.",
     examples: ["2026-12-21"],
   }),
 });
 
 export interface CategoryMembers {
   source: typeof CategorySourceSchema.static;
-  /** Most important first. May hold symbols the market data provider does not know. */
+  /** Most important first, each once. May hold symbols the market data provider does not know. */
   symbols: string[];
 }
 

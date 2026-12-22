@@ -2,52 +2,55 @@ import type { CategoryId, Stock } from "../../providers/contract";
 
 interface CategoryList {
   id: CategoryId;
-  /** Most important first. */
+  /** Most important first, each once. */
   symbols: readonly string[];
 }
 
+interface Found {
+  categories: CategoryId[];
+  /** The best place it has in any of the categories, from 0. */
+  place: number;
+  stock: Stock;
+}
+
 /**
- * Merges categories into one list of stocks. The categories take turns, each giving its next
- * most important stock, so that none is crowded out by others that overlap. The stocks picked
- * that way are then ordered by how many of the categories they are in.
+ * Merges categories into one list of stocks, ordered by the best place a stock has in any of
+ * them: the first of every category, then the second of every category, and so on, so that
+ * none is crowded out by others that overlap. Among stocks with the same best place, those in
+ * more of the categories come first. The limit cuts this order and never changes it.
  *
- * Symbols missing from `stocks`, such as those listed abroad, are passed over.
+ * Symbols missing from `stocks`, such as those listed abroad, take no place.
  */
 export const buildCollection = (
   categories: readonly CategoryList[],
   stocks: readonly Stock[],
   limit: number
 ) => {
-  const categoriesOf = new Map<string, CategoryId[]>();
-  for (const { id, symbols } of categories) {
-    for (const symbol of symbols) {
-      categoriesOf.set(symbol, [...(categoriesOf.get(symbol) ?? []), id]);
-    }
-  }
+  const wanted = new Set(categories.flatMap(({ symbols }) => symbols));
   const known = new Map(
     stocks
-      .filter(({ symbol }) => categoriesOf.has(symbol))
+      .filter(({ symbol }) => wanted.has(symbol))
       .map((stock) => [stock.symbol, stock])
   );
 
-  const lists = categories.map(({ symbols }) =>
-    symbols.flatMap((symbol) => known.get(symbol) ?? [])
-  );
-  const longest = Math.max(...lists.map((list) => list.length));
-  const picked = new Set<Stock>();
-  for (let turn = 0; turn < longest; turn += 1) {
-    for (const list of lists) {
-      const stock = list[turn];
-      if (stock && picked.size < limit) {
-        picked.add(stock);
+  const found = new Map<string, Found>();
+  for (const { id, symbols } of categories) {
+    const listed = symbols.flatMap((symbol) => known.get(symbol) ?? []);
+    for (const [place, stock] of listed.entries()) {
+      const earlier = found.get(stock.symbol);
+      if (earlier) {
+        earlier.categories.push(id);
+        earlier.place = Math.min(earlier.place, place);
+      } else {
+        found.set(stock.symbol, { categories: [id], place, stock });
       }
     }
   }
 
-  return [...picked]
-    .map((stock) => ({
-      ...stock,
-      categories: categoriesOf.get(stock.symbol) ?? [],
-    }))
-    .toSorted((a, b) => b.categories.length - a.categories.length);
+  return [...found.values()]
+    .toSorted(
+      (a, b) => a.place - b.place || b.categories.length - a.categories.length
+    )
+    .slice(0, limit)
+    .map(({ categories: ids, stock }) => ({ ...stock, categories: ids }));
 };

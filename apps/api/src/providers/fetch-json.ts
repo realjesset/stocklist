@@ -28,8 +28,9 @@ const errorCode = (status: number): ProviderErrorCode => {
 /** Each follows the provider's name. */
 const EXPLANATIONS: Record<ProviderErrorCode, string> = {
   not_configured: "has no API key",
-  unauthorized: "refused the API key, or its plan does not include this",
-  rate_limited: "has no requests left for us. Try again in a minute",
+  unauthorized:
+    "refused the request. If it takes an API key, the key is wrong or its plan does not include this",
+  rate_limited: "has no requests left for us. Try again later",
   invalid_request: "did not accept the request. Check the symbols",
   unavailable: "is having problems",
 };

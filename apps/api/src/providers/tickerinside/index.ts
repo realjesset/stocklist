@@ -8,7 +8,7 @@ const BASE_URL = "https://tickerinside.com";
 const FUNDS: Record<CategoryId, string> = {
   ai: "aiq",
   chips: "smh",
-  "tech-giants": "xlk",
+  "tech-giants": "igm",
   cybersecurity: "cibr",
   healthcare: "xlv",
   biotech: "ibb",
@@ -28,8 +28,10 @@ const getMembers = async (category: CategoryId): Promise<CategoryMembers> => {
     headers: { "User-Agent": "market-data-relay/1.0" },
   });
   return {
-    // By weight here, as the file does not always list them that way.
+    // The file is not always in order of weight. A weight of zero is a position the fund has
+    // closed, and one below zero is not a stock it owns.
     symbols: Object.entries(fund.holdings)
+      .filter(([, weight]) => weight > 0)
       .toSorted(([, a], [, b]) => b - a)
       .map(([symbol]) => symbol),
     source: {

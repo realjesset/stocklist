@@ -1,5 +1,5 @@
-import { keepInMemory } from "../../lib/keep-in-memory";
-import type { Stock } from "../../providers/contract";
+import { keepInMemory } from "../lib/keep-in-memory";
+import type { Stock } from "../providers/contract";
 
 const HOUR_MS = 60 * 60 * 1000;
 

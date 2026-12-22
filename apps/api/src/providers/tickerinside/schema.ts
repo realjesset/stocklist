@@ -8,6 +8,6 @@ export const fund = TypeCompiler.Compile(
     page_url: t.Nullable(t.String()),
     holdings_as_of: t.String(),
     /** Weight in percent by ticker. A stock listed abroad carries its market: 7203.JP. */
-    holdings: t.Record(t.String(), t.Number()),
+    holdings: t.Record(t.String(), t.Number(), { minProperties: 1 }),
   })
 );

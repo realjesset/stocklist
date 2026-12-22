@@ -2,8 +2,8 @@ import { Elysia, t, ValidationError } from "elysia";
 
 import { tags } from "../../openapi/tags";
 import type { MarketDataProvider } from "../../providers/contract";
+import type { ListStocks } from "../directory";
 import { providerFailures, withProviderFailures } from "../provider-failures";
-import type { ListStocks } from "./directory";
 import {
   marketModels,
   StreamCommandSchema,
