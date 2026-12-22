@@ -24,6 +24,17 @@ import type { FrameSampler } from "./tier";
 let stopRunning: (() => void) | undefined;
 /** The newest change: an older one that ends late must not undo what it set on <html>. */
 let latestTransition: ViewTransition | undefined;
+/** Told once no change is playing. */
+const settleWaiters = new Set<() => void>();
+
+/** Calls `settled` once no theme change is playing: at once if none is. */
+export const whenThemeSettles = (settled: () => void) => {
+  if (latestTransition) {
+    settleWaiters.add(settled);
+  } else {
+    settled();
+  }
+};
 
 /**
  * How much of an effect's time has to have gone by for its frames to be judged. A change
@@ -154,6 +165,12 @@ const runTransition = (effect: ThemeEffect) => {
         delete root.dataset.themeFx;
         latestTransition = undefined;
         stopRunning = undefined;
+        // Cleared first: one of them may start a change, and wait for that one in turn.
+        const waiters = [...settleWaiters];
+        settleWaiters.clear();
+        for (const settled of waiters) {
+          settled();
+        }
       }
     }
   };

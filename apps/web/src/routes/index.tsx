@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { PhoneFrame } from "@/components/phone-frame";
+import { DitherBackdrop } from "@/components/theme/dither-backdrop";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,9 +11,13 @@ import { Card, CardContent } from "@/components/ui/card";
 /**
  * First screen for someone new. On a phone it is the name and one button. From `lg` up the
  * same content sits in a card on the left, beside a phone that previews the app itself.
+ *
+ * Both backgrounds are this page's own, not the app's: the glow in the classic skin and the
+ * animated backdrop in the dither one. The pages behind "Get started" get neither.
  */
 const GetStarted = () => (
   <>
+    <DitherBackdrop />
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(64rem_40rem_at_92%_112%,var(--accent),transparent_70%)] dither:hidden"
@@ -37,8 +42,13 @@ const GetStarted = () => (
               Build a watchlist and follow the markets you care about.
             </p>
           </div>
-          {/* The flow this starts is not built yet, so the button leads nowhere for now. */}
-          <Button size="lg" className="w-full lg:w-auto lg:min-w-45">
+          {/* The flow this starts is not built yet, so the button leads nowhere for now.
+              The switcher's tutorial scrolls the page to keep its note off it. */}
+          <Button
+            data-keep-clear=""
+            size="lg"
+            className="w-full lg:w-auto lg:min-w-45"
+          >
             Get started
             <HugeiconsIcon
               icon={ArrowRight01Icon}
