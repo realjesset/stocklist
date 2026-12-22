@@ -1,0 +1,12 @@
+import type { ProviderPlugin } from "../contract";
+import { getNews, getSnapshots, listStocks } from "./rest";
+import { openTradeStream } from "./stream";
+
+/** US stocks from Alpaca's free Basic plan. Live prices are trades on the IEX exchange only. */
+export const alpaca: ProviderPlugin = () => ({
+  maxLiveSymbols: 30,
+  listStocks,
+  getSnapshots,
+  getNews,
+  openTradeStream,
+});

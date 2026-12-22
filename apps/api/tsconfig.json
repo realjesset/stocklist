@@ -1,7 +1,7 @@
 {
   "extends": "@stocklist/tsconfig/base.json",
   "compilerOptions": {
-    "lib": ["ES2022"],
+    "lib": ["ES2023"],
     "types": ["bun"],
     // Emits declarations only, so the web app's project reference reads the
     // API's types without type-checking API source under browser settings.
