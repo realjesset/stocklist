@@ -1,7 +1,8 @@
-import { Elysia } from 'elysia'
-import { health } from './modules/health'
-import { openapiPlugin } from './openapi'
+import { Elysia } from "elysia";
+
+import { health } from "./modules/health";
+import { openapiPlugin } from "./openapi";
 
 export const app = new Elysia()
   .use(openapiPlugin)
-  .group('/api', (api) => api.use(health))
+  .group("/api", (api) => api.use(health));

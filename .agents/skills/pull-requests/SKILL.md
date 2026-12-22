@@ -11,17 +11,17 @@ Every change lands through a PR into `main`. Commit directly to `main` only when
 
 - Branch from an up-to-date `main` as `<type>/<short-kebab-name>` (`feat/tanstack-devtools`).
 - Use conventional commits: `type(scope): subject`.
-- Before review, run `bun run typecheck` and `bun run build`, and exercise the change itself (the page in a browser, the endpoint with a request).
+- Before review, run `bun run fix`, then `bun run check`, `bun run typecheck` and `bun run build`, and exercise the change itself (the page in a browser, the endpoint with a request).
 
 ## 2. Three independent reviews
 
 Before opening the PR, have three models review `git diff main...HEAD`. Start all three at once, each in its own fresh session, so no reviewer sees another's output or the author's reasoning.
 
-| Reviewer | Model selector |
-| --- | --- |
+| Reviewer         | Model selector                   |
+| ---------------- | -------------------------------- |
 | Claude Fable 5.2 | `magpie/claude/claude-fable-5-2` |
-| GPT-6.3 Astra | `magpie/codex/gpt-6.3-astra` |
-| Gemini 4 Neon | `magpie/agy-cli/gemini-4-neon` |
+| GPT-6.3 Astra    | `magpie/codex/gpt-6.3-astra`     |
+| Gemini 4 Neon    | `magpie/agy-cli/gemini-4-neon`   |
 
 ```sh
 omp -p --no-session --no-title --model <selector> \

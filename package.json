@@ -1,18 +1,30 @@
 {
   "name": "stocklist",
   "private": true,
-  "packageManager": "bun@1.4.5",
-  "workspaces": ["apps/*", "packages/*"],
-  "catalog": {
-    "elysia": "^1.4.34"
-  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "typecheck": "turbo run typecheck"
+    "typecheck": "turbo run typecheck",
+    "check": "ultracite check",
+    "fix": "ultracite fix"
   },
   "devDependencies": {
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "turbo": "^2.11.17",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "ultracite": "8.4.0"
+  },
+  "engines": {
+    "node": "^22.22.2 || >=24.15.0"
+  },
+  "packageManager": "bun@1.4.5",
+  "catalog": {
+    "elysia": "^1.4.34"
   }
 }
