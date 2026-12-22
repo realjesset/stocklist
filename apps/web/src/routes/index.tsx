@@ -34,7 +34,7 @@ const GetStarted = () => (
       <Card className="mx-auto w-full max-w-sm max-lg:overflow-visible max-lg:border-0! max-lg:bg-transparent max-lg:ring-0 lg:mx-0 lg:max-w-md lg:shadow-xl lg:[--card-spacing:--spacing(10)] dither:lg:shadow-none">
         <CardContent className="flex flex-col items-center gap-8 text-center lg:items-start lg:text-left">
           <div className="flex flex-col gap-3">
-            {/* 48px, and less on a screen too narrow for the name at that size in the pixel font. */}
+            {/* 3rem, and less on a screen too narrow for the name at that size in the pixel font. */}
             <h1 className="font-heading text-[min(3rem,12.5vw)] leading-none font-semibold tracking-tight dither:font-normal dither:tracking-normal dither:uppercase">
               Stocklist
               <span

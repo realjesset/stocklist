@@ -18,8 +18,8 @@ import { createPageScroll } from "./tutorial-scroll";
 /** How long a step shows as done before the next one, or the end, in milliseconds. */
 const DONE_PAUSE_MS = 700;
 
-/** The space between the note and what it is next to, in CSS pixels. */
-const NOTE_GAP = 12;
+/** The space between the note and what it is next to, in rem. */
+const NOTE_GAP = 0.75;
 
 /**
  * A window wider than tall, below the `lg` layout: a phone on its side. There is no room
@@ -49,6 +49,8 @@ export const showSwitcherTour = (
   const animate = !window.matchMedia("(prefers-reduced-motion: reduce)")
     .matches;
   const pageScroll = createPageScroll(animate);
+  const { fontSize } = getComputedStyle(document.documentElement);
+  const gap = NOTE_GAP * Number(fontSize.replace("px", ""));
   const listeners = new AbortController();
   let noteBox: Element | undefined;
   let closeButton: HTMLElement | undefined;
@@ -117,7 +119,7 @@ export const showSwitcherTour = (
   const clearButton = () => {
     whenThemeSettles(() => {
       if (noteBox && !listeners.signal.aborted) {
-        pageScroll.clearOf(noteBox, NOTE_GAP);
+        pageScroll.clearOf(noteBox, gap);
       }
     });
   };
@@ -186,7 +188,7 @@ export const showSwitcherTour = (
     },
     overlayOpacity: 0,
     popoverClass: "switcher-tutorial",
-    popoverOffset: NOTE_GAP,
+    popoverOffset: gap,
     scrollIntoView: false,
     showButtons: ["close"],
     showProgress: true,
