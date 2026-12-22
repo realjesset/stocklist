@@ -1,0 +1,316 @@
+/*
+ * What Tailwind cannot say for the pixel ideas: the colours that something takes when it is
+ * chosen, and the shapes. Colours are the skin's own tokens (styles.css). `--on` is a lit
+ * surface and `--on-ink` what is drawn on it; they hold in both modes.
+ */
+[data-skin="dither"] {
+  --on: var(--dither-bright);
+  --on-ink: oklch(
+    0.1777 0.0251 144.43
+  ); /* #0a140a, the ink of the light mode */
+  --night: oklch(0.291 0.0687 152.63); /* #07351a brand green */
+}
+
+[data-skin="dither"].dark {
+  --night: var(--secondary);
+}
+
+/* City */
+
+.city-street {
+  /* Windows across; rows follow from there being twelve or so. */
+  --across: 6;
+}
+
+.city-wall {
+  background: var(--card);
+}
+
+.city-roof {
+  color: var(--muted-foreground);
+}
+
+.city-windows {
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+}
+
+.city-light {
+  height: 0.875rem;
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklch, var(--muted-foreground) 55%, transparent);
+}
+
+@media (min-width: 64rem) {
+  .city-plot {
+    flex: var(--across) 1 7rem;
+  }
+
+  .city-plot[data-width="2"] {
+    --across: 2;
+  }
+
+  .city-plot[data-width="3"] {
+    --across: 3;
+  }
+
+  .city-plot[data-width="4"] {
+    --across: 4;
+  }
+
+  .city-light {
+    height: calc(var(--screen) * 0.052);
+  }
+}
+
+.city-building:hover .city-roof {
+  color: var(--foreground);
+}
+
+.city-building:active {
+  transform: translateY(1px);
+}
+
+.city-building:has(:checked) .city-wall,
+.city-facade {
+  background: var(--night);
+  color: var(--on);
+}
+
+.city-building:has(:checked) .city-roof,
+.city-roof-lit {
+  color: var(--primary);
+}
+
+.city-building:has(:checked) .city-light {
+  background: var(--on);
+  box-shadow: none;
+}
+
+/* A few are lit by someone's lamp. */
+.city-building:has(:checked) .city-light:nth-child(5n + 2) {
+  background: oklch(0.8305 0.1595 78.48); /* #ffb932 amber */
+}
+
+/* The lights come on one after another, not in order, and go out together. */
+.city-building:has(:checked) .city-light {
+  transition: background-color 1ms steps(1);
+  transition-delay: 60ms;
+}
+
+.city-building:has(:checked) .city-light:nth-child(3n) {
+  transition-delay: 160ms;
+}
+
+.city-building:has(:checked) .city-light:nth-child(4n + 1) {
+  transition-delay: 260ms;
+}
+
+.city-building:has(:checked) .city-light:nth-child(5n + 2) {
+  transition-delay: 360ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-building:has(:checked) .city-light:nth-child(n) {
+    transition: none;
+  }
+}
+
+.city-window {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.city-window:hover {
+  background: var(--muted);
+}
+
+.city-quiet {
+  color: var(--muted-foreground);
+}
+
+.city-cat {
+  visibility: hidden;
+}
+
+.city-window:has(:checked) {
+  border-color: var(--on);
+  background: var(--on);
+  color: var(--on-ink);
+}
+
+/* The sill stays in the shade, so that a lit window is still a window. */
+.city-window:has(:checked) {
+  border-bottom-color: color-mix(in oklch, var(--on), var(--on-ink) 35%);
+}
+
+.city-window:has(:checked) .city-quiet,
+.city-window:has(:checked) .city-move {
+  color: inherit;
+}
+
+.city-window:has(:checked) .city-cat {
+  visibility: visible;
+}
+
+/* Vending machine */
+
+.vend-machine {
+  background: var(--night);
+}
+
+.vend-glass {
+  background: var(--card);
+}
+
+.vend-display {
+  background: oklch(0.1363 0.014 151.49); /* #050a06, near black */
+  color: oklch(0.8305 0.1595 78.48); /* #ffb932 amber */
+}
+
+.vend-ledge {
+  border-block: 2px solid var(--border);
+  background: var(--muted);
+}
+
+.vend-label {
+  background: var(--night);
+  color: var(--on);
+}
+
+@media (min-width: 64rem) {
+  .vend-label {
+    border-bottom: 2px solid var(--border);
+  }
+}
+
+.vend-flap {
+  background: repeating-linear-gradient(
+    to bottom,
+    oklch(0.1363 0.014 151.49) 0 4px,
+    var(--night) 4px 6px
+  );
+}
+
+.vend-led {
+  background: var(--card);
+  box-shadow: inset 0 0 0 2px var(--border);
+}
+
+.vend-box {
+  background: var(--background);
+}
+
+.group:hover > .vend-box {
+  background: var(--muted);
+}
+
+.group:has(:checked) > .vend-box {
+  background: var(--night);
+  color: var(--on);
+}
+
+.group:has(:checked) .vend-led {
+  background: var(--dither-accent);
+}
+
+/*
+ * Packets: a can with a rim at both ends, a box with a lid, a bag with a crimped top. The
+ * outline is the background seen around the inside, since a clipped shape cuts a border off.
+ */
+.vend-packet {
+  border: 2px solid var(--border);
+  border-radius: 0.25rem;
+}
+
+.vend-packet[data-shape="can"] {
+  border-block-width: 6px;
+  background: var(--on);
+  color: var(--on-ink);
+}
+
+.vend-packet[data-shape="box"] {
+  border-top-width: 10px;
+  border-radius: 1px;
+  background: var(--background);
+}
+
+.vend-packet[data-shape="bag"] {
+  --tooth: 8px;
+  border: 0;
+  border-radius: 0;
+  background: var(--dither-mid);
+  color: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
+  mask:
+    conic-gradient(from 135deg at top, transparent 90deg, #000 0) 0 0 /
+      var(--tooth) calc(var(--tooth) / 2) repeat-x,
+    linear-gradient(#000 0 0) 0 calc(var(--tooth) / 2) / 100% 100% no-repeat;
+}
+
+[data-token].vend-packet {
+  border-width: 2px;
+}
+
+.group:hover .vend-packet {
+  transform: translateY(-2px);
+}
+
+/* Falling blocks */
+
+.block-well {
+  background-color: var(--card);
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--muted-foreground) 45%, transparent) 1px,
+    transparent 1px
+  );
+  background-position: center bottom;
+  background-size: 1rem 1rem;
+}
+
+.block-piece {
+  background: var(--card);
+}
+
+.block-piece:hover {
+  background: var(--muted);
+}
+
+/* The piece is in the pile now: what is left here is the hole it came out of. */
+.block-piece:has(:checked) {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.block-solid {
+  background: var(--night);
+  color: var(--on);
+}
+
+.block-solid[data-tone="1"] {
+  background: var(--on);
+  color: var(--on-ink);
+}
+
+.block-solid[data-tone="2"] {
+  background: var(--dither-mid);
+  color: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
+}
+
+.block-stock {
+  background: var(--background);
+}
+
+.block-stock:hover {
+  background: var(--muted);
+}
+
+.block-stock:has(:checked) {
+  background: var(--on);
+  color: var(--on-ink);
+}
+
+.block-stock:has(:checked) .block-move {
+  color: inherit;
+}

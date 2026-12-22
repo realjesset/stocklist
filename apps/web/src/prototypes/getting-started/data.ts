@@ -1,11 +1,11 @@
 /*
- * Fixture for the onboarding prototypes: a copy of what the categories, collections and
- * snapshots endpoints answered on 2026-12-22, with company names shortened for display.
+ * Fixture for the getting-started prototypes: a copy of what the categories, collections and
+ * snapshots endpoints answered on 2026-12-22, with names shortened for display. The API has no
+ * categories for ETFs and bonds yet: those two lists are chosen by hand, and only their prices
+ * come from it.
  */
 
 export interface Category {
-  /** The date of the fund holdings that the stocks come from. */
-  asOf: string;
   id: string;
   name: string;
   /** Most important first. */
@@ -27,7 +27,6 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: "ai",
     name: "AI",
-    asOf: "2026-12-21",
     symbols: [
       "PLTR",
       "ANT",
@@ -46,7 +45,6 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: "chips",
     name: "Chips",
-    asOf: "2026-09-30",
     symbols: [
       "NVDA",
       "TSM",
@@ -63,28 +61,8 @@ export const CATEGORIES: readonly Category[] = [
     ],
   },
   {
-    id: "tech-giants",
-    name: "Tech giants",
-    asOf: "2026-12-18",
-    symbols: [
-      "AVGO",
-      "NVDA",
-      "MSFT",
-      "AAPL",
-      "META",
-      "MU",
-      "GOOGL",
-      "AMD",
-      "GOOG",
-      "CSCO",
-      "PLTR",
-      "PANW",
-    ],
-  },
-  {
     id: "cybersecurity",
     name: "Cybersecurity",
-    asOf: "2026-09-30",
     symbols: [
       "CRWD",
       "FTNT",
@@ -103,7 +81,6 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: "healthcare",
     name: "Healthcare",
-    asOf: "2026-12-18",
     symbols: [
       "LLY",
       "JNJ",
@@ -120,28 +97,8 @@ export const CATEGORIES: readonly Category[] = [
     ],
   },
   {
-    id: "biotech",
-    name: "Biotech",
-    asOf: "2026-12-18",
-    symbols: [
-      "AMGN",
-      "VRTX",
-      "REGN",
-      "GILD",
-      "ARGX",
-      "BIIB",
-      "NTRA",
-      "INSM",
-      "ILMN",
-      "RVMD",
-      "ONC",
-      "GMAB",
-    ],
-  },
-  {
     id: "finance",
     name: "Banks and finance",
-    asOf: "2026-12-18",
     symbols: [
       "BRK.B",
       "JPM",
@@ -160,7 +117,6 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: "everyday-brands",
     name: "Everyday brands",
-    asOf: "2026-12-18",
     symbols: [
       "WMT",
       "COST",
@@ -177,47 +133,8 @@ export const CATEGORIES: readonly Category[] = [
     ],
   },
   {
-    id: "dividends",
-    name: "Dividends",
-    asOf: "2026-08-31",
-    symbols: [
-      "MRK",
-      "AMGN",
-      "ABT",
-      "KO",
-      "CVX",
-      "VZ",
-      "COP",
-      "HD",
-      "PG",
-      "UNH",
-      "PEP",
-      "BMY",
-    ],
-  },
-  {
-    id: "electric-cars",
-    name: "Electric and self-driving cars",
-    asOf: "2026-12-21",
-    symbols: [
-      "MSFT",
-      "TSLA",
-      "QCOM",
-      "GOOGL",
-      "NVDA",
-      "GM",
-      "INTC",
-      "NXPI",
-      "SWKS",
-      "WAB",
-      "COHR",
-      "ATI",
-    ],
-  },
-  {
     id: "gaming",
     name: "Gaming",
-    asOf: "2026-12-21",
     symbols: [
       "RBLX",
       "U",
@@ -235,7 +152,6 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: "defense",
     name: "Space and defense",
-    asOf: "2026-12-18",
     symbols: [
       "GE",
       "RTX",
@@ -249,6 +165,42 @@ export const CATEGORIES: readonly Category[] = [
       "LHX",
       "AXON",
       "RKLB",
+    ],
+  },
+  {
+    id: "etfs",
+    name: "ETFs",
+    symbols: [
+      "VOO",
+      "VTI",
+      "QQQ",
+      "VXUS",
+      "VT",
+      "DIA",
+      "IWM",
+      "VEA",
+      "VWO",
+      "SCHD",
+      "VUG",
+      "VTV",
+    ],
+  },
+  {
+    id: "bonds",
+    name: "Bonds",
+    symbols: [
+      "BND",
+      "AGG",
+      "BNDX",
+      "TLT",
+      "IEF",
+      "SHY",
+      "SGOV",
+      "LQD",
+      "HYG",
+      "MUB",
+      "TIP",
+      "EMB",
     ],
   },
 ];
@@ -274,6 +226,13 @@ const STOCKS: readonly Stock[] = [
     exchange: "NYSE",
     price: 105.54,
     previousClose: 104.93,
+  },
+  {
+    symbol: "AGG",
+    name: "iShares Core US Bonds",
+    exchange: "ARCA",
+    price: 95.335,
+    previousClose: 95.33,
   },
   {
     symbol: "AMAT",
@@ -311,25 +270,11 @@ const STOCKS: readonly Stock[] = [
     previousClose: 155.07,
   },
   {
-    symbol: "ARGX",
-    name: "argenx",
-    exchange: "NASDAQ",
-    price: 1131.72,
-    previousClose: 1124.52,
-  },
-  {
     symbol: "ASML",
     name: "ASML Holding",
     exchange: "NASDAQ",
     price: 1408.975,
     previousClose: 1434.43,
-  },
-  {
-    symbol: "ATI",
-    name: "ATI",
-    exchange: "NYSE",
-    price: 215.91,
-    previousClose: 212.02,
   },
   {
     symbol: "AVGO",
@@ -367,13 +312,6 @@ const STOCKS: readonly Stock[] = [
     previousClose: 46.56,
   },
   {
-    symbol: "BIIB",
-    name: "Biogen",
-    exchange: "NASDAQ",
-    price: 297.58,
-    previousClose: 298.74,
-  },
-  {
     symbol: "BILI",
     name: "Bilibili",
     exchange: "NASDAQ",
@@ -388,11 +326,18 @@ const STOCKS: readonly Stock[] = [
     previousClose: 1106.31,
   },
   {
-    symbol: "BMY",
-    name: "Bristol-Myers Squibb",
-    exchange: "NYSE",
-    price: 55.75,
-    previousClose: 54.98,
+    symbol: "BND",
+    name: "Vanguard Total Bond Market",
+    exchange: "NASDAQ",
+    price: 70.73,
+    previousClose: 70.72,
+  },
+  {
+    symbol: "BNDX",
+    name: "Vanguard International Bonds",
+    exchange: "NASDAQ",
+    price: 46.985,
+    previousClose: 47.02,
   },
   {
     symbol: "BRK.B",
@@ -414,20 +359,6 @@ const STOCKS: readonly Stock[] = [
     exchange: "NYSE",
     price: 94.52,
     previousClose: 95.2,
-  },
-  {
-    symbol: "COHR",
-    name: "Coherent",
-    exchange: "NYSE",
-    price: 284.46,
-    previousClose: 293.34,
-  },
-  {
-    symbol: "COP",
-    name: "ConocoPhillips",
-    exchange: "NYSE",
-    price: 132.37,
-    previousClose: 129.81,
   },
   {
     symbol: "COST",
@@ -458,13 +389,6 @@ const STOCKS: readonly Stock[] = [
     previousClose: 130.97,
   },
   {
-    symbol: "CVX",
-    name: "Chevron",
-    exchange: "NYSE",
-    price: 204.35,
-    previousClose: 200.57,
-  },
-  {
     symbol: "DDOG",
     name: "Datadog",
     exchange: "NASDAQ",
@@ -477,6 +401,20 @@ const STOCKS: readonly Stock[] = [
     exchange: "NYSE",
     price: 238.36,
     previousClose: 233.17,
+  },
+  {
+    symbol: "DIA",
+    name: "SPDR Dow Jones",
+    exchange: "ARCA",
+    price: 496.185,
+    previousClose: 497.38,
+  },
+  {
+    symbol: "EMB",
+    name: "iShares Emerging Market Bonds",
+    exchange: "NASDAQ",
+    price: 89.74,
+    previousClose: 89.69,
   },
   {
     symbol: "FFIV",
@@ -514,34 +452,6 @@ const STOCKS: readonly Stock[] = [
     previousClose: 156.56,
   },
   {
-    symbol: "GM",
-    name: "General Motors",
-    exchange: "NASDAQ",
-    price: 91.43,
-    previousClose: 85.1,
-  },
-  {
-    symbol: "GMAB",
-    name: "Genmab",
-    exchange: "NASDAQ",
-    price: 52.48,
-    previousClose: 51.6,
-  },
-  {
-    symbol: "GOOG",
-    name: "Alphabet (Class C)",
-    exchange: "NASDAQ",
-    price: 285.8,
-    previousClose: 278.61,
-  },
-  {
-    symbol: "GOOGL",
-    name: "Alphabet (Class A)",
-    exchange: "NASDAQ",
-    price: 290.81,
-    previousClose: 282.49,
-  },
-  {
     symbol: "GRVY",
     name: "Gravity",
     exchange: "NASDAQ",
@@ -554,13 +464,6 @@ const STOCKS: readonly Stock[] = [
     exchange: "NYSE",
     price: 821.13,
     previousClose: 822.92,
-  },
-  {
-    symbol: "HD",
-    name: "Home Depot",
-    exchange: "NYSE",
-    price: 327.685,
-    previousClose: 332.2,
   },
   {
     symbol: "HONA",
@@ -584,11 +487,18 @@ const STOCKS: readonly Stock[] = [
     previousClose: 240.38,
   },
   {
-    symbol: "ILMN",
-    name: "Illumina",
+    symbol: "HYG",
+    name: "iShares High Yield Bonds",
+    exchange: "ARCA",
+    price: 76.045,
+    previousClose: 76.16,
+  },
+  {
+    symbol: "IEF",
+    name: "iShares 7-10 Year Treasury",
     exchange: "NASDAQ",
-    price: 237.97,
-    previousClose: 233.47,
+    price: 90.745,
+    previousClose: 90.72,
   },
   {
     symbol: "IMMR",
@@ -596,13 +506,6 @@ const STOCKS: readonly Stock[] = [
     exchange: "NASDAQ",
     price: 9.44,
     previousClose: 9.43,
-  },
-  {
-    symbol: "INSM",
-    name: "Insmed",
-    exchange: "NASDAQ",
-    price: 170.1,
-    previousClose: 170.4,
   },
   {
     symbol: "INTC",
@@ -617,6 +520,13 @@ const STOCKS: readonly Stock[] = [
     exchange: "NASDAQ",
     price: 430.07,
     previousClose: 417.49,
+  },
+  {
+    symbol: "IWM",
+    name: "iShares Russell 2000",
+    exchange: "ARCA",
+    price: 265.53,
+    previousClose: 267.59,
   },
   {
     symbol: "JNJ",
@@ -673,6 +583,13 @@ const STOCKS: readonly Stock[] = [
     exchange: "NYSE",
     price: 610.15,
     previousClose: 601.16,
+  },
+  {
+    symbol: "LQD",
+    name: "iShares Corporate Bonds",
+    exchange: "ARCA",
+    price: 102.895,
+    previousClose: 102.97,
   },
   {
     symbol: "LRCX",
@@ -752,6 +669,13 @@ const STOCKS: readonly Stock[] = [
     previousClose: 806.37,
   },
   {
+    symbol: "MUB",
+    name: "iShares Municipal Bonds",
+    exchange: "ARCA",
+    price: 101.565,
+    previousClose: 101.86,
+  },
+  {
     symbol: "NET",
     name: "Cloudflare",
     exchange: "NYSE",
@@ -780,13 +704,6 @@ const STOCKS: readonly Stock[] = [
     previousClose: 107.13,
   },
   {
-    symbol: "NTRA",
-    name: "Natera",
-    exchange: "NASDAQ",
-    price: 324.96,
-    previousClose: 313.08,
-  },
-  {
     symbol: "NVDA",
     name: "NVIDIA",
     exchange: "NASDAQ",
@@ -794,25 +711,11 @@ const STOCKS: readonly Stock[] = [
     previousClose: 141.22,
   },
   {
-    symbol: "NXPI",
-    name: "NXP Semiconductors",
-    exchange: "NASDAQ",
-    price: 272.47,
-    previousClose: 273.59,
-  },
-  {
     symbol: "OKTA",
     name: "Okta",
     exchange: "NASDAQ",
     price: 224.29,
     previousClose: 223.88,
-  },
-  {
-    symbol: "ONC",
-    name: "BeOne Medicines",
-    exchange: "NASDAQ",
-    price: 447.9,
-    previousClose: 447.92,
   },
   {
     symbol: "ORCL",
@@ -871,11 +774,11 @@ const STOCKS: readonly Stock[] = [
     previousClose: 180.94,
   },
   {
-    symbol: "QCOM",
-    name: "Qualcomm",
+    symbol: "QQQ",
+    name: "Invesco Nasdaq 100",
     exchange: "NASDAQ",
-    price: 165.12,
-    previousClose: 168.85,
+    price: 665.8,
+    previousClose: 677.99,
   },
   {
     symbol: "RBLX",
@@ -892,13 +795,6 @@ const STOCKS: readonly Stock[] = [
     previousClose: 131.25,
   },
   {
-    symbol: "REGN",
-    name: "Regeneron Pharmaceuticals",
-    exchange: "NASDAQ",
-    price: 1030.13,
-    previousClose: 1029.9,
-  },
-  {
     symbol: "RKLB",
     name: "Rocket Lab",
     exchange: "NASDAQ",
@@ -913,11 +809,11 @@ const STOCKS: readonly Stock[] = [
     previousClose: 201.7,
   },
   {
-    symbol: "RVMD",
-    name: "Revolution Medicines",
-    exchange: "NASDAQ",
-    price: 174.08,
-    previousClose: 175.43,
+    symbol: "SCHD",
+    name: "Schwab US Dividend",
+    exchange: "ARCA",
+    price: 34.31,
+    previousClose: 34.19,
   },
   {
     symbol: "SCHW",
@@ -927,18 +823,25 @@ const STOCKS: readonly Stock[] = [
     previousClose: 92.78,
   },
   {
+    symbol: "SGOV",
+    name: "iShares 0-3 Month Treasury",
+    exchange: "NYSE",
+    price: 100.31,
+    previousClose: 100.3,
+  },
+  {
+    symbol: "SHY",
+    name: "iShares 1-3 Year Treasury",
+    exchange: "NASDAQ",
+    price: 81.085,
+    previousClose: 81.05,
+  },
+  {
     symbol: "SPCX",
     name: "SpaceX",
     exchange: "NASDAQ",
     price: 153.17,
     previousClose: 154,
-  },
-  {
-    symbol: "SWKS",
-    name: "Skyworks Solutions",
-    exchange: "NASDAQ",
-    price: 79.29,
-    previousClose: 81.02,
   },
   {
     symbol: "TBCH",
@@ -960,6 +863,20 @@ const STOCKS: readonly Stock[] = [
     exchange: "NYSE",
     price: 159.19,
     previousClose: 166.83,
+  },
+  {
+    symbol: "TIP",
+    name: "iShares Inflation-Linked",
+    exchange: "ARCA",
+    price: 104.2,
+    previousClose: 104.08,
+  },
+  {
+    symbol: "TLT",
+    name: "iShares 20+ Year Treasury",
+    exchange: "NASDAQ",
+    price: 79.895,
+    previousClose: 79.98,
   },
   {
     symbol: "TMO",
@@ -1018,25 +935,60 @@ const STOCKS: readonly Stock[] = [
     previousClose: 428.21,
   },
   {
-    symbol: "VRTX",
-    name: "Vertex Pharmaceuticals",
+    symbol: "VEA",
+    name: "Vanguard Developed Markets",
+    exchange: "ARCA",
+    price: 65.22,
+    previousClose: 65.33,
+  },
+  {
+    symbol: "VOO",
+    name: "Vanguard S&P 500",
+    exchange: "ARCA",
+    price: 667.9,
+    previousClose: 672.5,
+  },
+  {
+    symbol: "VT",
+    name: "Vanguard Total World",
+    exchange: "ARCA",
+    price: 148.21,
+    previousClose: 149.3,
+  },
+  {
+    symbol: "VTI",
+    name: "Vanguard Total US Market",
+    exchange: "ARCA",
+    price: 357.96,
+    previousClose: 361.91,
+  },
+  {
+    symbol: "VTV",
+    name: "Vanguard Value",
+    exchange: "ARCA",
+    price: 219.69,
+    previousClose: 220.71,
+  },
+  {
+    symbol: "VUG",
+    name: "Vanguard Growth",
+    exchange: "ARCA",
+    price: 81.78,
+    previousClose: 83.06,
+  },
+  {
+    symbol: "VWO",
+    name: "Vanguard Emerging Markets",
+    exchange: "ARCA",
+    price: 52.085,
+    previousClose: 52.92,
+  },
+  {
+    symbol: "VXUS",
+    name: "Vanguard International",
     exchange: "NASDAQ",
-    price: 524.36,
-    previousClose: 524.96,
-  },
-  {
-    symbol: "VZ",
-    name: "Verizon Communications",
-    exchange: "NYSE",
-    price: 50.17,
-    previousClose: 50.11,
-  },
-  {
-    symbol: "WAB",
-    name: "Wabtec",
-    exchange: "NYSE",
-    price: 284.22,
-    previousClose: 282.62,
+    price: 77.235,
+    previousClose: 77.59,
   },
   {
     symbol: "WFC",

@@ -52,8 +52,9 @@ const GetStarted = () => (
           {/* The switcher's tutorial scrolls the page to keep its note off it. */}
           <Link
             data-keep-clear=""
-            to="/onboarding"
-            search={{ design: "fable" }}
+            to="/getting-started/$step"
+            params={{ step: "categories" }}
+            search={{ idea: "city" }}
             className={cn(
               buttonVariants({ size: "lg" }),
               "w-full lg:w-auto lg:min-w-45"

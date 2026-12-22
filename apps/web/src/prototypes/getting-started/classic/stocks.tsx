@@ -1,55 +1,46 @@
 import { cn } from "cn";
-import { useId, useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
-import type { CollectedStock, Stock } from "../data";
-import { SoloBar, Strip, toneOf } from "./bars";
+import { stocksIn } from "../data";
+import type { Stock } from "../data";
+import type { FlowProps } from "../flow";
+import { alsoIn, firstFew, moveOf, orphansOf, priceOf, toneOf } from "../model";
+import type { Section } from "../model";
+import { unfold } from "../motion";
 import { nameClass } from "./categories";
-import { alsoIn, firstFew, moveOf, priceOf, stocksText } from "./model";
-import type { Section } from "./model";
-import { deal } from "./motion";
+import { Performance } from "./performance";
 import { Pick } from "./pick";
 
 /** Lets the headings arrive before the rows come out of them. */
 const AFTER_HEADINGS_MS = 240;
 
-type Toggle = (symbol: string, source?: HTMLElement) => void;
+export const symbolClass = "font-heading text-lg leading-tight font-semibold";
 
-export const symbolClass =
-  "font-heading text-lg leading-tight font-semibold dither:font-normal";
+type Toggle = FlowProps["onToggleStock"];
 
 const StockRow = ({
   also,
   checked,
   onToggle,
-  scope,
   stock,
 }: {
   /** Names of the other chosen categories it is in. */
   also?: readonly string[];
   checked: boolean;
   onToggle: Toggle;
-  /** The section whose bars it comes out of. */
-  scope?: string;
   stock: Stock;
 }) => {
   const symbolRef = useRef<HTMLSpanElement>(null);
   const move = moveOf(stock);
 
   return (
-    <li data-leave="" className="flex min-w-0">
+    <li data-leave="" data-row="" className="flex min-w-0">
       <Pick
-        data-row=""
         checked={checked}
         onChange={() => {
-          onToggle(stock.symbol, symbolRef.current ?? undefined);
+          onToggle(stock.symbol, symbolRef.current);
         }}
         className="min-w-0 flex-1"
-        trailing={
-          <SoloBar
-            move={move}
-            to={scope === undefined ? undefined : `${scope}:${stock.symbol}`}
-          />
-        }
       >
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
@@ -80,51 +71,46 @@ const StockRow = ({
 };
 
 const headingRow =
-  "flex min-h-14 items-center justify-between gap-3 border-b pb-1 dither:border-b-2";
+  "flex min-h-14 items-center justify-between gap-3 border-b pb-2 lg:min-h-18";
 
 const SectionBlock = ({
   alone,
-  expanded,
   first,
-  onExpand,
   onToggle,
   picked,
-  section: { category, members, stocks },
+  section: { category, stocks },
 }: {
   /** The only section: it takes the full width and lists in columns. */
   alone: boolean;
-  expanded: boolean;
   /** How many stocks it opens with. */
   first: number;
-  onExpand: (id: string) => void;
   onToggle: Toggle;
   picked: readonly string[];
   section: Section;
 }) => {
   const headingId = useId();
-  const ref = useRef<HTMLElement>(null);
-  const dealt = useRef(0);
+  const listRef = useRef<HTMLUListElement>(null);
+  const unfolded = useRef(0);
+  const [expanded, setExpanded] = useState(false);
   const shown = expanded ? stocks : stocks.slice(0, first);
   const rest = stocks.length - shown.length;
 
-  // Rows that were not there before come out of the heading's bars.
+  // Rows that were not there before come out from under the heading.
   useLayoutEffect(() => {
-    const section = ref.current;
-    if (!section || shown.length <= dealt.current) {
-      return;
+    const rows = [
+      ...(listRef.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
+    ];
+    if (rows.length > unfolded.current) {
+      unfold(
+        rows.slice(unfolded.current),
+        unfolded.current === 0 ? AFTER_HEADINGS_MS : 0
+      );
+      unfolded.current = rows.length;
     }
-    const rows = [...section.querySelectorAll<HTMLElement>("[data-row]")];
-    deal(
-      section,
-      rows.slice(dealt.current),
-      dealt.current === 0 ? AFTER_HEADINGS_MS : 0
-    );
-    dealt.current = shown.length;
-  }, [shown.length]);
+  });
 
   return (
     <section
-      ref={ref}
       aria-labelledby={headingId}
       className={cn("min-w-0", alone && "col-span-full")}
     >
@@ -136,29 +122,27 @@ const SectionBlock = ({
         >
           {category.name}
         </h2>
-        <Strip
-          flip={`strip:${category.id}`}
-          scope={category.id}
-          stocks={members}
-          lit={new Set(shown.map(({ symbol }) => symbol))}
+        <Performance
+          flip={`performance:${category.id}`}
+          stocks={stocksIn(category)}
         />
       </div>
       {stocks.length === 0 && (
         <p data-leave="" className="py-4 text-sm text-muted-foreground">
-          Its stocks are all listed under your other categories.
+          Everything in it is listed under your other categories.
         </p>
       )}
       <ul
+        ref={listRef}
         className={cn(
           "mt-1 grid grid-cols-1 gap-0.5",
           alone && "sm:grid-cols-2 sm:gap-x-10 lg:gap-x-12"
         )}
       >
-        {shown.map((stock: CollectedStock) => (
+        {shown.map((stock) => (
           <StockRow
             key={stock.symbol}
             stock={stock}
-            scope={category.id}
             also={alsoIn(stock)}
             checked={picked.includes(stock.symbol)}
             onToggle={onToggle}
@@ -170,7 +154,7 @@ const SectionBlock = ({
           type="button"
           data-leave=""
           onClick={() => {
-            onExpand(category.id);
+            setExpanded(true);
           }}
           className="-mx-3 mt-0.5 flex min-h-11 items-center rounded-lg px-3 pl-12 text-sm font-medium text-muted-foreground underline-offset-4 outline-hidden hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
@@ -181,24 +165,14 @@ const SectionBlock = ({
   );
 };
 
+type StocksProps = {
+  [Key in "onToggleStock" | "picked" | "sections"]: FlowProps[Key];
+};
+
 /** Step two: under each chosen category, the first few of its stocks. */
-export const Stocks = ({
-  expanded,
-  onExpand,
-  onToggle,
-  orphans,
-  picked,
-  sections,
-}: {
-  expanded: ReadonlySet<string>;
-  onExpand: (id: string) => void;
-  onToggle: Toggle;
-  /** Picked from a category that is no longer chosen. Kept, and listed last. */
-  orphans: readonly Stock[];
-  picked: readonly string[];
-  sections: readonly Section[];
-}) => {
+export const Stocks = ({ onToggleStock, picked, sections }: StocksProps) => {
   const orphansId = useId();
+  const orphans = orphansOf(picked, sections);
   const alone = sections.length === 1 && orphans.length === 0;
 
   return (
@@ -209,9 +183,7 @@ export const Stocks = ({
           section={section}
           alone={alone}
           first={firstFew(sections.length)}
-          expanded={expanded.has(section.category.id)}
-          onExpand={onExpand}
-          onToggle={onToggle}
+          onToggle={onToggleStock}
           picked={picked}
         />
       ))}
@@ -221,9 +193,6 @@ export const Stocks = ({
             <h2 id={orphansId} className={nameClass}>
               Picked earlier
             </h2>
-            <span className="text-sm text-muted-foreground">
-              {stocksText(orphans.length)}
-            </span>
           </div>
           <ul className="mt-1 grid grid-cols-1 gap-0.5">
             {orphans.map((stock) => (
@@ -231,7 +200,7 @@ export const Stocks = ({
                 key={stock.symbol}
                 stock={stock}
                 checked
-                onToggle={onToggle}
+                onToggle={onToggleStock}
               />
             ))}
           </ul>

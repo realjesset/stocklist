@@ -10,43 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as GettingStartedIndexRouteImport } from './routes/getting-started.index'
+import { Route as GettingStartedStepRouteImport } from './routes/getting-started.$step'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OnboardingRoute = OnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
+const GettingStartedIndexRoute = GettingStartedIndexRouteImport.update({
+  id: '/getting-started/',
+  path: '/getting-started/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GettingStartedStepRoute = GettingStartedStepRouteImport.update({
+  id: '/getting-started/$step',
+  path: '/getting-started/$step',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/onboarding': typeof OnboardingRoute
+  '/getting-started/$step': typeof GettingStartedStepRoute
+  '/getting-started/': typeof GettingStartedIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/onboarding': typeof OnboardingRoute
+  '/getting-started/$step': typeof GettingStartedStepRoute
+  '/getting-started': typeof GettingStartedIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/onboarding': typeof OnboardingRoute
+  '/getting-started/$step': typeof GettingStartedStepRoute
+  '/getting-started/': typeof GettingStartedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/onboarding'
+  fullPaths: '/' | '/getting-started/$step' | '/getting-started/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/onboarding'
-  id: '__root__' | '/' | '/onboarding'
+  to: '/' | '/getting-started/$step' | '/getting-started'
+  id: '__root__' | '/' | '/getting-started/$step' | '/getting-started/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  OnboardingRoute: typeof OnboardingRoute
+  GettingStartedStepRoute: typeof GettingStartedStepRoute
+  GettingStartedIndexRoute: typeof GettingStartedIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,11 +68,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/onboarding': {
-      id: '/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof OnboardingRouteImport
+    '/getting-started/': {
+      id: '/getting-started/'
+      path: '/getting-started'
+      fullPath: '/getting-started/'
+      preLoaderRoute: typeof GettingStartedIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/getting-started/$step': {
+      id: '/getting-started/$step'
+      path: '/getting-started/$step'
+      fullPath: '/getting-started/$step'
+      preLoaderRoute: typeof GettingStartedStepRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -70,7 +87,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  OnboardingRoute: OnboardingRoute,
+  GettingStartedStepRoute: GettingStartedStepRoute,
+  GettingStartedIndexRoute: GettingStartedIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
