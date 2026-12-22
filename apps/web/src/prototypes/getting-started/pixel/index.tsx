@@ -105,16 +105,19 @@ const StockKey = ({
           onToggle(stock.symbol);
         }}
       >
-        <StockIcon symbol={stock.symbol} className="w-[36%]" />
-        <span className="mt-[6cqw] font-heading text-[clamp(0.875rem,13cqw,1.25rem)] leading-none">
+        <StockIcon symbol={stock.symbol} className="w-[30%]" />
+        <span className="mt-[4cqw] font-heading text-[clamp(0.875rem,12cqw,1.25rem)] leading-none">
           {stock.symbol}
         </span>
-        <span className="sr-only">
-          {stock.name}, {priceOf(stock)},
+        {/* Always two lines high, so that the icons of a row stay level. */}
+        <span className="mt-[2.5cqw] flex h-[2.2em] w-full items-center justify-center px-[3cqw] text-center text-[clamp(0.625rem,8cqw,0.875rem)] leading-[1.1]">
+          <span className="line-clamp-2">{stock.name}</span>
         </span>
+        <span className="sr-only">{priceOf(stock)},</span>
+        {/* A small key has no room for it as well as the name. */}
         <span
           className={cn(
-            "pb-move mt-[4cqw] text-[clamp(0.6875rem,9.5cqw,0.8125rem)] leading-none tabular-nums",
+            "pb-move mt-[2.5cqw] text-[clamp(0.625rem,8.5cqw,0.8125rem)] leading-none tabular-nums @max-[6.5rem]:sr-only",
             toneOf(move)
           )}
         >

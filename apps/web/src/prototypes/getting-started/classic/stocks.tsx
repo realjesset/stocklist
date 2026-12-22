@@ -4,7 +4,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { stocksIn } from "../data";
 import type { Stock } from "../data";
 import type { FlowProps } from "../flow";
-import { alsoIn, firstFew, moveOf, orphansOf, priceOf, toneOf } from "../model";
+import { firstFew, moveOf, orphansOf, priceOf, toneOf } from "../model";
 import type { Section } from "../model";
 import { unfold } from "../motion";
 import { nameClass } from "./categories";
@@ -19,13 +19,10 @@ export const symbolClass = "font-heading text-lg leading-tight font-semibold";
 type Toggle = FlowProps["onToggleStock"];
 
 const StockRow = ({
-  also,
   checked,
   onToggle,
   stock,
 }: {
-  /** Names of the other chosen categories it is in. */
-  also?: readonly string[];
   checked: boolean;
   onToggle: Toggle;
   stock: Stock;
@@ -43,15 +40,8 @@ const StockRow = ({
         className="min-w-0 flex-1"
       >
         <span className="min-w-0 flex-1">
-          <span className="flex items-baseline gap-2">
-            <span ref={symbolRef} className={symbolClass}>
-              {stock.symbol}
-            </span>
-            {also !== undefined && also.length > 0 && (
-              <span className="truncate text-xs text-muted-foreground">
-                also in {also.join(", ")}
-              </span>
-            )}
+          <span ref={symbolRef} className={cn("block w-fit", symbolClass)}>
+            {stock.symbol}
           </span>
           <span className="mt-0.5 block truncate text-sm text-muted-foreground">
             {stock.name}
@@ -147,7 +137,6 @@ const SectionBlock = ({
           <StockRow
             key={stock.symbol}
             stock={stock}
-            also={alsoIn(stock)}
             checked={picked.includes(stock.symbol)}
             onToggle={onToggle}
           />

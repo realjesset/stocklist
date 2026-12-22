@@ -109,7 +109,7 @@ const chosenIn = (ids: ReadonlySet<string>) =>
 
 /**
  * One section per chosen category. A stock that is in several of them goes to the one that
- * ranks it highest, and carries the names of the others.
+ * ranks it highest.
  */
 export const sectionsOf = (ids: ReadonlySet<string>): Section[] => {
   const chosen = chosenIn(ids);
@@ -119,12 +119,6 @@ export const sectionsOf = (ids: ReadonlySet<string>): Section[] => {
     stocks: all.filter(({ categories }) => categories[0] === category.id),
   }));
 };
-
-const NAMES = new Map(CATEGORIES.map(({ id, name }) => [id, name]));
-
-/** The other chosen categories a stock is in, by name. */
-export const alsoIn = ({ categories }: CollectedStock) =>
-  categories.slice(1).flatMap((id) => NAMES.get(id) ?? []);
 
 const STOCKS = new Map(
   CATEGORIES.flatMap(stocksIn).map((stock) => [stock.symbol, stock])
