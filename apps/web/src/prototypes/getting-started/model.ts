@@ -87,6 +87,9 @@ export const priceOf = ({ price }: Stock) =>
 
 export const listOf = (names: readonly string[]) => list.format(names);
 
+export const isAnyIn = (stocks: readonly Stock[], picked: readonly string[]) =>
+  stocks.some(({ symbol }) => picked.includes(symbol));
+
 const PREVIEWED = 3;
 
 /** "NVDA, TSM, AMD and 9 more": what is inside a category, before it is chosen. */
@@ -123,6 +126,14 @@ export const sectionsOf = (ids: ReadonlySet<string>): Section[] => {
 const STOCKS = new Map(
   CATEGORIES.flatMap(stocksIn).map((stock) => [stock.symbol, stock])
 );
+
+/** Of these ids, the ones that there is still a category for. */
+export const knownCategories = (ids: readonly string[]): ReadonlySet<string> =>
+  new Set(ids.filter((id) => CATEGORIES.some((known) => known.id === id)));
+
+/** Of these symbols, the ones that there is still a stock for. */
+export const knownSymbols = (symbols: readonly string[]) =>
+  symbols.filter((symbol) => STOCKS.has(symbol));
 
 export const stocksBy = (symbols: readonly string[]) =>
   symbols.flatMap((symbol) => STOCKS.get(symbol) ?? []);

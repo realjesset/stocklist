@@ -4,21 +4,21 @@ import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import { useAppliedTheme } from "@/lib/theme/store";
+import {
+  finishWatchlist,
+  resetWatchlist,
+  skipWatchlist,
+  toggleCategory,
+  toggleSymbol,
+  useWatchlist,
+} from "@/lib/watchlist/store";
 
 import { Classic } from "./classic";
 import type { FlowProps, Step } from "./flow";
-import { sectionsOf } from "./model";
+import { knownCategories, knownSymbols, sectionsOf } from "./model";
 import { comeBack, leave, send, settle, snapshot } from "./motion";
 import type { Snapshot } from "./motion";
 import { Pixel } from "./pixel";
-
-const toggled = <T,>(set: ReadonlySet<T>, value: T) => {
-  const next = new Set(set);
-  if (!next.delete(value)) {
-    next.add(value);
-  }
-  return next;
-};
 
 /** Stands in for the page after getting started, which does not exist yet. */
 const Finished = ({
@@ -44,16 +44,18 @@ const Finished = ({
 );
 
 /**
- * The two steps of getting started. This holds what was picked and moves between the steps;
- * how they look is up to the design of the skin that is on.
+ * The two steps of getting started. This saves what is picked and moves between the steps; how
+ * they look is up to the design of the skin that is on.
  */
 export const GettingStarted = ({ step }: { step: Step }) => {
   const router = useRouter();
   const navigate = useNavigate();
   const pixel = useAppliedTheme().skin === "dither";
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set());
-  const [picked, setPicked] = useState<readonly string[]>([]);
-  const [finished, setFinished] = useState<readonly string[]>();
+  const { categories, symbols } = useWatchlist();
+  // What is saved can be older than the catalogue: only what is still in it is shown.
+  const chosen = useMemo(() => knownCategories(categories), [categories]);
+  const picked = useMemo(() => knownSymbols(symbols), [symbols]);
+  const [finished, setFinished] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const shownStep = useRef(step);
@@ -61,7 +63,7 @@ export const GettingStarted = ({ step }: { step: Step }) => {
   const before = useRef<Snapshot>(null);
 
   const sections = useMemo(() => sectionsOf(chosen), [chosen]);
-  // The stocks come from the categories: without any, as after a reload, start from those.
+  // The stocks come from the categories: without any, start from those.
   const lost = step === "stocks" && chosen.size === 0;
 
   useEffect(() => {
@@ -123,12 +125,22 @@ export const GettingStarted = ({ step }: { step: Step }) => {
         void navigate({ to: "/" });
         return;
       }
-      void change(() => {
-        router.history.back();
+      void change(async () => {
+        if (router.history.canGoBack()) {
+          router.history.back();
+          return;
+        }
+        // Opened at the stocks: there is no first step to go back to.
+        await navigate({
+          params: { step: "categories" },
+          replace: true,
+          to: "/getting-started/$step",
+        });
       });
     },
     onFinish: () => {
-      setFinished(picked);
+      finishWatchlist();
+      setFinished(true);
     },
     onNext: () => {
       if (chosen.size > 0) {
@@ -141,20 +153,19 @@ export const GettingStarted = ({ step }: { step: Step }) => {
       }
     },
     onSkip: () => {
-      setFinished([]);
+      skipWatchlist();
+      setFinished(true);
     },
-    onToggleCategory: (id) => {
-      setChosen(toggled(chosen, id));
-    },
+    onToggleCategory: toggleCategory,
     onToggleStock: (symbol, source) => {
       if (picked.includes(symbol)) {
-        setPicked(picked.filter((held) => held !== symbol));
+        toggleSymbol(symbol);
         return;
       }
       const root = rootRef.current;
       // Drawn at once, so that there is a place on the watchlist for the copy to travel to.
       flushSync(() => {
-        setPicked([symbol, ...picked]);
+        toggleSymbol(symbol);
       });
       if (source && root) {
         send(root, source, symbol);
@@ -168,11 +179,10 @@ export const GettingStarted = ({ step }: { step: Step }) => {
   if (finished) {
     return (
       <Finished
-        symbols={finished}
+        symbols={picked}
         onRestart={() => {
-          setFinished(undefined);
-          setPicked([]);
-          setChosen(new Set());
+          setFinished(false);
+          resetWatchlist();
         }}
       />
     );

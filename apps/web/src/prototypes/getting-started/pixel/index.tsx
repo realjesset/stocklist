@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { CATEGORIES } from "../data";
 import type { Category, Stock } from "../data";
 import type { FlowProps } from "../flow";
-import { moveOf, orphansOf, priceOf, toneOf } from "../model";
+import { isAnyIn, moveOf, orphansOf, priceOf, toneOf } from "../model";
 import { Frame, Heading } from "./frame";
 import { CategoryIcon, StockIcon } from "./icon";
 
@@ -15,6 +15,16 @@ const FIRST = 8;
 /** Of those, how many fit in whole rows on a phone and on a tablet. */
 const FIRST_ON_PHONE = 5;
 const FIRST_ON_TABLET = 7;
+
+/** How many of a category's stocks this window shows before the rest is asked for. */
+const firstHere = () => {
+  if (window.matchMedia("(min-width: 64rem)").matches) {
+    return FIRST;
+  }
+  return window.matchMedia("(min-width: 40rem)").matches
+    ? FIRST_ON_TABLET
+    : FIRST_ON_PHONE;
+};
 
 const hiddenWhenNarrow = (index: number) => {
   if (index >= FIRST_ON_TABLET) {
@@ -142,7 +152,10 @@ const Row = ({
   stocks: readonly Stock[];
 }) => {
   const headingId = useId();
-  const [expanded, setExpanded] = useState(false);
+  // Open from the start when something picked before would be out of sight.
+  const [expanded, setExpanded] = useState(() =>
+    isAnyIn(stocks.slice(firstHere()), picked)
+  );
   const flip = id === undefined ? undefined : `category:${id}`;
   const shown = expanded ? stocks : stocks.slice(0, FIRST);
 

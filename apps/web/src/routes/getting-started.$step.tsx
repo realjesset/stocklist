@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { getWatchlist } from "@/lib/watchlist/store";
 import { GettingStarted } from "@/prototypes/getting-started";
 import { isStep } from "@/prototypes/getting-started/flow";
 
@@ -25,11 +26,15 @@ export const Route = createFileRoute("/getting-started/$step")({
     parse: ({ step }) => ({ step: isStep(step) ? step : "categories" }),
     stringify: ({ step }) => ({ step }),
   },
-  // Any other name shows the first step: give it that address as well.
   beforeLoad: ({ location, params }) => {
-    if (!location.pathname.endsWith(`/${params.step}`)) {
+    // The stocks come from the chosen categories: without any saved, start from those. The page
+    // checks that they still exist, so that this file does not have to load the catalogue.
+    const step =
+      getWatchlist().categories.length === 0 ? "categories" : params.step;
+    // Any other name shows the first step: give it that address as well.
+    if (!location.pathname.endsWith(`/${step}`)) {
       redirect({
-        params,
+        params: { step },
         replace: true,
         throw: true,
         to: "/getting-started/$step",

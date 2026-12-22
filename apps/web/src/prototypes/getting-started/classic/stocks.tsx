@@ -4,7 +4,14 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { stocksIn } from "../data";
 import type { Stock } from "../data";
 import type { FlowProps } from "../flow";
-import { firstFew, moveOf, orphansOf, priceOf, toneOf } from "../model";
+import {
+  firstFew,
+  isAnyIn,
+  moveOf,
+  orphansOf,
+  priceOf,
+  toneOf,
+} from "../model";
 import type { Section } from "../model";
 import { unfold } from "../motion";
 import { nameClass } from "./categories";
@@ -85,7 +92,10 @@ const SectionBlock = ({
   const headingId = useId();
   const listRef = useRef<HTMLUListElement>(null);
   const unfolded = useRef(0);
-  const [expanded, setExpanded] = useState(false);
+  // Open from the start when something picked before would be out of sight.
+  const [expanded, setExpanded] = useState(() =>
+    isAnyIn(stocks.slice(first), picked)
+  );
   const shown = expanded ? stocks : stocks.slice(0, first);
   const rest = stocks.length - shown.length;
 
