@@ -7,4 +7,9 @@ export const tags = {
     name: "Health",
     description: "Service liveness and runtime status.",
   },
+  market: {
+    name: "Market",
+    description:
+      "Stocks, prices and news, passed on from the market data provider. Nothing is stored.",
+  },
 };

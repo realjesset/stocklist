@@ -1,7 +1,8 @@
 import { app } from "./app";
 import { env } from "./config/env";
 
-const { server } = app.listen(env.port);
+// Loopback only: the provider's licence does not allow serving its data to others.
+const { server } = app.listen({ hostname: "localhost", port: env.port });
 
 if (server) {
   console.log(`API listening on ${server.url.href}`);
