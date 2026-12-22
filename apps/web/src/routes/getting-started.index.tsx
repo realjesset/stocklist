@@ -5,7 +5,6 @@ export const Route = createFileRoute("/getting-started/")({
     redirect({
       params: { step: "categories" },
       replace: true,
-      search: { idea: "city" },
       throw: true,
       to: "/getting-started/$step",
     });

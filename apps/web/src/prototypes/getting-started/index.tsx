@@ -10,10 +10,7 @@ import type { FlowProps, Step } from "./flow";
 import { sectionsOf } from "./model";
 import { comeBack, leave, send, settle, snapshot } from "./motion";
 import type { Snapshot } from "./motion";
-import { IdeaBar } from "./pixel/idea-bar";
-import { IDEAS } from "./pixel/ideas";
-import type { IdeaId } from "./pixel/ideas";
-import { PixelIdea } from "./pixel/pixel-idea";
+import { Pixel } from "./pixel";
 
 const toggled = <T,>(set: ReadonlySet<T>, value: T) => {
   const next = new Set(set);
@@ -48,16 +45,9 @@ const Finished = ({
 
 /**
  * The two steps of getting started. This holds what was picked and moves between the steps;
- * how they look is up to the classic design or, in the pixel skin, the idea that is chosen in
- * the bar on top.
+ * how they look is up to the design of the skin that is on.
  */
-export const GettingStarted = ({
-  idea,
-  step,
-}: {
-  idea: IdeaId;
-  step: Step;
-}) => {
+export const GettingStarted = ({ step }: { step: Step }) => {
   const router = useRouter();
   const navigate = useNavigate();
   const pixel = useAppliedTheme().skin === "dither";
@@ -79,11 +69,10 @@ export const GettingStarted = ({
       void navigate({
         params: { step: "categories" },
         replace: true,
-        search: { idea },
         to: "/getting-started/$step",
       });
     }
-  }, [idea, lost, navigate]);
+  }, [lost, navigate]);
 
   // Every way of changing step ends up here, the browser's own back and forward included.
   useEffect(
@@ -146,7 +135,6 @@ export const GettingStarted = ({
         void change(async () => {
           await navigate({
             params: { step: "stocks" },
-            search: { idea },
             to: "/getting-started/$step",
           });
         });
@@ -193,18 +181,8 @@ export const GettingStarted = ({
     return <div className="min-h-svh" />;
   }
   return (
-    <div
-      ref={rootRef}
-      className={pixel ? "[--screen:calc(100svh-2.5rem)]" : "[--screen:100svh]"}
-    >
-      {pixel ? (
-        <>
-          <IdeaBar ideas={IDEAS} current={idea} step={step} />
-          <PixelIdea key={idea} idea={idea} flow={flow} />
-        </>
-      ) : (
-        <Classic {...flow} />
-      )}
+    <div ref={rootRef}>
+      {pixel ? <Pixel {...flow} /> : <Classic {...flow} />}
     </div>
   );
 };

@@ -28,7 +28,7 @@ export const Pick = ({
       type="checkbox"
       checked={checked}
       onChange={onChange}
-      className="peer sr-only"
+      className="peer sr-only scroll-mt-24 scroll-mb-28 lg:scroll-mt-32"
     />
     <span
       aria-hidden="true"

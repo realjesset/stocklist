@@ -3,11 +3,11 @@ import { cn } from "cn";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
-import { CATEGORIES } from "../../data";
-import type { Category, Stock } from "../../data";
-import type { FlowProps } from "../../flow";
-import { moveOf, orphansOf, priceOf, toneOf } from "../../model";
-import { Frame, Heading } from "../frame";
+import { CATEGORIES } from "../data";
+import type { Category, Stock } from "../data";
+import type { FlowProps } from "../flow";
+import { moveOf, orphansOf, priceOf, toneOf } from "../model";
+import { Frame, Heading } from "./frame";
 import { CategoryIcon, StockIcon } from "./icon";
 
 /** Stocks a category opens with: a whole row beside its plate on a large window. */
@@ -198,11 +198,11 @@ const Row = ({
 };
 
 /**
- * A board of square buttons. Each category is a key, and pressing it pushes it in, where it
+ * The pixel skin's getting started: a board of square buttons. Each category is a key, and pressing it pushes it in, where it
  * stays, lit. The chosen ones then become the plates at the head of a row of their stocks,
  * which are keys of the same kind.
  */
-export const Buttons = (flow: FlowProps) => {
+export const Pixel = (flow: FlowProps) => {
   const { chosen, onToggleCategory, onToggleStock, picked, sections, step } =
     flow;
   const orphans = orphansOf(picked, sections);

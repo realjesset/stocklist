@@ -25,16 +25,14 @@ export const Heading = ({ intro, title }: { intro: string; title: string }) => (
 );
 
 /**
- * What the ideas share: the way back and out on top, and along the bottom the way on, which
+ * What both steps share: the way back and out on top, and along the bottom the way on, which
  * stops short of the theme switcher.
  */
 export const Frame = ({
   children,
-  className,
   flow: { chosen, onBack, onFinish, onNext, onSkip, picked, sections, step },
 }: {
   children: ReactNode;
-  className?: string;
   flow: FlowProps;
 }) => {
   const statusId = useId();
@@ -44,12 +42,7 @@ export const Frame = ({
   const finish = count === 0 ? "Skip for now" : `Finish with ${count}`;
 
   return (
-    <main
-      className={cn(
-        "flex min-h-(--screen) flex-col px-4 pt-1 pb-24 lg:px-10 lg:pt-4 lg:pb-21",
-        className
-      )}
-    >
+    <main className="flex min-h-svh flex-col px-4 pt-1 pb-24 lg:px-10 lg:pt-4 lg:pb-21">
       <div className="-mx-2 flex items-center justify-between">
         <Button variant="ghost" className={quiet} onClick={onBack}>
           <HugeiconsIcon

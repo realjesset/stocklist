@@ -54,7 +54,6 @@ const GetStarted = () => (
             data-keep-clear=""
             to="/getting-started/$step"
             params={{ step: "categories" }}
-            search={{ idea: "city" }}
             className={cn(
               buttonVariants({ size: "lg" }),
               "w-full lg:w-auto lg:min-w-45"

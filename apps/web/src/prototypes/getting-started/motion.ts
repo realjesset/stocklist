@@ -18,7 +18,6 @@ const ROW_GAP_MS = 35;
 const APPEAR_MS = 260;
 const FADE_GAP_MS = 14;
 const FLY_MS = 360;
-const FALL_MS = 440;
 /** Later ones start together: a long list must not keep anyone waiting. */
 const MAX_STAGGERED = 14;
 
@@ -147,36 +146,6 @@ export const unfold = (rows: readonly HTMLElement[], wait: number) => {
         { opacity: 1, transform: "none" },
       ],
       moving(APPEAR_MS, wait + index * ROW_GAP_MS, 4)
-    );
-  }
-};
-
-/** Blocks fall into place from above the top of `well`, the lowest first. */
-export const fall = (well: HTMLElement, blocks: readonly HTMLElement[]) => {
-  if (still()) {
-    return;
-  }
-  const { top } = well.getBoundingClientRect();
-  const drops = blocks.map((block) => {
-    const { bottom } = block.getBoundingClientRect();
-    return { block, height: bottom - top };
-  });
-  for (const [index, { block, height }] of drops.entries()) {
-    block.animate(
-      [
-        {
-          easing: "steps(9, end)",
-          opacity: 1,
-          transform: `translateY(${-height}px)`,
-        },
-        { offset: 0.8, transform: "translateY(0.25rem)" },
-        { transform: "none" },
-      ],
-      {
-        delay: Math.min(index, MAX_STAGGERED) * ROW_GAP_MS,
-        duration: FALL_MS,
-        fill: "backwards",
-      }
     );
   }
 };

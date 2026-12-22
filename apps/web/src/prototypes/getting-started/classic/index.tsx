@@ -191,8 +191,8 @@ export const Classic = (flow: FlowProps) => {
       : listOf(names);
 
   return (
-    <main className="min-h-(--screen) w-full lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
-      <div className="flex flex-col gap-3 px-4 pt-2 lg:sticky lg:top-0 lg:h-(--screen) lg:gap-6 lg:self-start lg:py-8 lg:pr-4 lg:pl-10">
+    <main className="min-h-svh w-full lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
+      <div className="flex flex-col gap-3 px-4 pt-2 lg:sticky lg:top-0 lg:h-svh lg:gap-6 lg:self-start lg:py-8 lg:pr-4 lg:pl-10">
         <div className="-mr-2 -ml-3.5 flex items-center justify-between">
           <Button variant="ghost" className={quiet} onClick={onBack}>
             <HugeiconsIcon

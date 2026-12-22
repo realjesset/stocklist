@@ -3,8 +3,6 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { GettingStarted } from "@/prototypes/getting-started";
 import { isStep } from "@/prototypes/getting-started/flow";
-import { ideaOf } from "@/prototypes/getting-started/pixel/ideas";
-import type { IdeaId } from "@/prototypes/getting-started/pixel/ideas";
 
 /**
  * Both steps are this one route, `/getting-started/categories` and `/getting-started/stocks`:
@@ -13,11 +11,10 @@ import type { IdeaId } from "@/prototypes/getting-started/pixel/ideas";
  */
 const GettingStartedPage = () => {
   const { step } = Route.useParams();
-  const { idea } = Route.useSearch();
 
   return (
     <div data-scale-with-window="">
-      <GettingStarted idea={idea} step={step} />
+      <GettingStarted step={step} />
       <ThemeSwitcher />
     </div>
   );
@@ -28,14 +25,12 @@ export const Route = createFileRoute("/getting-started/$step")({
     parse: ({ step }) => ({ step: isStep(step) ? step : "categories" }),
     stringify: ({ step }) => ({ step }),
   },
-  validateSearch: (search): { idea: IdeaId } => ({ idea: ideaOf(search.idea) }),
   // Any other name shows the first step: give it that address as well.
-  beforeLoad: ({ location, params, search }) => {
+  beforeLoad: ({ location, params }) => {
     if (!location.pathname.endsWith(`/${params.step}`)) {
       redirect({
         params,
         replace: true,
-        search,
         throw: true,
         to: "/getting-started/$step",
       });

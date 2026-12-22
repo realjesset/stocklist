@@ -70,8 +70,12 @@ const StockRow = ({
   );
 };
 
+/**
+ * Stays at the top of the window until the last of its stocks has gone by. It is as wide as the
+ * fill of a picked row, which would show beside it otherwise; the line under it is not.
+ */
 const headingRow =
-  "flex min-h-14 items-center justify-between gap-3 border-b pb-2 lg:min-h-18";
+  "sticky top-0 z-10 -mx-3 flex min-h-14 items-center justify-between gap-3 bg-background px-3 pb-2 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-border lg:min-h-21 lg:pt-3";
 
 const SectionBlock = ({
   alone,
@@ -176,7 +180,7 @@ export const Stocks = ({ onToggleStock, picked, sections }: StocksProps) => {
   const alone = sections.length === 1 && orphans.length === 0;
 
   return (
-    <div className="grid grid-cols-1 items-start gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-x-12 lg:gap-y-8">
+    <div className="grid grid-cols-1 items-start gap-x-10 gap-y-6 sm:grid-cols-2 lg:-mt-3 lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-x-12 lg:gap-y-5">
       {sections.map((section) => (
         <SectionBlock
           key={section.category.id}

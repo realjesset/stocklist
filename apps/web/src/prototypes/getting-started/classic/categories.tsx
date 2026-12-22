@@ -60,7 +60,7 @@ export const Categories = ({
 }) => (
   <fieldset className="min-w-0">
     <legend className="sr-only">Categories</legend>
-    <ul className="grid grid-cols-1 gap-0.5 sm:grid-cols-2 sm:gap-x-10 lg:min-h-[calc(var(--screen)-8.5rem)] lg:auto-rows-fr lg:grid-cols-1 lg:gap-x-12 xl:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-0.5 sm:grid-cols-2 sm:gap-x-10 lg:min-h-[calc(100svh-8.5rem)] lg:auto-rows-fr lg:grid-cols-1 lg:gap-x-12 xl:grid-cols-2">
       {CATEGORIES.map((category) => (
         <CategoryRow
           key={category.id}

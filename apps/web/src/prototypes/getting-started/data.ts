@@ -1028,10 +1028,7 @@ export interface CollectedStock extends Stock {
  * One list for several categories, without duplicates, in the order the API gives: the first
  * of each category, then the second of each, and so on.
  */
-export const collect = (
-  chosen: readonly Category[],
-  limit = 20
-): CollectedStock[] => {
+export const collect = (chosen: readonly Category[]): CollectedStock[] => {
   const found = new Map<string, CollectedStock>();
   const longest = Math.max(0, ...chosen.map(({ symbols }) => symbols.length));
   for (let place = 0; place < longest; place += 1) {
@@ -1048,7 +1045,7 @@ export const collect = (
       }
     }
   }
-  return [...found.values()].slice(0, limit);
+  return [...found.values()];
 };
 
 /** Change since the previous close, as a fraction. Null when either price is unknown. */

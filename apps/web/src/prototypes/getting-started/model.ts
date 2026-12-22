@@ -113,7 +113,7 @@ const chosenIn = (ids: ReadonlySet<string>) =>
  */
 export const sectionsOf = (ids: ReadonlySet<string>): Section[] => {
   const chosen = chosenIn(ids);
-  const all = collect(chosen, Number.POSITIVE_INFINITY);
+  const all = collect(chosen);
   return chosen.map((category) => ({
     category,
     stocks: all.filter(({ categories }) => categories[0] === category.id),

@@ -3,16 +3,23 @@
  * well, where it latches and lights. Only the cap's transform moves, and it moves in steps.
  */
 .pb-board {
+  /* A lit surface and what is drawn on it: they hold in both modes. */
+  --on: var(--dither-bright);
+  --on-ink: oklch(
+    0.1777 0.0251 144.43
+  ); /* #0a140a, the ink of the light mode */
+  --night: oklch(0.291 0.0687 152.63); /* #07351a brand green */
   /* How far a cap travels, and how far up a latched one stays from the bottom. */
   --pb-travel: 0.5rem;
   --pb-latch: 0.125rem;
-  /* The only shades that are not tokens: the side of a cap and the dark of a well. */
+  /* The side of a cap and the dark of a well. */
   --pb-side: color-mix(in oklch, var(--card), var(--foreground) 22%);
   --pb-well: var(--foreground);
   --pb-line: var(--foreground);
 }
 
 .dark .pb-board {
+  --night: var(--secondary);
   --pb-side: color-mix(in oklch, var(--secondary), var(--border) 45%);
   --pb-well: oklch(0.09 0.01 151.49); /* darker than the page: a hole in it */
   --pb-line: var(--border);
@@ -27,7 +34,7 @@
 /* Step one never scrolls on a large window: two rows of five, as large as the height allows. */
 @media (min-width: 64rem) {
   .pb-categories {
-    --pb-room: calc(var(--screen) - 17.5rem);
+    --pb-room: calc(100svh - 17.5rem);
     width: min(100%, calc(var(--pb-room) * 2.5 + 2.25rem));
   }
 }
