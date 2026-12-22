@@ -1,47 +1,64 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { noop } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { Badge } from "@/components/ui/badge";
+import { PhoneFrame } from "@/components/phone-frame";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { Button } from "@/components/ui/button";
-import { helpers, tq } from "@/lib/api";
+import { Card, CardContent } from "@/components/ui/card";
 
-const Home = () => {
-  const health = tq.api.health.get.useQuery();
-  let apiStatus = "checking";
-  if (health.isError) {
-    apiStatus = "unavailable";
-  } else if (health.isSuccess) {
-    apiStatus = health.data.status;
-  }
-
-  return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-4">
-      <h1 className="font-heading text-2xl font-semibold">Stocklist</h1>
-      <Badge variant={health.isError ? "destructive" : "secondary"}>
-        API {apiStatus}
-      </Badge>
-      <Button>
-        Get started
-        <HugeiconsIcon
-          icon={ArrowRight01Icon}
-          strokeWidth={2}
-          data-icon="inline-end"
-        />
-      </Button>
+/**
+ * First screen for someone new. On a phone it is the name and one button. From `lg` up the
+ * same content sits in a card on the left, beside a phone that previews the app itself.
+ */
+const GetStarted = () => (
+  <>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(64rem_40rem_at_92%_112%,var(--accent),transparent_70%)] dither:hidden"
+    />
+    {/* Below `lg` the bottom padding is deeper than the switcher is tall, so that on a short
+        screen the page can be scrolled until the button is clear of it. */}
+    <main className="mx-auto grid min-h-svh w-full max-w-6xl items-center gap-16 px-6 py-12 max-lg:pb-24 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-12">
+      <Card className="mx-auto w-full max-w-sm max-lg:overflow-visible max-lg:border-0! max-lg:bg-transparent max-lg:ring-0 lg:mx-0 lg:max-w-md lg:shadow-xl lg:[--card-spacing:--spacing(10)] dither:lg:shadow-none">
+        <CardContent className="flex flex-col items-center gap-8 text-center lg:items-start lg:text-left">
+          <div className="flex flex-col gap-3">
+            {/* 48px, and less on a screen too narrow for the name at that size in the pixel font. */}
+            <h1 className="font-heading text-[min(3rem,12.5vw)] leading-none font-semibold tracking-tight dither:font-normal dither:tracking-normal dither:uppercase">
+              Stocklist
+              <span
+                aria-hidden="true"
+                className="hidden animate-blink motion-reduce:animate-none dither:inline"
+              >
+                _
+              </span>
+            </h1>
+            <p className="text-lg text-balance text-muted-foreground">
+              Build a watchlist and follow the markets you care about.
+            </p>
+          </div>
+          {/* The flow this starts is not built yet, so the button leads nowhere for now. */}
+          <Button size="lg" className="w-full lg:w-auto lg:min-w-45">
+            Get started
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              strokeWidth={2}
+              data-icon="inline-end"
+            />
+          </Button>
+        </CardContent>
+      </Card>
+      {/* Blank until the screens behind "Get started" exist; they render inside this frame.
+          On a window too narrow to leave room beside it for the switcher, it stops above it. */}
+      <PhoneFrame
+        label="Preview of Stocklist on a phone"
+        className="hidden h-[min(44rem,calc(100svh-10rem))] lg:block min-[82rem]:h-[min(44rem,calc(100svh-6rem))]"
+      />
     </main>
-  );
-};
+    <ThemeSwitcher />
+  </>
+);
 
 export const Route = createFileRoute("/")({
-  // Starts the request while the route loads; the hook above reads the same cache entry.
-  // Not awaited, so the page renders when the API is down and the hook reports the error.
-  // A route that cannot render without its data returns the promise instead.
-  loader: ({ context }) => {
-    void context.queryClient
-      .query(helpers.api.health.get.queryOptions())
-      .catch(noop);
-  },
-  component: Home,
+  component: GetStarted,
 });
