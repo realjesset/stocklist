@@ -42,8 +42,13 @@ const GetStarted = () => (
               Build a watchlist and follow the markets you care about.
             </p>
           </div>
-          {/* The flow this starts is not built yet, so the button leads nowhere for now. */}
-          <Button size="lg" className="w-full lg:w-auto lg:min-w-45">
+          {/* The flow this starts is not built yet, so the button leads nowhere for now.
+              The switcher's tutorial scrolls the page to keep its note off it. */}
+          <Button
+            data-keep-clear=""
+            size="lg"
+            className="w-full lg:w-auto lg:min-w-45"
+          >
             Get started
             <HugeiconsIcon
               icon={ArrowRight01Icon}
