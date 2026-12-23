@@ -11,11 +11,5 @@ export const client = treaty<App>(window.location.origin, {
   parseDate: false,
 });
 
-/** TanStack Query hooks per API route: `tq.<route>.get.useQuery()`. Needs `tq.Provider`. */
-export const tq = createTreatyQuery<App>();
-
-/**
- * Query and mutation options per API route, for code outside React such as
- * route loaders. Builds the same cache keys as the `tq` hooks.
- */
-export const helpers = tq.createHelpers({ client });
+/** Turns a route of the API into options for TanStack Query. Used in `queries.ts` only. */
+export const helpers = createTreatyQuery<App>().createHelpers({ client });

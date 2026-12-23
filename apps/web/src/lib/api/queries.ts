@@ -1,0 +1,76 @@
+import { keepPreviousData } from "@tanstack/react-query";
+import type { GetData } from "treaty-query";
+
+import { helpers } from "./client";
+import type { client } from "./client";
+
+/*
+ * Everything the app reads from the API: one entry per endpoint, with how long its answer stays
+ * fresh. An entry is an options object of TanStack Query:
+ *
+ *   const { data } = useQuery(categoriesQuery);            in a component
+ *   await queryClient.query(categoriesQuery);              in a loader; throws when it fails
+ *   await queryClient.invalidateQueries(categoriesQuery);  to ask again
+ *
+ * To read another endpoint, add an entry: `helpers.api.<route>.get.queryOptions(input, options)`.
+ * The API's own code types the input and the answer, and the cache key is the route with the
+ * input. `enabled`, `placeholderData` and `refetchInterval` only work in components. When to try
+ * again is the same for all of them: see `query-client.ts`.
+ *
+ * Not everything is a plain read:
+ * - Changing something: `helpers.api.<route>.post.mutationOptions()`, for `useMutation`.
+ * - Page after page, as in the news: `infiniteQueryOptions` of TanStack Query. Take the key and
+ *   the function of each page from the `queryOptions` for its cursor, so that errors stay alike.
+ * - Live prices: a socket, which is no query. `client.api.market.subscribe()` in a file beside
+ *   this one, writing what it hears into the answers of `snapshotsQuery`.
+ */
+
+const MINUTE_MS = 60_000;
+
+export type Category = GetData<typeof client.api.categories.get>[number];
+export type Stock = GetData<typeof client.api.stocks.get>["stocks"][number];
+export type Snapshot = GetData<typeof client.api.snapshots.get>[number];
+
+/** Sorted, so that the same symbols in another order are the same request. */
+const joined = (symbols: readonly string[]) => symbols.toSorted().join(",");
+
+/** The categories in the order to show them, each with its stocks. The lists change once a day. */
+export const categoriesQuery = helpers.api.categories.get.queryOptions(
+  undefined,
+  {
+    staleTime: 60 * MINUTE_MS,
+    // The API tries a category that it could not load again after a minute.
+    refetchInterval: ({ state }) =>
+      state.data?.some(({ stocks }) => stocks === null) === true
+        ? MINUTE_MS
+        : false,
+  }
+);
+
+/** Up to 100 stocks by their symbols, for their names. */
+export const stocksBySymbolsQuery = (symbols: readonly string[]) =>
+  helpers.api.stocks.get.queryOptions(
+    { query: { limit: 100, symbols: joined(symbols) } },
+    {
+      enabled: symbols.length > 0,
+      placeholderData: keepPreviousData,
+      staleTime: 60 * MINUTE_MS,
+    }
+  );
+
+/** The prices of up to 200 stocks, asked for again every minute while they are on the page. */
+export const snapshotsQuery = (symbols: readonly string[]) =>
+  helpers.api.snapshots.get.queryOptions(
+    { query: { symbols: joined(symbols) } },
+    {
+      enabled: symbols.length > 0,
+      staleTime: MINUTE_MS,
+      // For other symbols, the answer from before stays until the new one is here.
+      placeholderData: keepPreviousData,
+      // Until there is a first answer, trying again is up to the page.
+      refetchInterval: ({ state }) =>
+        state.data === undefined && state.status === "error"
+          ? false
+          : MINUTE_MS,
+    }
+  );

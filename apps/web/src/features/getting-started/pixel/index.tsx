@@ -4,13 +4,25 @@ import { memo, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
-import { CATEGORIES } from "../data";
-import type { Category, Stock } from "../data";
+import type { Category, Snapshot, Stock } from "@/lib/api/queries";
+
+import type { Prices } from "../catalogue";
+import { Credits } from "../credits";
+import { CatalogueFailed, Incomplete } from "../failed";
 import type { FlowProps } from "../flow";
-import { isAnyIn, moveOf, orphansOf, priceOf, toneOf } from "../model";
+import {
+  isAnyIn,
+  moveOf,
+  orphansOf,
+  priceOf,
+  stocksBy,
+  toneOf,
+} from "../model";
 import { fillWindow, useStaged, windowWidth } from "../staged";
 import { Frame, Heading } from "./frame";
+import { categoryGrid, categoryPlace, stockGrid } from "./grid";
 import { CategoryIcon, StockIcon } from "./icon";
+import { Loading } from "./loading";
 
 /** Stocks a category opens with: a whole row beside its plate on a large window. */
 const FIRST = 8;
@@ -46,22 +58,25 @@ const watchWindow = (onChange: () => void) => {
 const Key = ({
   checked,
   children,
+  disabled = false,
   flip,
   onToggle,
 }: {
   checked: boolean;
   children: ReactNode;
+  disabled?: boolean;
   flip?: string;
   onToggle: () => void;
 }) => (
   <label
     data-flip={flip}
     data-flip-size={flip === undefined ? undefined : ""}
-    className="pb-key relative block aspect-square cursor-pointer select-none"
+    className="pb-key relative block aspect-square cursor-pointer select-none has-disabled:pointer-events-none has-disabled:opacity-50"
   >
     <input
       type="checkbox"
       checked={checked}
+      disabled={disabled}
       onChange={onToggle}
       // As large as the key, so that the browser scrolls all of it clear of the bar below.
       className="absolute inset-0 m-0 size-full scroll-mt-4 scroll-mb-28 opacity-0"
@@ -73,57 +88,70 @@ const Key = ({
   </label>
 );
 
-const CategoryKey = ({
-  category: { id, name },
+const PlainCategoryKey = ({
+  category: { id, name, stocks },
   checked,
   onToggle,
 }: {
   category: Category;
   checked: boolean;
-  onToggle: () => void;
+  onToggle: (id: string) => void;
 }) => (
-  <li
-    data-leave={checked ? undefined : ""}
-    className="col-span-2 min-w-0 last:col-start-3 max-[22.4rem]:col-span-3 max-[22.4rem]:last:col-start-auto sm:col-span-1 sm:last:col-start-auto"
-  >
-    <Key checked={checked} flip={`category:${id}`} onToggle={onToggle}>
+  <li data-leave={checked ? undefined : ""} className={categoryPlace}>
+    <Key
+      checked={checked}
+      // One that was chosen before can still be dropped.
+      disabled={stocks === null && !checked}
+      flip={`category:${id}`}
+      onToggle={() => {
+        onToggle(id);
+      }}
+    >
       <CategoryIcon id={id} className="w-[40%]" />
       <span className="mt-[7cqw] px-[5cqw] text-center font-heading text-[clamp(0.75rem,8.5cqw,1.5rem)] leading-none text-balance">
         {name}
+        {stocks === null && <span className="sr-only">, not available</span>}
       </span>
     </Key>
   </li>
 );
 
+/** Drawn again only when it is pressed. */
+const CategoryKey = memo(PlainCategoryKey);
+
 const PlainStockKey = ({
   checked,
   from,
+  name,
   onToggle,
-  stock,
+  snapshot,
+  symbol,
 }: {
   checked: boolean;
   from?: string;
+  name: string;
   onToggle: FlowProps["onToggleStock"];
-  stock: Stock;
+  snapshot: Snapshot | null | undefined;
+  symbol: string;
 }) => {
-  const move = moveOf(stock);
+  const move = moveOf(snapshot);
   return (
     <li data-from={from} className="min-w-0">
       <Key
         checked={checked}
         onToggle={() => {
-          onToggle(stock.symbol);
+          onToggle(symbol);
         }}
       >
-        <StockIcon symbol={stock.symbol} className="w-[30%]" />
+        <StockIcon symbol={symbol} className="w-[30%]" />
         <span className="mt-[4cqw] font-heading text-[clamp(0.875rem,12cqw,1.25rem)] leading-none">
-          {stock.symbol}
+          {symbol}
         </span>
         {/* Always two lines high, so that the icons of a row stay level. */}
         <span className="mt-[2.5cqw] flex h-[2.2em] w-full items-center justify-center px-[3cqw] text-center text-[clamp(0.625rem,8cqw,0.875rem)] leading-[1.1]">
-          <span className="line-clamp-2">{stock.name}</span>
+          <span className="line-clamp-2">{name}</span>
         </span>
-        <span className="sr-only">{priceOf(stock)},</span>
+        {snapshot && <span className="sr-only">{priceOf(snapshot)},</span>}
         {/* A small key has no room for it as well as the name. */}
         <span
           className={cn(
@@ -138,7 +166,7 @@ const PlainStockKey = ({
   );
 };
 
-/** Drawn again only when it is pressed, not with every other stock. */
+/** Drawn again only when it is pressed or its price changes. */
 const StockKey = memo(PlainStockKey);
 
 const Row = ({
@@ -147,6 +175,7 @@ const Row = ({
   name,
   onToggle,
   picked,
+  prices,
   stocks,
 }: {
   /** How many stocks it opens with. */
@@ -155,16 +184,19 @@ const Row = ({
   name: string;
   onToggle: FlowProps["onToggleStock"];
   picked: readonly string[];
-  stocks: readonly Stock[];
+  prices: Prices;
+  /** Null when they did not load. */
+  stocks: readonly Stock[] | null;
 }) => {
   const headingId = useId();
+  const inRow = stocks ?? [];
   const listRef = useRef<HTMLUListElement>(null);
   // Open from the start when something picked before would be out of sight.
   const [expanded, setExpanded] = useState(() =>
-    isAnyIn(stocks.slice(first), picked)
+    isAnyIn(inRow.slice(first), picked)
   );
   const flip = id === undefined ? undefined : `category:${id}`;
-  const shown = expanded ? stocks : stocks.slice(0, first);
+  const shown = expanded ? inRow : inRow.slice(0, first);
 
   // The button moves by all that comes or goes above it: the focus goes to the first of what
   // came, and the button stays in sight when they go.
@@ -181,10 +213,7 @@ const Row = ({
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col">
-      <ul
-        ref={listRef}
-        className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-9 lg:gap-3.5"
-      >
+      <ul ref={listRef} className={stockGrid}>
         <li className="min-w-0">
           <h2
             id={headingId}
@@ -201,22 +230,26 @@ const Row = ({
             </span>
           </h2>
         </li>
-        {shown.map((stock) => (
+        {shown.map(({ name: stockName, symbol }) => (
           <StockKey
-            key={stock.symbol}
-            stock={stock}
+            key={symbol}
+            name={stockName}
+            symbol={symbol}
+            snapshot={prices.get(symbol)}
             from={flip}
-            checked={picked.includes(stock.symbol)}
+            checked={picked.includes(symbol)}
             onToggle={onToggle}
           />
         ))}
       </ul>
-      {stocks.length === 0 && (
+      {inRow.length === 0 && (
         <p className="pt-2 text-sm text-muted-foreground">
-          All of these are under another category you chose.
+          {stocks
+            ? "All of these are under another category you chose."
+            : "Not available right now. It comes back by itself."}
         </p>
       )}
-      {stocks.length > first && (
+      {inRow.length > first && (
         <button
           type="button"
           aria-expanded={expanded}
@@ -225,7 +258,7 @@ const Row = ({
           }}
           className="min-h-11 scroll-mt-4 scroll-mb-28 self-start rounded-sm text-sm text-muted-foreground underline underline-offset-4 outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          {expanded ? "Show fewer" : `Show all ${stocks.length}`}
+          {expanded ? "Show fewer" : `Show all ${inRow.length}`}
         </button>
       )}
     </section>
@@ -255,12 +288,16 @@ const heightOf = (stocks: readonly Stock[], first: number) => {
 
 /** Step two: a row of keys for each chosen category. */
 const Stocks = ({
+  catalogue: { prices, stocks: known },
   onToggleStock,
   picked,
   sections,
   staged,
-}: Pick<FlowProps, "onToggleStock" | "picked" | "sections" | "staged">) => {
-  const orphans = orphansOf(picked, sections);
+}: Pick<
+  FlowProps,
+  "catalogue" | "onToggleStock" | "picked" | "sections" | "staged"
+>) => {
+  const orphans = stocksBy(orphansOf(picked, sections), known);
   const first = useSyncExternalStore(watchWindow, firstHere);
   const count = useStaged(
     staged,
@@ -268,7 +305,7 @@ const Stocks = ({
     first === FIRST ? 1 : 2,
     () =>
       fillWindow(
-        sections.map(({ stocks }) => heightOf(stocks, first)),
+        sections.map(({ stocks }) => heightOf(stocks ?? [], first)),
         { above: ABOVE_ROWS }
       )
   );
@@ -277,11 +314,13 @@ const Stocks = ({
     <div className="pb-board flex flex-col gap-3 pt-5 lg:gap-2 lg:pt-6">
       {sections.slice(0, count).map(({ category: { id, name }, stocks }) => (
         <Row
-          key={id}
+          // Drawn afresh when its stocks come after all: they decide how it opens.
+          key={stocks ? id : `${id}:missing`}
           id={id}
           name={name}
           first={first}
           stocks={stocks}
+          prices={prices}
           picked={picked}
           onToggle={onToggleStock}
         />
@@ -291,11 +330,43 @@ const Stocks = ({
           name="Picked earlier"
           first={first}
           stocks={orphans}
+          prices={prices}
           picked={picked}
           onToggle={onToggleStock}
         />
       )}
     </div>
+  );
+};
+
+/** The keys of the step, or what stands in for them. */
+const Content = ({ flow }: { flow: FlowProps }) => {
+  const { catalogue, chosen, onToggleCategory, step } = flow;
+  const { onRetry } = catalogue;
+
+  if (catalogue.status === "loading") {
+    return <Loading step={step} />;
+  }
+  if (catalogue.status === "failed") {
+    return <CatalogueFailed onRetry={onRetry} />;
+  }
+  if (step === "stocks") {
+    return <Stocks {...flow} />;
+  }
+  return (
+    <fieldset className="pb-board min-w-0 pt-5 lg:my-auto lg:py-6">
+      <legend className="sr-only">Categories</legend>
+      <ul className={categoryGrid}>
+        {catalogue.categories.map((category) => (
+          <CategoryKey
+            key={category.id}
+            category={category}
+            checked={chosen.has(category.id)}
+            onToggle={onToggleCategory}
+          />
+        ))}
+      </ul>
+    </fieldset>
   );
 };
 
@@ -305,54 +376,36 @@ const Stocks = ({
  * head of a row of their stocks, which are keys of the same kind.
  */
 export const Pixel = (flow: FlowProps) => {
-  const {
-    chosen,
-    onToggleCategory,
-    onToggleStock,
-    picked,
-    sections,
-    staged,
-    step,
-  } = flow;
+  const { catalogue, sections, step } = flow;
+  const { onRetry } = catalogue;
+  const first = step === "categories";
+  const intro = first
+    ? "Press as many as you like."
+    : "Press the ones you want on your watchlist.";
 
   return (
     <Frame flow={flow}>
-      {step === "categories" ? (
-        <>
-          <Heading
-            title="What are you interested in?"
-            intro="Press as many as you like."
-          />
-          <fieldset className="pb-board min-w-0 pt-5 lg:my-auto lg:py-6">
-            <legend className="sr-only">Categories</legend>
-            <ul className="pb-categories mx-auto grid w-full grid-cols-6 gap-2.5 sm:grid-cols-5 sm:gap-4 lg:gap-6">
-              {CATEGORIES.map((category) => (
-                <CategoryKey
-                  key={category.id}
-                  category={category}
-                  checked={chosen.has(category.id)}
-                  onToggle={() => {
-                    onToggleCategory(category.id);
-                  }}
-                />
-              ))}
-            </ul>
-          </fieldset>
-        </>
-      ) : (
-        <>
-          <Heading
-            title="Pick your stocks"
-            intro="Press the ones you want on your watchlist."
-          />
-          <Stocks
-            onToggleStock={onToggleStock}
-            picked={picked}
-            sections={sections}
-            staged={staged}
-          />
-        </>
-      )}
+      <Heading
+        title={first ? "What are you interested in?" : "Pick your stocks"}
+        intro={
+          // The first step shows no prices.
+          catalogue.incomplete && !first ? (
+            <Incomplete onRetry={onRetry} />
+          ) : (
+            intro
+          )
+        }
+      />
+      <Content flow={flow} />
+      {/* On a large window it goes on the bar along the bottom, which is empty on that side. */}
+      <Credits
+        categories={
+          first
+            ? catalogue.categories
+            : sections.map(({ category }) => category)
+        }
+        className="pt-6 lg:fixed lg:bottom-0 lg:left-10 lg:z-50 lg:grid lg:h-21 lg:max-w-1/2 lg:content-center lg:pt-0"
+      />
     </Frame>
   );
 };

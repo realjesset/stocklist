@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 
+import type { Catalogue } from "./catalogue";
 import type { Section } from "./model";
 
 const STEPS = ["categories", "stocks"] as const;
@@ -15,6 +16,8 @@ export const bare = (pathname: string) => pathname.replace(/\/+$/u, "");
 
 /** What the page hands to the skin that is on. The picks outlive a change of skin. */
 export interface FlowProps {
+  /** What there is to pick from. */
+  catalogue: Catalogue;
   /** Ids of the chosen categories. */
   chosen: ReadonlySet<string>;
   onBack: () => void;

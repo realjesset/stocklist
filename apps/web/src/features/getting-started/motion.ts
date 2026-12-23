@@ -17,6 +17,7 @@ const LEAVE_MS = 140;
 const MOVE_MS = 420;
 const ROW_GAP_MS = 35;
 const APPEAR_MS = 260;
+const TAKE_OVER_MS = 220;
 /** Lets the headings arrive before the rows come out of them. */
 const AFTER_HEADINGS_MS = 240;
 const FADE_GAP_MS = 14;
@@ -62,10 +63,10 @@ const inSight = (elements: Iterable<HTMLElement>) =>
 
 const APPEAR = [{ opacity: 0 }, { opacity: 1 }];
 
-export type Snapshot = ReadonlyMap<string, DOMRect>;
+export type Places = ReadonlyMap<string, DOMRect>;
 
 /** Where everything that can survive a change is, before the change. */
-export const snapshot = (root: HTMLElement): Snapshot => {
+export const placesIn = (root: HTMLElement): Places => {
   const rects = new Map<string, DOMRect>();
   if (still()) {
     return rects;
@@ -126,7 +127,7 @@ export const rowsIn = (list: HTMLElement) => [
 ];
 
 /** Carries what survived from where it was to where it is now, and brings in what is new. */
-export const settle = (root: HTMLElement, before: Snapshot) => {
+export const settle = (root: HTMLElement, before: Places) => {
   if (still()) {
     return;
   }
@@ -178,6 +179,22 @@ export const settle = (root: HTMLElement, before: Snapshot) => {
       moving(MOVE_MS, delay)
     );
   }
+};
+
+/**
+ * What has come takes over from what stood in for it, in the same place. Null when that was not
+ * seen yet, or nothing is to move: then it just goes. Otherwise the fade to wait for.
+ */
+export const takeOver = (waiting: HTMLElement, come: HTMLElement) => {
+  const shown = Number(getComputedStyle(waiting).opacity);
+  if (still() || shown === 0) {
+    return null;
+  }
+  come.animate(APPEAR, fading(TAKE_OVER_MS));
+  return waiting.animate([{ opacity: shown }, { opacity: 0 }], {
+    ...fading(TAKE_OVER_MS),
+    fill: "forwards",
+  });
 };
 
 /** Brings back what an earlier step change removed. */

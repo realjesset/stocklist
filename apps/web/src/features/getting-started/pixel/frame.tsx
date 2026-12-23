@@ -10,7 +10,13 @@ import type { FlowProps } from "../flow";
 
 const quiet = "h-11 px-2 text-sm text-muted-foreground";
 
-export const Heading = ({ intro, title }: { intro: string; title: string }) => (
+export const Heading = ({
+  intro,
+  title,
+}: {
+  intro: ReactNode;
+  title: string;
+}) => (
   <div className="flex flex-col gap-1.5">
     <h1
       tabIndex={-1}

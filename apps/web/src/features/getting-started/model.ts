@@ -1,5 +1,12 @@
-import { CATEGORIES, changeOf, collect, stocksIn } from "./data";
-import type { Category, CollectedStock, Stock } from "./data";
+import type { Category, Snapshot, Stock } from "@/lib/api/queries";
+
+import type { Prices } from "./catalogue";
+
+/*
+ * What the page works out from the API's answers. Nothing in here loads or stores anything.
+ *
+ * A snapshot is undefined while prices load, and null for a stock that has none.
+ */
 
 /** A change since the previous close, ready to draw and to read. */
 export interface Move {
@@ -11,8 +18,11 @@ export interface Move {
 /** A chosen category with the stocks listed under it, most important first. */
 export interface Section {
   category: Category;
-  /** A stock in several chosen categories is listed once, under the one that ranks it highest. */
-  stocks: CollectedStock[];
+  /**
+   * A stock in several chosen categories is listed once, under the one that ranks it highest.
+   * Null when the category could not be loaded.
+   */
+  stocks: readonly Stock[] | null;
 }
 
 /** How a category's stocks did together. */
@@ -41,7 +51,10 @@ const list = new Intl.ListFormat("en-US", {
   type: "conjunction",
 });
 
-const FLAT: Move = { dir: "flat", text: "No change known" };
+/** Takes up the line that a figure will be on, so that nothing moves when it comes. */
+const BLANK = "\u00A0";
+
+const flat = (text: string): Move => ({ dir: "flat", text });
 
 const toMove = (change: number): Move => {
   // Rounded as it is shown, so that a colour never disagrees with the figure it is on.
@@ -50,14 +63,31 @@ const toMove = (change: number): Move => {
     .format(rounded / HUNDREDTHS_OF_A_PERCENT)
     .replace("-", "−");
   if (rounded === 0) {
-    return { dir: "flat", text };
+    return flat(text);
   }
   return { dir: rounded > 0 ? "up" : "down", text };
 };
 
-export const moveOf = (stock: Stock): Move => {
-  const change = changeOf(stock);
-  return change === null ? FLAT : toMove(change);
+/** Change since the previous close, as a fraction. Null when either price is unknown. */
+const changeOf = (snapshot: Snapshot | null | undefined) =>
+  snapshot && snapshot.previousClose !== null
+    ? snapshot.price / snapshot.previousClose - 1
+    : null;
+
+export const moveOf = (snapshot: Snapshot | null | undefined): Move => {
+  // Without a price, the line above says so already.
+  if (!snapshot) {
+    return flat(BLANK);
+  }
+  const change = changeOf(snapshot);
+  return change === null ? flat("No change known") : toMove(change);
+};
+
+export const priceOf = (snapshot: Snapshot | null | undefined) => {
+  if (snapshot === undefined) {
+    return BLANK;
+  }
+  return snapshot === null ? "No price" : dollars.format(snapshot.price);
 };
 
 const TONES: Record<Move["dir"], string> = {
@@ -68,22 +98,28 @@ const TONES: Record<Move["dir"], string> = {
 
 export const toneOf = ({ dir }: Move) => TONES[dir];
 
-export const performanceOf = (stocks: readonly Stock[]): Performance => {
-  const changes = stocks.flatMap((stock) => changeOf(stock) ?? []);
+/** Null when none of the stocks has a change to go by: still loading, or without prices. */
+export const performanceOf = (
+  stocks: readonly Stock[],
+  prices: Prices
+): Performance | null => {
+  const changes = stocks.flatMap(
+    ({ symbol }) => changeOf(prices.get(symbol)) ?? []
+  );
+  if (changes.length === 0) {
+    return null;
+  }
   const moves = changes.map(toMove);
   const count = (dir: Move["dir"]) =>
     moves.filter((move) => move.dir === dir).length;
   const sum = changes.reduce((total, change) => total + change, 0);
   return {
-    average: changes.length === 0 ? FLAT : toMove(sum / changes.length),
+    average: toMove(sum / changes.length),
     down: count("down"),
     flat: count("flat"),
     up: count("up"),
   };
 };
-
-export const priceOf = ({ price }: Stock) =>
-  price === null ? "No price" : dollars.format(price);
 
 export const listOf = (names: readonly string[]) => list.format(names);
 
@@ -99,61 +135,41 @@ export const previewOf = (stocks: readonly Stock[]) => {
   return rest > 0 ? `${first.join(", ")} and ${rest} more` : first.join(", ");
 };
 
-const CATEGORY_STOCKS = new Map(
-  CATEGORIES.map((category) => [category.id, stocksIn(category)])
-);
-
-/** The same list every time, so that what is drawn from it need not be drawn again. */
-export const categoryStocks = ({ id }: Category): readonly Stock[] =>
-  CATEGORY_STOCKS.get(id) ?? [];
-
-/** How many stocks each category opens with: more of each when fewer were chosen. */
-export const firstFew = (chosen: number) => {
-  if (chosen <= 1) {
-    return 8;
+/** One section per chosen category. On a tie, a stock goes to the category that is shown first. */
+export const sectionsOf = (chosen: readonly Category[]): Section[] => {
+  const best = new Map<string, { id: string; place: number }>();
+  for (const { id, stocks } of chosen) {
+    for (const [place, { symbol }] of (stocks ?? []).entries()) {
+      if (place < (best.get(symbol)?.place ?? Infinity)) {
+        best.set(symbol, { id, place });
+      }
+    }
   }
-  return chosen === 2 ? 6 : 4;
-};
-
-const chosenIn = (ids: ReadonlySet<string>) =>
-  CATEGORIES.filter(({ id }) => ids.has(id));
-
-/**
- * One section per chosen category. A stock that is in several of them goes to the one that
- * ranks it highest.
- */
-export const sectionsOf = (ids: ReadonlySet<string>): Section[] => {
-  const chosen = chosenIn(ids);
-  const all = collect(chosen);
   return chosen.map((category) => ({
     category,
-    stocks: all.filter(({ categories }) => categories[0] === category.id),
+    stocks:
+      category.stocks?.filter(
+        ({ symbol }) => best.get(symbol)?.id === category.id
+      ) ?? null,
   }));
 };
 
-const STOCKS = new Map(
-  CATEGORIES.flatMap(stocksIn).map((stock) => [stock.symbol, stock])
-);
+/** The stocks behind picks. One the API does not know, or not yet, goes by its symbol alone. */
+export const stocksBy = (
+  symbols: readonly string[],
+  stocks: ReadonlyMap<string, Stock>
+): Stock[] =>
+  symbols.map(
+    (symbol) => stocks.get(symbol) ?? { exchange: "", name: BLANK, symbol }
+  );
 
-/** Of these ids, the ones that there is still a category for. */
-export const knownCategories = (ids: readonly string[]): ReadonlySet<string> =>
-  new Set(ids.filter((id) => CATEGORIES.some((known) => known.id === id)));
-
-/** Of these symbols, the ones that there is still a stock for. */
-export const knownSymbols = (symbols: readonly string[]) =>
-  symbols.filter((symbol) => STOCKS.has(symbol));
-
-export const stocksBy = (symbols: readonly string[]) =>
-  symbols.flatMap((symbol) => STOCKS.get(symbol) ?? []);
-
-/** Picked from a category that is no longer chosen. */
+/** Picks that are in none of the sections: their category is not chosen, or did not load. */
 export const orphansOf = (
   picked: readonly string[],
   sections: readonly Section[]
-) =>
-  stocksBy(
-    picked.filter(
-      (symbol) =>
-        !sections.some(({ category }) => category.symbols.includes(symbol))
-    )
+) => {
+  const shown = new Set(
+    sections.flatMap(({ stocks }) => stocks ?? []).map(({ symbol }) => symbol)
   );
+  return picked.filter((symbol) => !shown.has(symbol));
+};

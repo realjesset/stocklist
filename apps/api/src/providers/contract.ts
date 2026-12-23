@@ -8,7 +8,7 @@ import { t } from "elysia";
 
 export const StockSchema = t.Object({
   symbol: t.String({ examples: ["AAPL"] }),
-  name: t.String({ examples: ["Apple Inc. Common Stock"] }),
+  name: t.String({ examples: ["Apple"] }),
   exchange: t.String({ examples: ["NASDAQ"] }),
 });
 export type Stock = typeof StockSchema.static;
@@ -101,22 +101,29 @@ export type MarketDataPlugin = () => MarketDataProvider;
 export const CATEGORIES = [
   { id: "ai", name: "AI" },
   { id: "chips", name: "Chips" },
-  { id: "tech-giants", name: "Tech giants" },
   { id: "cybersecurity", name: "Cybersecurity" },
   { id: "healthcare", name: "Healthcare" },
-  { id: "biotech", name: "Biotech" },
   { id: "finance", name: "Banks and finance" },
   { id: "everyday-brands", name: "Everyday brands" },
-  { id: "dividends", name: "Dividends" },
-  { id: "electric-cars", name: "Electric and self-driving cars" },
   { id: "gaming", name: "Gaming" },
   { id: "defense", name: "Space and defense" },
+  { id: "etfs", name: "ETFs" },
+  { id: "bonds", name: "Bonds" },
 ] as const;
-export type CategoryId = (typeof CATEGORIES)[number]["id"];
+type CategoryId = (typeof CATEGORIES)[number]["id"];
+
+/** Categories whose stocks we list ourselves, in `modules/categories/hand-picked.ts`. */
+export type HandPickedId = "bonds" | "etfs";
+export const isHandPicked = (id: CategoryId): id is HandPickedId =>
+  id === "bonds" || id === "etfs";
+
+/** Categories whose stocks come from a category provider. */
+export type ProvidedCategoryId = Exclude<CategoryId, HandPickedId>;
 
 /** Where a category's stocks come from. The page has to credit it with a link. */
 export const CategorySourceSchema = t.Object({
   name: t.String({ examples: ["TickerInside"] }),
+  licence: t.String({ examples: ["CC BY 4.0"] }),
   url: t.String(),
   asOf: t.String({
     description:
@@ -125,8 +132,10 @@ export const CategorySourceSchema = t.Object({
   }),
 });
 
+export type CategorySource = typeof CategorySourceSchema.static;
+
 export interface CategoryMembers {
-  source: typeof CategorySourceSchema.static;
+  source: CategorySource;
   /**
    * Most important first, each once. Share classes are written with a dot, as in BRK.B. May
    * hold symbols the market data provider does not know.
@@ -135,7 +144,7 @@ export interface CategoryMembers {
 }
 
 export interface CategoryProvider {
-  getMembers: (category: CategoryId) => Promise<CategoryMembers>;
+  getMembers: (category: ProvidedCategoryId) => Promise<CategoryMembers>;
 }
 
 /** Builds a provider. Must not throw over missing keys: the first call reports those. */

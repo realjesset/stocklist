@@ -10,12 +10,13 @@ import {
 
 const SYMBOL = "[A-Z0-9][A-Z0-9./-]{0,14}";
 
-/** Comma-separated symbols, at most 100. */
-export const SymbolListSchema = t.String({
-  pattern: `^${SYMBOL}(,${SYMBOL}){0,99}$`,
-  description: "Comma-separated symbols, at most 100.",
-  examples: ["AAPL,MSFT"],
-});
+/** Comma-separated symbols, at most `most`. */
+export const symbolList = (most: number) =>
+  t.String({
+    pattern: `^${SYMBOL}(,${SYMBOL}){0,${most - 1}}$`,
+    description: `Comma-separated symbols, at most ${most}.`,
+    examples: ["AAPL,MSFT"],
+  });
 
 export const marketModels = {
   StockPage: t.Object({

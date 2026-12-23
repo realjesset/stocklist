@@ -2,13 +2,14 @@ import { Elysia, t, ValidationError } from "elysia";
 
 import { tags } from "../../openapi/tags";
 import type { MarketDataProvider } from "../../providers/contract";
+import { toStock } from "../directory";
 import type { ListStocks } from "../directory";
 import { providerFailures, withProviderFailures } from "../provider-failures";
 import {
   marketModels,
   StreamCommandSchema,
   StreamEventSchema,
-  SymbolListSchema,
+  symbolList,
 } from "./model";
 import { createRelay } from "./relay";
 import { searchStocks } from "./search";
@@ -51,7 +52,7 @@ export const market = (
           : all;
         const matches = searchStocks(candidates, q ?? "");
         return {
-          stocks: matches.slice(offset, offset + limit),
+          stocks: matches.slice(offset, offset + limit).map(toStock),
           total: matches.length,
         };
       },
@@ -60,7 +61,7 @@ export const market = (
           q: t.Optional(
             t.String({ description: "Text to find in symbols and names." })
           ),
-          symbols: t.Optional(SymbolListSchema),
+          symbols: t.Optional(symbolList(100)),
           limit: t.Optional(t.Integer({ minimum: 1, maximum: 100 })),
           offset: t.Optional(t.Integer({ minimum: 0 })),
         }),
@@ -78,7 +79,8 @@ export const market = (
       async ({ query }) =>
         await provider.getSnapshots([...new Set(query.symbols.split(","))]),
       {
-        query: t.Object({ symbols: SymbolListSchema }),
+        // Enough for every stock of every category at once.
+        query: t.Object({ symbols: symbolList(200) }),
         response: withProviderFailures("Snapshots"),
         detail: {
           operationId: "getSnapshots",
@@ -98,7 +100,7 @@ export const market = (
         }),
       {
         query: t.Object({
-          symbols: t.Optional(SymbolListSchema),
+          symbols: t.Optional(symbolList(100)),
           limit: t.Optional(t.Integer({ minimum: 1, maximum: 50 })),
           cursor: t.Optional(
             t.String({ description: "`nextCursor` of the page before." })

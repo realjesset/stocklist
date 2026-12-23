@@ -1,0 +1,55 @@
+/*
+ * What is on its way is drawn as bars, and one slow wave runs down the page through all of
+ * them: a row dims and comes back a little after the one above it, the way the rows themselves
+ * come out from under their heading. Only opacity changes, so nothing is painted again. Where
+ * each is in the wave goes by its place on the page, not by when it came: `inStep` in
+ * waiting.tsx.
+ */
+:root {
+  /* A tint of the brand's green, see-through: it shows on the fill of a picked row as well. */
+  --waiting: color-mix(in oklch, var(--primary) 15%, transparent);
+}
+
+.waiting-wave {
+  animation: waiting-wave 2.8s ease-in-out infinite;
+}
+@keyframes waiting-wave {
+  0%,
+  50%,
+  100% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0.4;
+  }
+}
+
+/* It is only seen when the answer takes longer than a moment. */
+.waiting-late {
+  animation: waiting-late 300ms ease-out 200ms backwards;
+}
+@keyframes waiting-late {
+  from {
+    opacity: 0;
+  }
+}
+/* Bars among rows that took over from a skeleton were seen already. */
+.waiting-seen .waiting-late {
+  animation: none;
+}
+
+/* A figure that takes the place of its bar. */
+.waiting-over {
+  animation: waiting-late 300ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting-wave,
+  .waiting-over {
+    animation: none;
+  }
+  /* It still waits for a moment, and is then there at once. */
+  .waiting-late {
+    animation-duration: 1ms;
+  }
+}

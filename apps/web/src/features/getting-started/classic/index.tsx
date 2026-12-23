@@ -6,15 +6,21 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import type { Stock } from "@/lib/api/queries";
 
-import type { Stock } from "../data";
+import { Credits } from "../credits";
+import { CatalogueFailed, Incomplete } from "../failed";
 import type { FlowProps } from "../flow";
 import { listOf, stocksBy } from "../model";
+import { takeOver } from "../motion";
 import { Categories } from "./categories";
-import { Stocks, symbolClass } from "./stocks";
+import { symbolClass } from "./lines";
+import { Loading } from "./loading";
+import { FIRST_INTRO, NO_INTRO, Shell, navButton, nextButton } from "./shell";
+import { Stocks } from "./stocks";
 
 /** More chosen categories than this are counted in the introduction, not named. */
 const NAMED = 3;
@@ -140,10 +146,7 @@ const Status = ({
   );
 };
 
-/**
- * The way on, along the bottom: of the side column on a large window, and of the whole of a
- * small one, where it stops short of the theme switcher. It comes after the choices.
- */
+/** The way on. */
 const Actions = ({ flow }: { flow: FlowProps }) => {
   const statusId = useId();
   const { chosen, onFinish, onNext, picked, step } = flow;
@@ -152,7 +155,7 @@ const Actions = ({ flow }: { flow: FlowProps }) => {
   const finish = empty ? "Skip for now" : `Finish with ${picked.length}`;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col border-t bg-background px-4 pt-3 pb-4 lg:sticky lg:z-auto lg:col-start-1 lg:row-start-1 lg:self-end lg:border-t-0 lg:pt-4 lg:pb-8 lg:pl-10">
+    <>
       <Status id={statusId} flow={flow} />
       <Button
         size="lg"
@@ -160,7 +163,10 @@ const Actions = ({ flow }: { flow: FlowProps }) => {
         aria-disabled={first && empty}
         aria-describedby={statusId}
         onClick={first ? onNext : onFinish}
-        className="h-13 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 max-lg:mr-27 max-[22.4rem]:px-3 max-[22.4rem]:text-base lg:min-w-56 lg:self-start"
+        className={cn(
+          nextButton,
+          "aria-disabled:cursor-not-allowed aria-disabled:opacity-50 max-[22.4rem]:px-3 max-[22.4rem]:text-base"
+        )}
       >
         {first ? "Next" : finish}
         <HugeiconsIcon
@@ -169,30 +175,112 @@ const Actions = ({ flow }: { flow: FlowProps }) => {
           data-icon="inline-end"
         />
       </Button>
-    </div>
+    </>
   );
 };
 
-const quiet = "h-11 px-2 text-base font-medium text-muted-foreground";
+const quiet = cn(navButton, "text-muted-foreground");
+
+/** The rows of the step, once there is something to pick from. */
+const Rows = ({ flow }: { flow: FlowProps }) => {
+  const { catalogue, chosen, onToggleCategory, picked, step } = flow;
+  const { onRetry } = catalogue;
+
+  if (catalogue.status === "failed") {
+    return <CatalogueFailed onRetry={onRetry} />;
+  }
+  return step === "categories" ? (
+    <Categories
+      categories={catalogue.categories}
+      chosen={chosen}
+      picked={picked}
+      prices={catalogue.prices}
+      onToggle={onToggleCategory}
+    />
+  ) : (
+    <Stocks {...flow} />
+  );
+};
+
+/**
+ * The rows of the step, or what stands in for them. The rows are there as soon as they can be:
+ * a skeleton that was seen by then fades out over them.
+ */
+const Content = ({ flow }: { flow: FlowProps }) => {
+  const loading = flow.catalogue.status === "loading";
+  const [skeleton, setSkeleton] = useState(loading);
+  const [seen, setSeen] = useState(false);
+  const skeletonRef = useRef<HTMLDivElement>(null);
+  const rowsRef = useRef<HTMLDivElement>(null);
+
+  if (loading && !skeleton) {
+    setSkeleton(true);
+  }
+
+  useLayoutEffect(() => {
+    const waiting = skeletonRef.current;
+    const come = rowsRef.current;
+    const leave = () => {
+      setSkeleton(false);
+    };
+    // Nothing has come while it loads.
+    const fade = waiting && come ? takeOver(waiting, come) : null;
+    if (fade) {
+      setSeen(true);
+    } else if (!loading) {
+      leave();
+    }
+    fade?.addEventListener("finish", leave);
+    return () => {
+      fade?.removeEventListener("finish", leave);
+      // Loading again, the same skeleton has to be seen.
+      fade?.cancel();
+    };
+  }, [loading]);
+
+  return (
+    <div className="relative flow-root">
+      {skeleton && (
+        <Loading
+          ref={skeletonRef}
+          step={flow.step}
+          className={cn(
+            !loading && "pointer-events-none absolute inset-x-0 top-0"
+          )}
+        />
+      )}
+      {!loading && (
+        <div ref={rowsRef} className={cn(seen && "waiting-seen")}>
+          <Rows flow={flow} />
+        </div>
+      )}
+    </div>
+  );
+};
 
 /**
  * The classic skin's getting started: two pages of rows. On the first every category is one.
  * On the second the chosen ones have become headings, with their stocks listed below.
  */
 export const Classic = (flow: FlowProps) => {
-  const { chosen, onBack, onFinish, onToggleCategory, picked, sections, step } =
-    flow;
+  const { catalogue, onBack, onFinish, picked, sections, step } = flow;
+  const { onRetry } = catalogue;
   const first = step === "categories";
   const names = sections.map(({ category }) => category.name);
   const from =
     names.length > NAMED
       ? `each of your ${names.length} categories`
       : listOf(names);
+  // Without the names of the categories there is nothing to say yet.
+  const second = sections.length > 0 ? `The first few from ${from}.` : NO_INTRO;
+  const intro = first ? FIRST_INTRO : second;
 
   return (
-    <main className="min-h-svh w-full lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
-      <div className="flex flex-col gap-3 px-4 pt-2 lg:sticky lg:top-0 lg:col-start-1 lg:row-start-1 lg:h-svh lg:gap-6 lg:self-start lg:overflow-y-auto lg:pt-8 lg:pb-27 lg:pl-10">
-        <div className="-mr-2 -ml-3.5 flex items-center justify-between">
+    <Shell
+      step={step}
+      intro={catalogue.incomplete ? <Incomplete onRetry={onRetry} /> : intro}
+      nav={
+        <>
           <Button variant="ghost" className={quiet} onClick={onBack}>
             <HugeiconsIcon
               icon={ArrowLeft01Icon}
@@ -210,41 +298,31 @@ export const Classic = (flow: FlowProps) => {
               Skip
             </Button>
           )}
-        </div>
-        <div className="flex flex-col gap-2 lg:gap-4">
-          <h1
-            tabIndex={-1}
-            className="font-heading text-3xl leading-[1.1] font-semibold tracking-tight text-balance outline-hidden lg:text-5xl"
-          >
-            {first ? "What are you interested in?" : "Pick the ones to watch"}
-          </h1>
-          <p className="max-w-prose text-pretty text-muted-foreground lg:text-lg">
-            {first
-              ? "Pick a few. Next, you choose what to watch from each."
-              : `The first few from ${from}.`}
-          </p>
-        </div>
-        {!first && picked.length > 0 && (
+        </>
+      }
+      side={
+        !first &&
+        picked.length > 0 && (
           <Watchlist
-            stocks={stocksBy(picked)}
+            stocks={stocksBy(picked, catalogue.stocks)}
             onRemove={(symbol) => {
               flow.onToggleStock(symbol);
             }}
           />
-        )}
-      </div>
-      <div className="px-4 pt-3 pb-28 lg:pt-8 lg:pr-10 lg:pb-24 lg:pl-12">
-        {first ? (
-          <Categories
-            chosen={chosen}
-            picked={picked}
-            onToggle={onToggleCategory}
-          />
-        ) : (
-          <Stocks {...flow} />
-        )}
-      </div>
-      <Actions flow={flow} />
-    </main>
+        )
+      }
+      actions={<Actions flow={flow} />}
+    >
+      <Content flow={flow} />
+      {/* On a large window it fits in the space below the categories. */}
+      <Credits
+        categories={
+          first
+            ? catalogue.categories
+            : sections.map(({ category }) => category)
+        }
+        className="mt-6 lg:mt-2 lg:-mb-16 lg:h-14 lg:pr-28"
+      />
+    </Shell>
   );
 };

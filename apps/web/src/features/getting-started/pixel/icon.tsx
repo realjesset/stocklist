@@ -78,4 +78,20 @@ export const StockIcon = ({
 }: {
   className?: string;
   symbol: string;
-}) => <Icon art={ART[symbol]} className={className} />;
+}) => {
+  const art = ART[symbol];
+  return art === undefined ? (
+    // Not drawn yet: the lists change, and a new stock can come in at any time.
+    <span
+      aria-hidden="true"
+      className={cn(
+        "grid aspect-square shrink-0 place-items-center border-2 border-current font-heading text-[16cqw] leading-none",
+        className
+      )}
+    >
+      {symbol.at(0)}
+    </span>
+  ) : (
+    <Icon art={art} className={className} />
+  );
+};
