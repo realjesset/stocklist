@@ -6,9 +6,9 @@ import { flushSync } from "react-dom";
 
 import { CATEGORIES } from "../data";
 import type { Category, Stock } from "../data";
-import { fillWindow, useStaged } from "../flow";
 import type { FlowProps } from "../flow";
 import { isAnyIn, moveOf, orphansOf, priceOf, toneOf } from "../model";
+import { fillWindow, useStaged, windowWidth } from "../staged";
 import { Frame, Heading } from "./frame";
 import { CategoryIcon, StockIcon } from "./icon";
 
@@ -232,16 +232,25 @@ const Row = ({
   );
 };
 
-/** The least there is above the first row. */
-const ABOVE_ROWS = 120;
+/** The least there is above the first row, in rem. */
+const ABOVE_ROWS = 7.5;
 
-/** The least height of a row: its lines of square keys, and the button for the rest. */
+/** The grid of `Row` in rem. The edges are the page's, and room for a scrollbar. */
+const gridOf = (first: number) => {
+  if (first === FIRST) {
+    return { across: 9, edges: 6, gap: 0.875 };
+  }
+  return first === FIRST_ON_TABLET
+    ? { across: 4, edges: 3, gap: 0.75 }
+    : { across: 3, edges: 3, gap: 0.625 };
+};
+
+/** The least height of a row in rem: its lines of square keys, and the button for the rest. */
 const heightOf = (stocks: readonly Stock[], first: number) => {
-  const across = first === FIRST ? FIRST + 1 : (first + 1) / 2;
+  const { across, edges, gap } = gridOf(first);
   const lines = Math.ceil((Math.min(stocks.length, first) + 1) / across);
-  // Without the edges of the page and what is between the keys.
-  const size = (window.innerWidth / across) * 0.85;
-  return lines * size + (stocks.length > first ? 44 : 0);
+  const key = (windowWidth() - edges - gap * (across - 1)) / across;
+  return lines * (key + gap) - gap + (stocks.length > first ? 2.75 : 0);
 };
 
 /** Step two: a row of keys for each chosen category. */

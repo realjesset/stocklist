@@ -3,7 +3,6 @@ import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import type { Stock } from "../data";
-import { fillWindow, useStaged } from "../flow";
 import type { FlowProps } from "../flow";
 import {
   categoryStocks,
@@ -16,6 +15,7 @@ import {
 } from "../model";
 import type { Section } from "../model";
 import { rowsIn, unfold } from "../motion";
+import { fillWindow, useStaged, windowWidth } from "../staged";
 import { nameClass } from "./categories";
 import { Performance } from "./performance";
 import { Pick } from "./pick";
@@ -160,7 +160,7 @@ const SectionBlock = ({
             });
             listRef.current?.querySelectorAll("input")[first]?.focus();
           }}
-          className="-mx-3 mt-0.5 flex min-h-11 items-center rounded-lg px-3 pl-12 text-sm font-medium text-muted-foreground underline-offset-4 outline-hidden hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="-mx-3 mt-0.5 flex min-h-11 scroll-mt-24 scroll-mb-28 items-center rounded-lg px-3 pl-12 text-sm font-medium text-muted-foreground underline-offset-4 outline-hidden hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 lg:scroll-mt-32"
         >
           {rest} more from {category.name}
         </button>
@@ -173,14 +173,17 @@ type StocksProps = {
   [Key in "onToggleStock" | "picked" | "sections" | "staged"]: FlowProps[Key];
 };
 
-/** The least height of a section: its heading, its rows, and the button for the rest. */
+/** The least height of a section in rem: its heading, its rows, and the button for the rest. */
 const heightOf = (stocks: readonly Stock[], first: number) =>
-  56 + Math.min(stocks.length, first) * 60 + (stocks.length > first ? 44 : 0);
+  3.5 +
+  Math.min(stocks.length, first) * 3.75 +
+  (stocks.length > first ? 2.75 : 0);
 
 /** The most columns there can be: see the grid below. */
 const columnsHere = () => {
   if (window.matchMedia("(min-width: 64rem)").matches) {
-    return Math.max(1, Math.floor((window.innerWidth - 416) / 368));
+    // Beside the side column of 26 and the edges of 5.5: columns of at least 20, 3 apart.
+    return Math.max(1, Math.floor((windowWidth() - 31.5 + 3) / 23));
   }
   return window.matchMedia("(min-width: 40rem)").matches ? 2 : 1;
 };

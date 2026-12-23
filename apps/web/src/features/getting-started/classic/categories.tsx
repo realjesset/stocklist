@@ -1,6 +1,6 @@
-import { CATEGORIES, stocksIn } from "../data";
+import { CATEGORIES } from "../data";
 import type { Category } from "../data";
-import { previewOf } from "../model";
+import { categoryStocks, previewOf } from "../model";
 import { Performance } from "./performance";
 import { Pick } from "./pick";
 
@@ -19,7 +19,7 @@ const CategoryRow = ({
   /** How many of its stocks are already on the watchlist. */
   watched: number;
 }) => {
-  const stocks = stocksIn(category);
+  const stocks = categoryStocks(category);
 
   return (
     // Unchosen rows are what the step to the stocks removes.
