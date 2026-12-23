@@ -3,17 +3,11 @@ import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import type { Category, Snapshot, Stock } from "@/lib/api/queries";
+import { moveOf, priceOf, toneOf } from "@/lib/stocks/figures";
+import type { Prices } from "@/lib/stocks/prices";
 
-import type { Prices } from "../catalogue";
 import type { FlowProps } from "../flow";
-import {
-  isAnyIn,
-  moveOf,
-  orphansOf,
-  priceOf,
-  stocksBy,
-  toneOf,
-} from "../model";
+import { isAnyIn, orphansOf, stocksBy } from "../model";
 import { rowsIn, unfold } from "../motion";
 import { fillWindow, useStaged, windowWidth } from "../staged";
 import { firstFew, sectionGrid } from "./grid";

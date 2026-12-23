@@ -1,8 +1,8 @@
 import { memo } from "react";
 
 import type { Category } from "@/lib/api/queries";
+import type { Prices } from "@/lib/stocks/prices";
 
-import type { Prices } from "../catalogue";
 import { previewOf } from "../model";
 import { categoryGrid } from "./grid";
 import { categoryPick, insideClass, nameClass, rowText } from "./lines";

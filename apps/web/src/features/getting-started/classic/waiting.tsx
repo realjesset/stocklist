@@ -22,14 +22,17 @@ export const PERFORMANCE_LABEL = "Avg change";
 /** On a figure that takes the place of its bar: it fades in. */
 export const over = "waiting-over";
 
-/** Whether something was waited for at any time: only then does it come in over bars. */
-export const useWaited = (waiting: boolean) => {
-  const [waited, setWaited] = useState(waiting);
-  if (waiting && !waited) {
-    setWaited(true);
+/** Whether it has been true at any time. */
+export const useEver = (now: boolean) => {
+  const [ever, setEver] = useState(now);
+  if (now && !ever) {
+    setEver(true);
   }
-  return waited;
+  return ever;
 };
+
+/** Whether something was waited for at any time: only then does it come in over bars. */
+export const useWaited = useEver;
 
 /**
  * Sets a wave by the page's clock and by how far down the page it is. Whatever waits is then

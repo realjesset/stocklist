@@ -1,0 +1,340 @@
+import { cn } from "cn";
+import { memo, useMemo, useState } from "react";
+import type { PointerEvent } from "react";
+
+import type { Bar, Range } from "@/lib/api/queries";
+import { toneOf } from "@/lib/stocks/figures";
+import type { Move } from "@/lib/stocks/figures";
+
+import { merge } from "../chart";
+import type { ChartKind } from "../view";
+import { WITHIN_A_DAY, priceLines, readingOf, timeLabels } from "./axes";
+
+/*
+ * One stock's chart with prices up the side and times along the bottom. The drawing is on a
+ * square of 100 by 100 stretched over its box, as in the small charts, and everything written is
+ * placed over it in percentages: nothing has to be measured.
+ */
+
+const SIZE = 100;
+/** Kept free above and below the prices. */
+const EDGE = 6;
+/** The most candles a large chart keeps apart. */
+const MOST = 96;
+/** A label that starts further along than this would run out of the chart. */
+const LAST_LABEL = 93;
+/** Or, where the place of the times is named at the end of the line, into that. */
+const LAST_LABEL_BEFORE_PLACE = 88;
+
+const round = (value: number) => Math.round(value * 100) / 100;
+
+/** Where everything goes on the square, as numbers from 0 to 100. */
+interface Geometry {
+  /** The dashed lines at round prices. */
+  lines: readonly { price: number; text: string }[];
+  /** What is drawn: the bars, or fewer of them put together. */
+  points: readonly Bar[];
+  /** Where a bar begins, for the label under it. */
+  startX: (index: number) => number;
+  x: (index: number) => number;
+  y: (price: number) => number;
+}
+
+const geometryOf = (
+  bars: readonly Bar[],
+  kind: ChartKind,
+  base: number | null
+): Geometry => {
+  const points = kind === "candles" ? merge(bars, MOST) : bars;
+  const count = points.length;
+  const along = base === null ? [] : [base];
+  const low = Math.min(
+    ...points.map((bar) => (kind === "candles" ? bar.low : bar.close)),
+    ...along
+  );
+  const high = Math.max(
+    ...points.map((bar) => (kind === "candles" ? bar.high : bar.close)),
+    ...along
+  );
+  const y = (price: number) =>
+    high === low
+      ? SIZE / 2
+      : round(SIZE - EDGE - ((price - low) / (high - low)) * (SIZE - 2 * EDGE));
+  // Evenly, not by time: nights and weekends have no bars.
+  const lineX = (index: number) =>
+    count === 1 ? SIZE / 2 : round((index / (count - 1)) * SIZE);
+  const candleX = (index: number) => round(((index + 0.5) / count) * SIZE);
+  return {
+    lines: priceLines(low, high),
+    points,
+    startX: (index: number) =>
+      kind === "candles" ? round((index / count) * SIZE) : lineX(index),
+    x: kind === "candles" ? candleX : lineX,
+    y,
+  };
+};
+
+/* Both are drawn again only when the bars change, not for every move of the pointer. */
+
+const Line = memo(({ geometry, move }: { geometry: Geometry; move: Move }) => {
+  const { points, x, y } = geometry;
+  const line =
+    points.length === 1
+      ? `0 ${y(points[0]?.close ?? 0)}L${SIZE} ${y(points[0]?.close ?? 0)}`
+      : points.map(({ close }, index) => `${x(index)} ${y(close)}`).join("L");
+
+  return (
+    <>
+      <path
+        d={`M${line}L${SIZE} ${SIZE}L0 ${SIZE}Z`}
+        fill={`url(#chart-fade-${move.dir})`}
+      />
+      <path
+        d={`M${line}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </>
+  );
+});
+Line.displayName = "Line";
+
+/** Each in the colour of its own bar, whichever way the whole of it went. */
+const Candles = memo(({ geometry }: { geometry: Geometry }) => {
+  const { points, x, y } = geometry;
+  const half = (SIZE / points.length) * 0.3;
+  const placed = points.map((bar, index) => ({ bar, index }));
+  const sides = [
+    {
+      className: "text-chart-1",
+      key: "up",
+      some: placed.filter(({ bar }) => bar.close >= bar.open),
+    },
+    {
+      className: "text-destructive",
+      key: "down",
+      some: placed.filter(({ bar }) => bar.close < bar.open),
+    },
+  ];
+
+  return sides.map(({ className, key, some }) => (
+    <g key={key} className={className}>
+      <path
+        d={some
+          .map(({ bar, index }) => `M${x(index)} ${y(bar.high)}V${y(bar.low)}`)
+          .join("")}
+        stroke="currentColor"
+        strokeWidth="1.25"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path
+        d={some
+          .map(({ bar: { close, open }, index }) => {
+            const top = y(Math.max(open, close));
+            // One that ends where it began is still a line.
+            const height = Math.max(0.4, y(Math.min(open, close)) - top);
+            return `M${round(x(index) - half)} ${top}h${round(half * 2)}v${round(height)}h${-round(half * 2)}z`;
+          })
+          .join("")}
+        fill="currentColor"
+      />
+    </g>
+  ));
+});
+Candles.displayName = "Candles";
+
+/** What is pointed at, written above the chart at the same place across. */
+const Reading = ({
+  bar,
+  kind,
+  left,
+  range,
+}: {
+  bar: Bar;
+  kind: ChartKind;
+  left: number;
+  range: Range;
+}) => {
+  const { figures, when } = readingOf(bar, kind, range);
+
+  return (
+    <p
+      // Moved by as much of its own width as it is across: it ends where the chart does.
+      style={{ left: `${left}%`, transform: `translateX(-${left}%)` }}
+      className="pointer-events-none absolute bottom-1 flex gap-3 rounded-md bg-foreground px-2.5 py-1 text-sm whitespace-nowrap text-background tabular-nums dither:rounded-xs"
+    >
+      <span className="opacity-70">{when}</span>
+      {figures.map(({ name, text }) => (
+        <span key={name} className="font-medium">
+          {name && <span className="font-normal opacity-70">{name} </span>}
+          {text}
+        </span>
+      ))}
+    </p>
+  );
+};
+
+export const LargeChart = ({
+  bars,
+  base,
+  className,
+  kind,
+  move,
+  range,
+}: {
+  bars: readonly Bar[];
+  /** The price the change is counted from, drawn as a dashed line. */
+  base: number | null;
+  className?: string;
+  kind: ChartKind;
+  move: Move;
+  range: Range;
+}) => {
+  const geometry = useMemo(
+    () => geometryOf(bars, kind, base),
+    [bars, base, kind]
+  );
+  const { lines, points, startX, x, y } = geometry;
+  const [pointed, setPointed] = useState<number | null>(null);
+  const last = points.length - 1;
+  // What was pointed at in a longer chart may not be in this one.
+  const at = pointed !== null && pointed <= last ? pointed : null;
+  const shown = points[at ?? last];
+  const named = WITHIN_A_DAY.includes(range);
+  const lastLabel = named ? LAST_LABEL_BEFORE_PLACE : LAST_LABEL;
+  const labels = useMemo(
+    () => timeLabels(points, range),
+    [points, range]
+  ).filter(({ start }) => startX(start) <= lastLabel);
+
+  const onPoint = ({
+    clientX,
+    currentTarget,
+  }: PointerEvent<HTMLInputElement>) => {
+    const { left, width } = currentTarget.getBoundingClientRect();
+    const across = (clientX - left) / width;
+    const index =
+      kind === "candles"
+        ? Math.floor(across * points.length)
+        : Math.round(across * last);
+    setPointed(Math.min(last, Math.max(0, index)));
+  };
+  const reading = shown ? readingOf(shown, kind, range) : undefined;
+
+  return (
+    <div className={cn("flex min-h-0 flex-col", className)}>
+      <div className="relative mr-16 h-9 shrink-0">
+        {at !== null && shown && (
+          <Reading bar={shown} kind={kind} left={x(at)} range={range} />
+        )}
+      </div>
+      <div className="flex min-h-0 flex-1">
+        <div className="relative min-w-0 flex-1 rounded-sm has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+          {lines.map(({ price }) => (
+            <span
+              key={price}
+              style={{ top: `${y(price)}%` }}
+              className="absolute inset-x-0 border-t border-dashed border-foreground/15"
+            />
+          ))}
+          {base !== null && (
+            <span
+              style={{ top: `${y(base)}%` }}
+              className="absolute inset-x-0 border-t border-dashed border-foreground/45"
+            />
+          )}
+          <svg
+            aria-hidden="true"
+            viewBox={`0 0 ${SIZE} ${SIZE}`}
+            preserveAspectRatio="none"
+            className={cn("absolute inset-0 size-full", toneOf(move))}
+          >
+            {kind === "line" ? (
+              <Line geometry={geometry} move={move} />
+            ) : (
+              <Candles geometry={geometry} />
+            )}
+          </svg>
+          {at !== null && (
+            <span
+              style={{ left: `${x(at)}%` }}
+              className="absolute inset-y-0 w-px bg-foreground/35"
+            />
+          )}
+          {kind === "line" && shown && (
+            <span
+              style={{
+                left: `${x(at ?? last)}%`,
+                top: `${y(shown.close)}%`,
+              }}
+              className={cn(
+                "absolute size-2.5 -translate-1/2 rounded-full bg-current ring-3 ring-card dither:rounded-none",
+                toneOf(move)
+              )}
+            />
+          )}
+          {/* Unseen, over all of it: the pointer reads a point by being there, the keyboard by the arrow keys. */}
+          <input
+            type="range"
+            min={0}
+            max={last}
+            value={at ?? last}
+            aria-label="A point on the chart"
+            aria-valuetext={
+              reading &&
+              [
+                reading.when,
+                ...reading.figures.map(({ name, text }) =>
+                  `${name} ${text}`.trim()
+                ),
+              ].join(", ")
+            }
+            onChange={({ target }) => {
+              setPointed(target.valueAsNumber);
+            }}
+            onPointerMove={onPoint}
+            onPointerLeave={() => {
+              setPointed(null);
+            }}
+            onBlur={() => {
+              setPointed(null);
+            }}
+            className="absolute inset-0 m-0 size-full cursor-crosshair touch-none opacity-0"
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="relative w-16 shrink-0 text-xs text-muted-foreground tabular-nums"
+        >
+          {lines.map(({ price, text }) => (
+            <span
+              key={price}
+              style={{ top: `${y(price)}%` }}
+              className="absolute right-0 -translate-y-1/2"
+            >
+              {text}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="relative h-7 shrink-0 text-xs text-muted-foreground">
+        <div aria-hidden="true" className="absolute inset-0 right-16">
+          {labels.map(({ start, text }) => (
+            <span
+              key={start}
+              style={{ left: `${startX(start)}%` }}
+              className="absolute bottom-0 whitespace-nowrap"
+            >
+              {text}
+            </span>
+          ))}
+        </div>
+        {named && <p className="absolute right-0 bottom-0">New York time</p>}
+      </div>
+    </div>
+  );
+};

@@ -2,9 +2,10 @@ import { cn } from "cn";
 import { memo } from "react";
 
 import type { Stock } from "@/lib/api/queries";
+import { toneOf } from "@/lib/stocks/figures";
+import type { Prices } from "@/lib/stocks/prices";
 
-import type { Prices } from "../catalogue";
-import { performanceOf, toneOf } from "../model";
+import { performanceOf } from "../model";
 import {
   averageClass,
   performanceBar,

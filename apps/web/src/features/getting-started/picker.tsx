@@ -37,13 +37,10 @@ const SETTLE_MS = 400;
  */
 export const Picker = ({
   onFinish,
-  onMove,
   step,
 }: {
   /** Leaves getting started, with something picked or without. */
   onFinish: () => void;
-  /** On the way to the other step. */
-  onMove: () => void;
   step: Step;
 }) => {
   const router = useRouter();
@@ -143,7 +140,6 @@ export const Picker = ({
       return;
     }
     changing.current = true;
-    onMove();
     const from = bare(router.state.location.pathname);
     const fades = await leave(root);
     // The browser's own back may have been pressed during the fade: that one counts.

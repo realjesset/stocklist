@@ -5,19 +5,13 @@ import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import type { Category, Snapshot, Stock } from "@/lib/api/queries";
+import { moveOf, priceOf, toneOf } from "@/lib/stocks/figures";
+import type { Prices } from "@/lib/stocks/prices";
 
-import type { Prices } from "../catalogue";
 import { Credits } from "../credits";
 import { CatalogueFailed, Incomplete } from "../failed";
 import type { FlowProps } from "../flow";
-import {
-  isAnyIn,
-  moveOf,
-  orphansOf,
-  priceOf,
-  stocksBy,
-  toneOf,
-} from "../model";
+import { isAnyIn, orphansOf, stocksBy } from "../model";
 import { fillWindow, useStaged, windowWidth } from "../staged";
 import { Frame, Heading } from "./frame";
 import { categoryGrid, categoryPlace, stockGrid } from "./grid";
