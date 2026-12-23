@@ -1,11 +1,19 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import { useAppliedTheme } from "@/lib/theme/store";
 import {
   finishWatchlist,
+  getWatchlist,
   resetWatchlist,
   toggleCategory,
   toggleSymbol,
@@ -65,8 +73,9 @@ export const GettingStarted = ({ step }: { step: Step }) => {
   const [finishedAt, setFinishedAt] = useState<Step>();
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const shownStep = useRef(step);
+  const shownPath = useRef(bare(router.state.location.pathname));
   const changing = useRef(false);
+  const staged = useRef(false);
   const before = useRef<Snapshot>(null);
   const focused = useRef<Element>(null);
 
@@ -85,36 +94,38 @@ export const GettingStarted = ({ step }: { step: Step }) => {
   }, [lost, navigate]);
 
   // Every way of changing step ends up here, the browser's own back and forward included.
-  useEffect(
-    () =>
-      router.subscribe("onBeforeNavigate", ({ pathChanged }) => {
+  useEffect(() => {
+    const stopBefore = router.subscribe(
+      "onBeforeNavigate",
+      ({ pathChanged }) => {
         if (pathChanged && rootRef.current) {
           before.current = snapshot(rootRef.current);
         }
-      }),
-    [router]
-  );
-
-  // A new step starts at its top, with its heading read out, and with what stayed from the
-  // step before carried over to its new place.
-  useLayoutEffect(() => {
-    if (shownStep.current === step) {
-      return;
-    }
-    shownStep.current = step;
-    window.scrollTo({ behavior: "instant", top: 0 });
-    const root = rootRef.current;
-    const from = before.current;
-    before.current = null;
-    root?.querySelector("h1")?.focus({ preventScroll: true });
-    if (!root || !from) {
-      return;
-    }
-    settle(root, from);
-    if (step === "categories") {
-      comeBack(root);
-    }
-  }, [step]);
+      }
+    );
+    // A new step has its heading read out, and what stayed from the step before is carried over
+    // to its new place. The router has put the page at its top by now, or going back at where it
+    // was left: before that, every place would be measured wrong.
+    const stopAfter = router.subscribe("onRendered", ({ toLocation }) => {
+      const root = rootRef.current;
+      const from = before.current;
+      const path = bare(toLocation.pathname);
+      before.current = null;
+      if (!root || !from || path === shownPath.current) {
+        return;
+      }
+      shownPath.current = path;
+      root.querySelector("h1")?.focus({ preventScroll: true });
+      settle(root, from);
+      if (path.endsWith("/categories")) {
+        comeBack(root);
+      }
+    });
+    return () => {
+      stopBefore();
+      stopAfter();
+    };
+  }, [router]);
 
   // Coming from the home page, the link that was pressed is gone and nothing has the focus.
   useEffect(() => {
@@ -160,6 +171,30 @@ export const GettingStarted = ({ step }: { step: Step }) => {
     }, SETTLE_MS);
   };
 
+  // The same function every time, so that only the stock that was picked is drawn again.
+  const onToggleStock = useCallback(
+    (symbol: string, source?: HTMLElement | null) => {
+      focused.current = document.activeElement;
+      const root = rootRef.current;
+      // Only a pick flies, and only where the watchlist can be seen.
+      if (
+        !root ||
+        !source ||
+        getWatchlist().symbols.includes(symbol) ||
+        !window.matchMedia("(min-width: 64rem)").matches
+      ) {
+        toggleSymbol(symbol);
+        return;
+      }
+      // Drawn at once, so that there is a place on the watchlist for the copy to travel to.
+      flushSync(() => {
+        toggleSymbol(symbol);
+      });
+      send(root, source, symbol);
+    },
+    []
+  );
+
   const flow: FlowProps = {
     chosen,
     onBack: () => {
@@ -193,31 +228,22 @@ export const GettingStarted = ({ step }: { step: Step }) => {
     onNext: () => {
       if (chosen.size > 0) {
         void change(async () => {
-          await navigate({
-            params: { step: "stocks" },
-            to: "/getting-started/$step",
-          });
+          staged.current = true;
+          await Promise.allSettled([
+            navigate({
+              params: { step: "stocks" },
+              to: "/getting-started/$step",
+            }),
+          ]);
+          staged.current = false;
         });
       }
     },
     onToggleCategory: toggleCategory,
-    onToggleStock: (symbol, source) => {
-      focused.current = document.activeElement;
-      if (picked.includes(symbol)) {
-        toggleSymbol(symbol);
-        return;
-      }
-      const root = rootRef.current;
-      // Drawn at once, so that there is a place on the watchlist for the copy to travel to.
-      flushSync(() => {
-        toggleSymbol(symbol);
-      });
-      if (source && root) {
-        send(root, source, symbol);
-      }
-    },
+    onToggleStock,
     picked,
     sections,
+    staged,
     step,
   };
 

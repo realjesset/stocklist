@@ -22,6 +22,8 @@ const router = createRouter({
   defaultPreload: "intent",
   // TanStack Query owns freshness, so a preload always goes through its cache.
   defaultPreloadStaleTime: 0,
+  // The browser gives up on a reload if the page is not drawn yet when it has loaded.
+  scrollRestoration: true,
 });
 
 declare module "@tanstack/react-router" {

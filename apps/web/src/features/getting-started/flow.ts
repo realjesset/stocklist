@@ -1,3 +1,5 @@
+import type { RefObject } from "react";
+
 import type { Section } from "./model";
 
 const STEPS = ["categories", "stocks"] as const;
@@ -26,5 +28,10 @@ export interface FlowProps {
   picked: readonly string[];
   /** The chosen categories with their stocks. */
   sections: readonly Section[];
+  /**
+   * On while Next leads to the stocks, so to their top: what is below the window can be drawn a
+   * moment later. Any other way there, the browser may have a place further down to return to.
+   */
+  staged: RefObject<boolean>;
   step: Step;
 }
