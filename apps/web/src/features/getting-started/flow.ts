@@ -11,6 +11,9 @@ export type Step = (typeof STEPS)[number];
 export const isStep = (value: string): value is Step =>
   STEPS.some((step) => step === value);
 
+/** To the router, an address with a slash at the end is the same one. */
+export const bare = (pathname: string) => pathname.replace(/\/+$/u, "");
+
 /**
  * How many sections it takes to fill the window, from the least height each can have.
  * Rounded up to whole lines of them: one that comes late must not be seen to.

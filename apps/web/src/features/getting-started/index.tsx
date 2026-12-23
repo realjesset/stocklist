@@ -21,6 +21,7 @@ import {
 } from "@/lib/watchlist/store";
 
 import { Classic } from "./classic";
+import { bare } from "./flow";
 import type { FlowProps, Step } from "./flow";
 import { knownCategories, knownSymbols, sectionsOf } from "./model";
 import { comeBack, leave, send, settle, snapshot } from "./motion";
@@ -32,9 +33,6 @@ import { Pixel } from "./pixel";
  * pressed: the second half of a double click is not meant for it.
  */
 const SETTLE_MS = 400;
-
-/** To the router, an address with a slash at the end is the same one. */
-const bare = (pathname: string) => pathname.replace(/\/+$/u, "");
 
 /** Stands in for the page after getting started, which does not exist yet. */
 const Finished = ({
@@ -156,7 +154,10 @@ export const GettingStarted = ({ step }: { step: Step }) => {
     setFinishedAt(undefined);
     const from = bare(router.state.location.pathname);
     const fades = await leave(root);
-    await Promise.allSettled([move()]);
+    // The browser's own back may have been pressed during the fade: that one counts.
+    if (bare(router.state.location.pathname) === from) {
+      await Promise.allSettled([move()]);
+    }
     window.setTimeout(() => {
       // Sent back to the same step: what faded out stays after all.
       if (bare(router.state.location.pathname) === from) {

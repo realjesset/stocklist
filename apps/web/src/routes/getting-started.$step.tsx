@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { GettingStarted } from "@/features/getting-started";
-import { isStep } from "@/features/getting-started/flow";
+import { bare, isStep } from "@/features/getting-started/flow";
 import { getWatchlist } from "@/lib/watchlist/store";
 
 /**
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/getting-started/$step")({
       getWatchlist().categories.length === 0 ? "categories" : params.step;
     // Any other name shows the first step: give it that address as well. A slash at the end is
     // left alone: to the router both are one address, and it would redirect without end.
-    if (!location.pathname.replace(/\/+$/u, "").endsWith(`/${step}`)) {
+    if (!bare(location.pathname).endsWith(`/${step}`)) {
       redirect({
         params: { step },
         replace: true,
