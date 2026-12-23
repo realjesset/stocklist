@@ -1,0 +1,30 @@
+import type { Section } from "./model";
+
+const STEPS = ["categories", "stocks"] as const;
+
+/** A step of getting started, as it is named in the address. */
+export type Step = (typeof STEPS)[number];
+
+export const isStep = (value: string): value is Step =>
+  STEPS.some((step) => step === value);
+
+/** To the router, an address with a slash at the end is the same one. */
+export const bare = (pathname: string) => pathname.replace(/\/+$/u, "");
+
+/** What the page hands to the skin that is on. The picks outlive a change of skin. */
+export interface FlowProps {
+  /** Ids of the chosen categories. */
+  chosen: ReadonlySet<string>;
+  onBack: () => void;
+  /** Leaves getting started, with something picked or without. */
+  onFinish: () => void;
+  onNext: () => void;
+  onToggleCategory: (id: string) => void;
+  /** With a `source`, a copy of it travels to the symbol's place on the watchlist. */
+  onToggleStock: (symbol: string, source?: HTMLElement | null) => void;
+  /** Symbols on the watchlist, newest first. */
+  picked: readonly string[];
+  /** The chosen categories with their stocks. */
+  sections: readonly Section[];
+  step: Step;
+}

@@ -1,0 +1,219 @@
+import { cn } from "cn";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+
+import { stocksIn } from "../data";
+import type { Stock } from "../data";
+import type { FlowProps } from "../flow";
+import {
+  firstFew,
+  isAnyIn,
+  moveOf,
+  orphansOf,
+  priceOf,
+  toneOf,
+} from "../model";
+import type { Section } from "../model";
+import { unfold } from "../motion";
+import { nameClass } from "./categories";
+import { Performance } from "./performance";
+import { Pick } from "./pick";
+
+/** Lets the headings arrive before the rows come out of them. */
+const AFTER_HEADINGS_MS = 240;
+
+export const symbolClass = "font-heading text-lg leading-tight font-semibold";
+
+type Toggle = FlowProps["onToggleStock"];
+
+const StockRow = ({
+  checked,
+  onToggle,
+  stock,
+}: {
+  checked: boolean;
+  onToggle: Toggle;
+  stock: Stock;
+}) => {
+  const symbolRef = useRef<HTMLSpanElement>(null);
+  const move = moveOf(stock);
+
+  return (
+    <li data-leave="" data-row="" className="flex min-w-0">
+      <Pick
+        checked={checked}
+        onChange={() => {
+          onToggle(stock.symbol, symbolRef.current);
+        }}
+        className="min-w-0 flex-1"
+      >
+        <span className="min-w-0 flex-1">
+          <span ref={symbolRef} className={cn("block w-fit", symbolClass)}>
+            {stock.symbol}
+          </span>
+          <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+            {stock.name}
+          </span>
+        </span>
+        <span className="shrink-0 text-right tabular-nums">
+          <span className="block leading-tight font-medium">
+            {priceOf(stock)}
+          </span>
+          <span className={cn("mt-0.5 block text-sm", toneOf(move))}>
+            {move.text}
+          </span>
+        </span>
+      </Pick>
+    </li>
+  );
+};
+
+/**
+ * Stays at the top of the window until the last of its stocks has gone by. It is as wide as the
+ * fill of a picked row, which would show beside it otherwise; the line under it is not.
+ */
+const headingRow =
+  "sticky top-0 z-10 -mx-3 flex min-h-14 items-center justify-between gap-3 bg-background px-3 pb-2 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-border lg:min-h-21 lg:pt-3";
+
+const SectionBlock = ({
+  alone,
+  first,
+  onToggle,
+  picked,
+  section: { category, stocks },
+}: {
+  /** The only section: it takes the full width and lists in columns. */
+  alone: boolean;
+  /** How many stocks it opens with. */
+  first: number;
+  onToggle: Toggle;
+  picked: readonly string[];
+  section: Section;
+}) => {
+  const headingId = useId();
+  const listRef = useRef<HTMLUListElement>(null);
+  const unfolded = useRef(0);
+  // Open from the start when something picked before would be out of sight.
+  const [expanded, setExpanded] = useState(() =>
+    isAnyIn(stocks.slice(first), picked)
+  );
+  const shown = expanded ? stocks : stocks.slice(0, first);
+  const rest = stocks.length - shown.length;
+
+  // Rows that were not there before come out from under the heading.
+  useLayoutEffect(() => {
+    const rows = [
+      ...(listRef.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
+    ];
+    if (rows.length > unfolded.current) {
+      unfold(
+        rows.slice(unfolded.current),
+        unfolded.current === 0 ? AFTER_HEADINGS_MS : 0
+      );
+      unfolded.current = rows.length;
+    }
+  });
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className={cn("min-w-0", alone && "col-span-full")}
+    >
+      <div className={headingRow}>
+        <h2
+          id={headingId}
+          data-flip={`name:${category.id}`}
+          className={nameClass}
+        >
+          {category.name}
+        </h2>
+        <Performance
+          flip={`performance:${category.id}`}
+          stocks={stocksIn(category)}
+        />
+      </div>
+      {stocks.length === 0 && (
+        <p data-leave="" className="py-4 text-sm text-muted-foreground">
+          Everything in it is listed under your other categories.
+        </p>
+      )}
+      <ul
+        ref={listRef}
+        className={cn(
+          "mt-1 grid grid-cols-1 gap-0.5",
+          alone && "sm:grid-cols-2 sm:gap-x-10 lg:gap-x-12"
+        )}
+      >
+        {shown.map((stock) => (
+          <StockRow
+            key={stock.symbol}
+            stock={stock}
+            checked={picked.includes(stock.symbol)}
+            onToggle={onToggle}
+          />
+        ))}
+      </ul>
+      {rest > 0 && (
+        <button
+          type="button"
+          data-leave=""
+          onClick={() => {
+            // This button goes: the focus moves on to the first of what it brought.
+            flushSync(() => {
+              setExpanded(true);
+            });
+            listRef.current?.querySelectorAll("input")[first]?.focus();
+          }}
+          className="-mx-3 mt-0.5 flex min-h-11 items-center rounded-lg px-3 pl-12 text-sm font-medium text-muted-foreground underline-offset-4 outline-hidden hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {rest} more from {category.name}
+        </button>
+      )}
+    </section>
+  );
+};
+
+type StocksProps = {
+  [Key in "onToggleStock" | "picked" | "sections"]: FlowProps[Key];
+};
+
+/** Step two: under each chosen category, the first few of its stocks. */
+export const Stocks = ({ onToggleStock, picked, sections }: StocksProps) => {
+  const orphansId = useId();
+  const orphans = orphansOf(picked, sections);
+  const alone = sections.length === 1 && orphans.length === 0;
+
+  return (
+    <div className="grid grid-cols-1 items-start gap-x-10 gap-y-6 sm:grid-cols-2 lg:-mt-3 lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-x-12 lg:gap-y-5">
+      {sections.map((section) => (
+        <SectionBlock
+          key={section.category.id}
+          section={section}
+          alone={alone}
+          first={firstFew(sections.length)}
+          onToggle={onToggleStock}
+          picked={picked}
+        />
+      ))}
+      {orphans.length > 0 && (
+        <section aria-labelledby={orphansId} className="min-w-0">
+          <div className={headingRow}>
+            <h2 id={orphansId} className={nameClass}>
+              Picked earlier
+            </h2>
+          </div>
+          <ul className="mt-1 grid grid-cols-1 gap-0.5">
+            {orphans.map((stock) => (
+              <StockRow
+                key={stock.symbol}
+                stock={stock}
+                checked
+                onToggle={onToggleStock}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+};
