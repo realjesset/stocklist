@@ -2,9 +2,11 @@ import { cn } from "cn";
 import { useLayoutEffect, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 
+import { Bar, Wave } from "@/components/waiting";
 import { useWatchlist } from "@/lib/watchlist/store";
 
 import type { Step } from "../flow";
+import { BlankFigures, BlankPerformance } from "./blank";
 import { categoryGrid, firstFew, sectionGrid } from "./grid";
 import {
   categoryPick,
@@ -23,7 +25,6 @@ import {
   stockPick,
   symbolClass,
 } from "./lines";
-import { Bar, BlankFigures, BlankPerformance, Wave } from "./waiting";
 
 const CATEGORIES = 10;
 

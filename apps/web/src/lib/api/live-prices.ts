@@ -76,6 +76,7 @@ const watchPrices = (
   const disconnect = () => {
     window.clearTimeout(retryTimer);
     retryTimer = undefined;
+    attempt = 0;
     const last = socket;
     socket = undefined;
     if (last) {
@@ -114,6 +115,9 @@ const watchPrices = (
         return;
       }
       socket = undefined;
+      if (wanted.length === 0) {
+        return;
+      }
       const wait = Math.min(LAST_RETRY_MS, FIRST_RETRY_MS * 2 ** attempt);
       attempt += 1;
       retryTimer = window.setTimeout(connect, wait * (0.5 + Math.random() / 2));
@@ -170,7 +174,16 @@ export const useLivePrices = (symbols: readonly string[]) => {
 
   useEffect(() => {
     const watch = watchPrices((latest) => {
-      setPrices((before) => new Map([...before, ...latest]));
+      setPrices((before) => {
+        const next = new Map(before);
+        for (const [symbol, price] of latest) {
+          // They can come out of order, also from one drawing to the next.
+          if (price.time >= (before.get(symbol)?.time ?? 0)) {
+            next.set(symbol, price);
+          }
+        }
+        return next;
+      });
     });
     watchRef.current = watch;
     return watch.stop;

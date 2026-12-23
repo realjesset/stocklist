@@ -3,11 +3,10 @@ import { useCallback } from "react";
 
 import { Watchlist } from "@/features/watchlist";
 import { warmHoldings } from "@/features/watchlist/holdings";
-import { DEFAULT_VIEW } from "@/features/watchlist/view";
 import type { View } from "@/features/watchlist/view";
 
 const WatchlistPage = () => {
-  const view = { ...DEFAULT_VIEW, ...Route.useSearch() };
+  const view = Route.useSearch();
   const navigate = Route.useNavigate();
 
   const onView = useCallback(
@@ -26,10 +25,13 @@ const WatchlistPage = () => {
 };
 
 export const Route = createFileRoute("/_app/watchlist")({
-  loaderDeps: ({ search }) => ({ range: search.range ?? DEFAULT_VIEW.range }),
+  loaderDeps: ({ search }) => ({ range: search.range }),
   // Nothing waits for this: the page shows what has loaded.
-  loader: ({ context: { queryClient }, deps: { range } }) => {
-    void warmHoldings(queryClient, range);
+  // For another range there is nothing to add: the page is there, and asks for what is in view.
+  loader: ({ cause, context: { queryClient }, deps: { range } }) => {
+    if (cause !== "stay") {
+      void warmHoldings(queryClient, range);
+    }
   },
   component: WatchlistPage,
 });

@@ -20,17 +20,15 @@ export const Credits = ({
 
   return (
     <p className={cn("text-xs text-muted-foreground", className)}>
-      <span>
-        Stock lists by{" "}
-        <a
-          href={source.url}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-sm underline underline-offset-2 outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          {source.name}
-        </a>
-      </span>
+      Stock lists by{" "}
+      <a
+        href={source.url}
+        target="_blank"
+        rel="noreferrer"
+        className="rounded-sm underline underline-offset-2 outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        {source.name}
+      </a>
     </p>
   );
 };

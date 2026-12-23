@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef } from "react";
 
+import { EmptyWatchlist } from "@/components/empty-watchlist";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useWatchlist } from "@/lib/watchlist/store";
 
@@ -8,8 +9,7 @@ import { ChartDefs } from "./chart";
 import { Desktop } from "./desktop";
 import { inOrder, useHoldings } from "./holdings";
 import type { PageProps } from "./page";
-import { Empty } from "./parts";
-import { Phone } from "./phone";
+import { Phone, STICKY_BAR_PX } from "./phone";
 
 /** The home page of someone who has picked: how their stocks are doing. */
 export const Watchlist = ({
@@ -25,7 +25,12 @@ export const Watchlist = ({
   const large =
     symbols.find((symbol) => symbol === view.stock) ?? symbols.at(0);
   const chosen = wide ? large : undefined;
-  const holdings = useHoldings(symbols, view.range, chosen);
+  const holdings = useHoldings({
+    chosen,
+    covered: wide ? 0 : STICKY_BAR_PX,
+    range: view.range,
+    symbols,
+  });
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Coming from another page, what was pressed there is gone and nothing has the focus.
@@ -39,7 +44,7 @@ export const Watchlist = ({
   }, [router]);
 
   if (symbols.length === 0) {
-    return <Empty />;
+    return <EmptyWatchlist />;
   }
   return (
     <>

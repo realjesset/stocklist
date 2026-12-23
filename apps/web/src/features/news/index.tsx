@@ -1,9 +1,9 @@
 import { useId } from "react";
 
+import { EmptyWatchlist } from "@/components/empty-watchlist";
+import { StockLogo } from "@/components/stock-logo";
 import { Button } from "@/components/ui/button";
-import { Bar, Wave } from "@/features/getting-started/classic/waiting";
-import { Logo } from "@/features/watchlist/logo";
-import { Empty } from "@/features/watchlist/parts";
+import { Bar, Wave } from "@/components/waiting";
 import { useWatchlist } from "@/lib/watchlist/store";
 
 import { useFeed } from "./feed";
@@ -18,7 +18,7 @@ const StoryRow = ({
 
   return (
     <li className="relative flex gap-3 border-b py-4 last:border-b-0">
-      {first !== undefined && <Logo symbol={first} className="size-10" />}
+      {first !== undefined && <StockLogo symbol={first} className="size-10" />}
       <article className="min-w-0 flex-1">
         <p className="flex justify-between gap-3 text-sm text-muted-foreground">
           <span className="min-w-0 truncate font-medium">
@@ -150,7 +150,7 @@ export const News = () => {
   const { symbols } = useWatchlist();
 
   if (symbols.length === 0) {
-    return <Empty />;
+    return <EmptyWatchlist />;
   }
   return (
     <main className="mx-auto min-h-svh w-full max-w-3xl px-4 pt-3 pb-28 lg:pt-8">

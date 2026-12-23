@@ -1,21 +1,15 @@
 import { cn } from "cn";
 import { useId } from "react";
 
-import {
-  Bar,
-  Wave,
-  over,
-  useWaited,
-} from "@/features/getting-started/classic/waiting";
+import { StockLogo } from "@/components/stock-logo";
+import { Bar, Wave, over } from "@/components/waiting";
 import { priceOf, toneOf } from "@/lib/stocks/figures";
 
-import { figuresOf } from "../holdings";
+import { useFigures } from "../figures";
 import type { Holding } from "../holdings";
-import { Logo } from "../logo";
 import { ChartWait } from "../parts";
 import { RANGE_NAMES } from "../view";
 import type { ChartKind } from "../view";
-import { baseOf } from "./facts";
 import { LargeChart } from "./large-chart";
 
 /** The chosen stock, large: what it costs, how it went, and its chart with the room it needs. */
@@ -29,9 +23,8 @@ export const Detail = ({
   kind: ChartKind;
 }) => {
   const { name, range, symbol } = holding;
-  const { bars, move, snapshot } = figuresOf(holding);
-  const waiting = bars !== null && (bars === undefined || move === undefined);
-  const waited = useWaited(waiting);
+  const { bars, base, drawn, move, snapshot, waited, waiting } =
+    useFigures(holding);
   const heading = useId();
 
   return (
@@ -44,7 +37,7 @@ export const Detail = ({
     >
       {/* Beside the choices of range and chart, which are as wide as what is kept free here. */}
       <div className="mr-112 flex h-14 items-center gap-4 max-xl:mr-96">
-        <Logo symbol={symbol} className="size-14 dither:size-16" />
+        <StockLogo symbol={symbol} className="size-14 dither:size-16" />
         <div className="min-w-0">
           <h2
             id={heading}
@@ -78,12 +71,12 @@ export const Detail = ({
         )}
         <span className="text-muted-foreground">{RANGE_NAMES[range]}</span>
       </p>
-      {bars && move ? (
+      {bars && drawn ? (
         <LargeChart
           bars={bars}
-          base={baseOf(holding)}
+          base={base}
           kind={kind}
-          move={move}
+          move={drawn}
           range={range}
           className={cn("flex-1", waited && over)}
         />

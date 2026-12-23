@@ -2,97 +2,56 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { memo } from "react";
 
+import { StockLogo } from "@/components/stock-logo";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Bar,
-  Wave,
-  over,
-  useEver,
-  useWaited,
-} from "@/features/getting-started/classic/waiting";
-import { priceOf, toneOf } from "@/lib/stocks/figures";
+import { toneOf } from "@/lib/stocks/figures";
+import { useEver } from "@/lib/use-ever";
 
-import { Chart } from "./chart";
 import { ChartChoice, RangeChoice } from "./controls";
-import { figuresOf } from "./holdings";
+import { useFigures } from "./figures";
 import type { Holding, Holdings } from "./holdings";
-import { Logo } from "./logo";
 import type { PageProps } from "./page";
-import { ChartWait, Incomplete, headlineOf } from "./parts";
+import { Incomplete, headlineOf } from "./parts";
+import { PriceAndMove, SmallChart } from "./row-parts";
 import { RANGE_NAMES } from "./view";
 import type { ChartKind } from "./view";
 
 /** The most candles that can be told apart in a chart this small. */
 const MOST_CANDLES = 14;
 
+/**
+ * How much of the window the bar with the choices covers once it is stuck: a row under it cannot
+ * be seen.
+ */
+export const STICKY_BAR_PX = 60;
+
 /** A stock in one row: what it is, a small chart of how it went, and what it costs. */
 const CardContent = ({
-  bars: read,
   kind,
   name,
-  range,
-  snapshot: asked,
+  near,
   symbol,
-  trade,
-}: Holding & { kind: ChartKind }) => {
-  const { bars, move, snapshot } = figuresOf({
-    bars: read,
-    range,
-    snapshot: asked,
-    trade,
-  });
-  const waiting = bars !== null && (bars === undefined || move === undefined);
-  const waited = useWaited(waiting);
+  ...asked
+}: Holding & { kind: ChartKind; near: boolean }) => {
+  const figures = useFigures({ ...asked, symbol });
 
   return (
     <>
-      <Logo symbol={symbol} className="size-10" />
+      <StockLogo symbol={symbol} className="size-10" />
       <div className="min-w-0 flex-1">
-        <h2 className="font-heading leading-tight font-semibold dither:font-normal">
+        <h2 className="truncate font-heading leading-tight font-semibold dither:font-normal">
           {symbol}
         </h2>
         <p className="truncate text-xs text-muted-foreground">{name}</p>
       </div>
-      <div className="relative grid h-9 w-18 shrink-0 max-[22.5rem]:w-12">
-        {bars && move && (
-          <Chart
-            bars={bars}
-            kind={kind}
-            most={MOST_CANDLES}
-            move={move}
-            // Out of the flow: its own proportions would make the row taller.
-            className={cn("absolute inset-0 size-full", waited && over)}
-          />
-        )}
-        {waiting && <ChartWait />}
-        {bars === null && (
-          <p className="place-self-center text-xs text-muted-foreground">
-            No chart
-          </p>
-        )}
-      </div>
-      <p className="grid min-w-18 shrink-0 text-right leading-tight tabular-nums">
-        <span className="font-medium">
-          {snapshot === undefined ? (
-            <Wave>
-              <Bar late className="w-16" />
-            </Wave>
-          ) : (
-            priceOf(snapshot)
-          )}
-        </span>
-        {snapshot !== null && (
-          <span className={cn("text-sm", move && toneOf(move))}>
-            {move ? (
-              move.text
-            ) : (
-              <Wave>
-                <Bar late className="w-11" />
-              </Wave>
-            )}
-          </span>
-        )}
-      </p>
+      <SmallChart
+        figures={figures}
+        kind={kind}
+        most={MOST_CANDLES}
+        near={near}
+        className="w-18 max-[22.5rem]:w-12"
+      />
+      <PriceAndMove figures={figures} className="min-w-18" />
     </>
   );
 };
@@ -118,11 +77,12 @@ const Card = memo(
         ref={observe}
         data-row={content.symbol}
         className={cn(
-          "flex min-h-15.5 items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 transition-opacity duration-200 motion-reduce:transition-none dither:rounded-lg dither:border-2",
+          // Far outside the window, cards are not laid out: a long list stays light.
+          "flex min-h-15.5 items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 transition-opacity duration-200 [contain-intrinsic-size:auto_3.875rem] [content-visibility:auto] motion-reduce:transition-none dither:rounded-lg dither:border-2",
           stale && "opacity-50"
         )}
       >
-        {drawn ? <CardContent {...content} /> : content.symbol}
+        {drawn ? <CardContent {...content} near={near} /> : content.symbol}
       </li>
     );
   }
@@ -167,22 +127,25 @@ export const Phone = ({
         Edit
       </Link>
     </header>
-    {incomplete && <Incomplete onRetry={onRetry} />}
-    <div className="sticky top-0 z-10 -mx-4 flex gap-2 bg-background px-4 py-2">
-      <RangeChoice
-        value={view.range}
-        onChange={(next) => {
-          onView({ range: next });
-        }}
-        className="flex-1"
-      />
-      <ChartChoice
-        value={view.chart}
-        onChange={(next) => {
-          onView({ chart: next });
-        }}
-        className="w-21 shrink-0"
-      />
+    <div className="sticky top-0 z-10 -mx-4 bg-background px-4 py-2">
+      <div className="flex gap-2">
+        <RangeChoice
+          value={view.range}
+          onChange={(next) => {
+            onView({ range: next });
+          }}
+          className="flex-1"
+        />
+        <ChartChoice
+          value={view.chart}
+          onChange={(next) => {
+            onView({ chart: next });
+          }}
+          className="w-21 shrink-0"
+        />
+      </div>
+      {/* In here, so that it can be reached from anywhere in the list. */}
+      {incomplete && <Incomplete onRetry={onRetry} />}
     </div>
     <ul className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
       {stocks.map((holding) => (

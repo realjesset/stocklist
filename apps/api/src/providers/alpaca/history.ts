@@ -1,5 +1,4 @@
 import { keepEachInMemory } from "../../lib/keep-each-in-memory";
-import { keepInMemory } from "../../lib/keep-in-memory";
 import type { Bar, Range, StockHistory } from "../contract";
 import {
   consolidatedUntil,
@@ -19,16 +18,14 @@ const LONG_RANGES = {
   "5Y": { days: 5 * 366, timeframe: "1Month" },
 } satisfies Partial<Record<Range, { days: number; timeframe: string }>>;
 
-/** Ranges within the trading day: how many sessions, and how long each bar is. */
+/** Ranges within the trading day: how many sessions, and how many minutes each bar is. */
 const SESSION_RANGES = {
-  "1D": { sessions: 1, timeframe: "5Min" },
-  "1W": { sessions: 5, timeframe: "30Min" },
-} satisfies Partial<Record<Range, { sessions: number; timeframe: string }>>;
+  "1D": { minutes: 5, sessions: 1 },
+  "1W": { minutes: 30, sessions: 5 },
+} satisfies Partial<Record<Range, { minutes: number; sessions: number }>>;
 
-// Enough for five sessions over the longest holidays, and for the ones to come until the next
-// refresh.
+// Enough for five sessions over the longest holidays.
 const CALENDAR_LOOKBACK_DAYS = 14;
-const CALENDAR_AHEAD_DAYS = 7;
 
 const newYorkOffset = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
@@ -45,29 +42,46 @@ const inNewYork = (date: string, time: string) => {
   );
 };
 
-/** Regular trading hours, oldest first. They tell holidays and half days from other days. */
-const listSessions = keepInMemory(
-  async () => {
+interface Session {
+  close: number;
+  open: number;
+}
+
+/**
+ * Regular trading hours up to a day, oldest first. They tell holidays and half days from other
+ * days. Each day has its own, so that the first request of a day waits for one with that day in it.
+ */
+const readCalendar = keepEachInMemory<readonly Session[]>(
+  async ([today = daysAgo(0)]) => {
     const days = await get(schema.calendar, TRADING_URL, "/v2/calendar", {
       start: daysAgo(CALENDAR_LOOKBACK_DAYS),
-      end: daysAgo(-CALENDAR_AHEAD_DAYS),
+      end: today,
     });
-    return days.map(({ close, date, open }) => ({
-      close: inNewYork(date, close),
-      open: inNewYork(date, open),
-    }));
+    return new Map([
+      [
+        today,
+        days.map(({ close, date, open }) => ({
+          close: inNewYork(date, close),
+          open: inNewYork(date, open),
+        })),
+      ],
+    ]);
   },
-  { freshMs: 12 * 60 * MINUTE_MS, name: "the trading calendar" }
+  { freshMs: 12 * 60 * MINUTE_MS, most: 1 }
 );
 
 const readSessions = async (
   symbols: readonly string[],
   range: keyof typeof SESSION_RANGES
 ) => {
-  const { sessions: count, timeframe } = SESSION_RANGES[range];
+  const { minutes, sessions: count } = SESSION_RANGES[range];
   const until = consolidatedUntil();
-  const calendar = await listSessions();
-  const sessions = calendar.filter(({ open }) => open < until).slice(-count);
+  const today = daysAgo(0);
+  const calendars = await readCalendar([today]);
+  // A session counts from its first whole bar on: before that, many stocks have none in it.
+  const sessions = (calendars.get(today) ?? [])
+    .filter(({ open }) => open + minutes * MINUTE_MS <= until)
+    .slice(-count);
   const [first] = sessions;
   const last = sessions.at(-1);
   if (!first || !last) {
@@ -76,7 +90,7 @@ const readSessions = async (
   const bars = await readBars(symbols, {
     end: Math.min(until, last.close),
     start: new Date(first.open).toISOString(),
-    timeframe,
+    timeframe: `${minutes}Min`,
   });
   // What was traded before the open and after the close comes with it.
   return Object.fromEntries(

@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { useState } from "react";
 
-import { StockIcon } from "@/features/getting-started/pixel/icon";
+import { StockIcon } from "@/components/pixel-icon";
 import { useAppliedTheme } from "@/lib/theme/store";
 
 /** Company logos by symbol, from Elbstream. */
@@ -50,7 +50,7 @@ const CompanyLogo = ({
 };
 
 /** The logo in the classic skin, and our own drawing in the pixel one. */
-export const Logo = ({
+export const StockLogo = ({
   className,
   symbol,
 }: {

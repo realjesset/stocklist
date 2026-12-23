@@ -16,6 +16,9 @@ interface Kept<T> {
  *
  * A call loads only the keys that are not there or no longer fresh, all in one go, and waits for
  * the ones that another call is loading. A failed load is not kept.
+ *
+ * Unlike `keepInMemory`, it never returns a value that is no longer fresh: the caller waits, and
+ * gets the error when the load fails.
  */
 export const keepEachInMemory = <T>(
   load: (keys: readonly string[]) => Promise<ReadonlyMap<string, T>>,
@@ -59,12 +62,6 @@ export const keepEachInMemory = <T>(
       }
     }
     const asked = keys.map((key) => ({ key, value: kept.get(key)?.value }));
-    for (const key of kept.keys()) {
-      if (kept.size <= most) {
-        break;
-      }
-      kept.delete(key);
-    }
 
     const found = new Map<string, T>();
     await Promise.all(
@@ -75,6 +72,13 @@ export const keepEachInMemory = <T>(
         }
       })
     );
+    // Only now: a load that fails takes nothing else with it, and one under way stays shared.
+    for (const key of kept.keys()) {
+      if (kept.size <= most) {
+        break;
+      }
+      kept.delete(key);
+    }
     return found;
   };
 };

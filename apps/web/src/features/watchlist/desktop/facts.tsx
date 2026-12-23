@@ -1,14 +1,8 @@
 import { cn } from "cn";
 
-import { figuresOf } from "../holdings";
+import { useFigures } from "../figures";
 import type { Holding } from "../holdings";
 import { dollarsOf } from "./axes";
-
-/** The price the change is counted from: yesterday's last on a day, the first of a longer range. */
-export const baseOf = ({ bars, range, snapshot }: Holding) =>
-  range === "1D"
-    ? (snapshot?.previousClose ?? null)
-    : (bars?.at(0)?.open ?? null);
 
 /** A few prices from the large chart, in a line of text under it. */
 export const Facts = ({
@@ -19,11 +13,10 @@ export const Facts = ({
   holding: Holding;
 }) => {
   const { range } = holding;
-  const { bars } = figuresOf(holding);
+  const { bars, base } = useFigures(holding);
   if (!bars || bars.length === 0) {
     return null;
   }
-  const base = baseOf(holding);
   const facts = [
     { name: "Highest", price: Math.max(...bars.map(({ high }) => high)) },
     { name: "Lowest", price: Math.min(...bars.map(({ low }) => low)) },

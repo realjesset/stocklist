@@ -16,6 +16,8 @@ import { usePrices } from "@/lib/stocks/prices";
 import { useRowsInView } from "@/lib/use-rows-in-view";
 import { getWatchlist } from "@/lib/watchlist/store";
 
+import { withTrade } from "./figures";
+
 /*
  * The one place where the watchlist asks the API for something. The page gets it all from
  * `useHoldings`; what draws it never asks itself.
@@ -48,7 +50,7 @@ export interface Holding {
 }
 
 export interface Holdings {
-  /** Some of it did not load. */
+  /** Some of it did not load, or could not be brought up to date. */
   incomplete: boolean;
   /** The symbols that are in the window or not far from it. */
   near: ReadonlySet<string>;
@@ -83,77 +85,6 @@ export const warmHoldings = async (queryClient: QueryClient, range: Range) => {
   ]);
 };
 
-/** The snapshot with the last trade in it, when that is the newer of the two. */
-const withTrade = (
-  snapshot: Snapshot | null | undefined,
-  trade: LivePrice | undefined
-) =>
-  snapshot && trade && trade.time > snapshot.time
-    ? { ...snapshot, price: trade.price, time: trade.time }
-    : snapshot;
-
-/** The bars end minutes before the price does: the last one is drawn up to it. */
-const upToNow = (
-  bars: readonly Bar[] | null | undefined,
-  snapshot: Snapshot | null | undefined
-) => {
-  const last = bars?.at(-1);
-  if (!bars || !last || !snapshot || snapshot.time < last.time) {
-    return bars;
-  }
-  const { price } = snapshot;
-  return [
-    ...bars.slice(0, -1),
-    {
-      ...last,
-      close: price,
-      high: Math.max(last.high, price),
-      low: Math.min(last.low, price),
-    },
-  ];
-};
-
-/** As a fraction. A day is measured from the close before it, as everywhere; the rest from its start. */
-const changeOver = (
-  range: Range,
-  bars: readonly Bar[] | null | undefined,
-  snapshot: Snapshot | null | undefined
-) => {
-  if (range === "1D") {
-    return changeOf(snapshot);
-  }
-  const first = bars?.at(0);
-  const last = bars?.at(-1);
-  return first && last ? last.close / first.open - 1 : null;
-};
-
-const moveOver = (
-  range: Range,
-  bars: readonly Bar[] | null | undefined,
-  snapshot: Snapshot | null | undefined
-): Move | undefined => {
-  const change = changeOver(range, bars, snapshot);
-  if (change !== null) {
-    return toMove(change);
-  }
-  const waitsFor = range === "1D" ? snapshot : bars;
-  return waitsFor === undefined
-    ? undefined
-    : { dir: "flat", text: "No change known" };
-};
-
-/** A holding ready to draw: everything up to the last trade. */
-export const figuresOf = ({
-  bars: read,
-  range,
-  snapshot: asked,
-  trade,
-}: Pick<Holding, "bars" | "range" | "snapshot" | "trade">) => {
-  const snapshot = withTrade(asked, trade);
-  const bars = upToNow(read, snapshot);
-  return { bars, move: moveOver(range, bars, snapshot), snapshot };
-};
-
 const meanOf = (changes: readonly number[]) =>
   changes.length === 0
     ? undefined
@@ -169,10 +100,16 @@ const useBars = (
 ) => {
   const queryClient = useQueryClient();
   const [ranges, setRanges] = useState({ asked, before: asked });
-  if (ranges.asked !== asked) {
-    setRanges({ asked, before: ranges.asked });
-  }
   const blocks = useMemo(() => blocksOf(symbols), [symbols]);
+  if (ranges.asked !== asked) {
+    // One that was left before it had loaded was never on the page.
+    const wasShown = blocks.some(
+      (block) =>
+        queryClient.getQueryData(historyQuery(block, ranges.asked).queryKey) !==
+        undefined
+    );
+    setRanges({ asked, before: wasShown ? ranges.asked : ranges.before });
+  }
   const answers = useQueries({
     queries: blocks.map((block) => ({
       ...historyQuery(block, asked),
@@ -203,13 +140,21 @@ const useBars = (
   return { answers, bars };
 };
 
-/** `symbols` in order, and the one on the large chart when there is one. */
-export const useHoldings = (
-  symbols: readonly string[],
-  asked: Range,
-  chosen: string | undefined
-): Holdings => {
-  const rows = useRowsInView(symbols.slice(0, BLOCK));
+export const useHoldings = ({
+  chosen,
+  covered,
+  range: asked,
+  symbols,
+}: {
+  /** The one on the large chart, when there is one. */
+  chosen: string | undefined;
+  /** How many pixels at the top of the window hide the rows under them. */
+  covered: number;
+  range: Range;
+  /** In the order of the list. */
+  symbols: readonly string[];
+}): Holdings => {
+  const rows = useRowsInView(symbols.slice(0, BLOCK), covered);
   const near = useMemo(() => new Set(rows.near), [rows.near]);
   const needed = useMemo(
     () => (chosen === undefined ? near : new Set([...near, chosen])),
@@ -242,9 +187,8 @@ export const useHoldings = (
     trade: trades.get(symbol),
   }));
 
-  const failed = [names, prices, ...answers].filter(
-    ({ isLoadingError }) => isLoadingError
-  );
+  // Those that only could not be brought up to date too: what they show is getting old.
+  const failed = [names, prices, ...answers].filter(({ isError }) => isError);
   return {
     incomplete: failed.length > 0,
     near,
@@ -256,7 +200,8 @@ export const useHoldings = (
     },
     overall: meanOf(
       stocks.flatMap(
-        ({ snapshot, trade }) => changeOf(withTrade(snapshot, trade)) ?? []
+        ({ snapshot, symbol, trade }) =>
+          changeOf(withTrade(symbol, snapshot, trade)) ?? []
       )
     ),
     stocks,

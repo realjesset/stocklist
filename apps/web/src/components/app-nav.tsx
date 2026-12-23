@@ -26,13 +26,15 @@ export const AppNav = () => {
   return (
     <nav
       aria-label="Pages"
-      className="fixed bottom-2.5 left-[min(50%,calc(100%-12.1875rem))] z-50 w-[clamp(9.375rem,calc(100%-15rem),15rem)] -translate-x-1/2 rounded-full bg-primary p-1.5 text-primary-foreground shadow-lg dark:bg-card dark:text-primary dark:ring-1 dark:ring-foreground/10 dither:border-2 dither:border-border dither:p-1 dither:shadow-none dither:ring-0"
+      className="fixed bottom-2.5 left-[min(50%,calc(100%-12.1875rem))] z-50 w-[clamp(9.375rem,calc(100%-15rem),15rem)] -translate-x-1/2 rounded-full bg-primary p-1.5 text-primary-foreground shadow-lg dither:border-2 dither:border-border dither:p-1 dither:shadow-none"
     >
       <div className="relative grid grid-cols-3">
         {PLACES.map(({ icon, name, to }) => (
           <Link
             key={to}
             to={to}
+            // The page is what counts, whatever its charts are set to.
+            activeOptions={{ includeSearch: false }}
             aria-label={name}
             className="group grid h-13 place-items-center rounded-full pb-1 outline-hidden transition-[scale] duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 motion-reduce:transition-none"
           >

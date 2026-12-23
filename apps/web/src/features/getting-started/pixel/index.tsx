@@ -4,6 +4,7 @@ import { memo, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
+import { CategoryIcon, StockIcon } from "@/components/pixel-icon";
 import type { Category, Snapshot, Stock } from "@/lib/api/queries";
 import { moveOf, priceOf, toneOf } from "@/lib/stocks/figures";
 import type { Prices } from "@/lib/stocks/prices";
@@ -15,7 +16,6 @@ import { isAnyIn, orphansOf, stocksBy } from "../model";
 import { fillWindow, useStaged, windowWidth } from "../staged";
 import { Frame, Heading } from "./frame";
 import { categoryGrid, categoryPlace, stockGrid } from "./grid";
-import { CategoryIcon, StockIcon } from "./icon";
 import { Loading } from "./loading";
 
 /** Stocks a category opens with: a whole row beside its plate on a large window. */

@@ -1,7 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 
-import { buttonVariants } from "@/components/ui/button";
 import type { Move } from "@/lib/stocks/figures";
 
 /* What the page says, on a window of any size. */
@@ -27,10 +25,10 @@ export const ChartWait = ({ className }: { className?: string }) => (
   </span>
 );
 
-/** Some prices, names or charts are missing. The rest is there. */
+/** Some prices, names or charts are missing or out of date. The rest is fine. */
 export const Incomplete = ({ onRetry }: { onRetry: () => void }) => (
   <output className="block py-1 text-sm text-muted-foreground">
-    Some prices or charts did not load.{" "}
+    Some prices or charts could not be updated.{" "}
     <button
       type="button"
       onClick={onRetry}
@@ -39,20 +37,4 @@ export const Incomplete = ({ onRetry }: { onRetry: () => void }) => (
       Try again
     </button>
   </output>
-);
-
-/** In place of the page while nothing is on the watchlist. */
-export const Empty = () => (
-  <main className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-6 px-6 text-center">
-    <h1 className="font-heading text-3xl leading-tight font-semibold text-balance dither:font-normal">
-      Nothing on your watchlist yet
-    </h1>
-    <Link
-      to="/getting-started/$step"
-      params={{ step: "categories" }}
-      className={buttonVariants({ size: "lg" })}
-    >
-      Pick some stocks
-    </Link>
-  </main>
 );

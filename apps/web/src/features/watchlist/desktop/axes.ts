@@ -19,13 +19,15 @@ export const dollarsOf = (price: number) => dollars.format(price);
 const ROUND_STEPS = [1, 2, 5, 10];
 /** About this many dashed lines across the chart. */
 const LINES = 4;
+/** Closer together than a cent, two lines would have the same price beside them. */
+const LEAST_STEP = 0.01;
 
 /** Round prices between the lowest and the highest, each with the text to write beside it. */
 export const priceLines = (low: number, high: number) => {
-  const rough = (high - low) / LINES;
-  if (rough <= 0) {
+  if (high <= low) {
     return [];
   }
+  const rough = Math.max(LEAST_STEP, (high - low) / LINES);
   const power = 10 ** Math.floor(Math.log10(rough));
   const step =
     ROUND_STEPS.map((times) => times * power).find((round) => round >= rough) ??

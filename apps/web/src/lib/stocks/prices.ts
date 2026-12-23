@@ -9,9 +9,8 @@ export type Prices = ReadonlyMap<string, Snapshot | null>;
 
 /** The prices of the symbols, in the same map until one of them changes. */
 export const usePrices = (symbols: readonly string[]) => {
-  const { data, isLoadingError, isPlaceholderData, refetch } = useQuery(
-    snapshotsQuery(symbols)
-  );
+  const { data, isError, isLoadingError, isPlaceholderData, refetch } =
+    useQuery(snapshotsQuery(symbols));
   // Whatever an answer for these symbols leaves out has no price.
   const settled = isLoadingError || (data !== undefined && !isPlaceholderData);
   const prices = useMemo(() => {
@@ -24,5 +23,5 @@ export const usePrices = (symbols: readonly string[]) => {
       })
     );
   }, [data, settled, symbols]);
-  return { isLoadingError, prices, refetch };
+  return { isError, isLoadingError, prices, refetch };
 };

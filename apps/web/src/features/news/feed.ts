@@ -56,13 +56,17 @@ const linkTo = (url: string | null) => {
     : null;
 };
 
-/** By the reader's own calendar, in the order the articles are in. */
+/**
+ * By the reader's own calendar, newest first. The provider goes by when an article was last
+ * changed, which can be days after it came out.
+ */
 const daysOf = (
   articles: readonly Article[],
   watched: readonly string[]
 ): Day[] => {
   const days = new Map<string, Story[]>();
-  for (const article of articles) {
+  const inOrder = articles.toSorted((a, b) => b.publishedAt - a.publishedAt);
+  for (const article of inOrder) {
     const date = new Date(article.publishedAt);
     const name = nameOf(date);
     const stories = days.get(name) ?? [];
@@ -98,7 +102,7 @@ export const useFeed = (symbols: readonly string[]) => {
     fetchNextPage,
     hasNextPage,
     isFetchNextPageError,
-    isFetchingNextPage,
+    isFetching,
     isLoadingError,
     refetch,
   } = useInfiniteQuery(newsQuery(symbols));
@@ -118,7 +122,8 @@ export const useFeed = (symbols: readonly string[]) => {
     days,
     failed: isLoadingError,
     hasMore: hasNextPage,
-    loadingMore: isFetchingNextPage,
+    /** Also while the pages that are there are asked for again: the next would cut that short. */
+    loadingMore: isFetching,
     moreFailed: isFetchNextPageError,
     onMore: () => {
       void fetchNextPage();

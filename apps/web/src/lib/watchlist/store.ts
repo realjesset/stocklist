@@ -5,9 +5,10 @@ import { useSyncExternalStore } from "react";
  * after a reload and can be read before the first render. Every tap is saved as it is made.
  *
  * Anything that asks the API for these symbols reads them here: `getWatchlist().symbols` and
- * `subscribeWatchlist` outside React, `useWatchlist` inside it. One request for prices takes at
- * most 200 symbols, and the API's provider streams 30 live at once, for everyone together. The store holds however many were picked, and never drops one because the
- * catalogue does not list it: a failed answer would otherwise delete picks.
+ * `subscribeWatchlist` outside React, `useWatchlist` inside it. One request takes at most
+ * 200 symbols, and the API's provider streams 30 live at once, for everyone together. The store
+ * holds however many were picked, and never drops one because the catalogue does not list it: a
+ * failed answer would otherwise delete picks.
  */
 
 export interface Watchlist {

@@ -73,13 +73,13 @@ export const Desktop = ({
             {stocks.length > 1 && "on average"}
           </p>
         )}
-        {incomplete && <Incomplete onRetry={onRetry} />}
       </header>
 
       {/* Before the list, so that the keyboard reaches the range without going through every row. */}
       {/* Its last 5rem are left to what floats there: the way between pages, the theme switcher. */}
       <div className="sticky top-0 col-start-2 row-span-2 row-start-1 flex h-svh flex-col self-start border-l bg-card px-10 pt-6 pb-20 max-xl:px-6">
-        <div className="flex h-14 shrink-0 items-center justify-end gap-2">
+        {/* Over the first line of what comes after it, which is at the same height. */}
+        <div className="relative z-10 flex h-14 shrink-0 items-center justify-end gap-2">
           <RangeChoice
             value={view.range}
             onChange={(next) => {
@@ -105,6 +105,7 @@ export const Desktop = ({
           />
         )}
         <div className="mt-4 min-h-6 shrink-0">
+          {incomplete && <Incomplete onRetry={onRetry} />}
           {large && <Facts holding={large} className={stale} />}
         </div>
       </div>

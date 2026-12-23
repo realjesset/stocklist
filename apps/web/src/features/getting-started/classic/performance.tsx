@@ -1,11 +1,14 @@
 import { cn } from "cn";
 import { memo } from "react";
 
+import { over } from "@/components/waiting";
 import type { Stock } from "@/lib/api/queries";
 import { toneOf } from "@/lib/stocks/figures";
 import type { Prices } from "@/lib/stocks/prices";
+import { useEver } from "@/lib/use-ever";
 
 import { performanceOf } from "../model";
+import { BlankPerformance, PERFORMANCE_LABEL } from "./blank";
 import {
   averageClass,
   performanceBar,
@@ -13,12 +16,6 @@ import {
   performanceCounts,
   performanceTop,
 } from "./lines";
-import {
-  BlankPerformance,
-  PERFORMANCE_LABEL,
-  over,
-  useWaited,
-} from "./waiting";
 
 /**
  * How a category did: the average change of its stocks, over a bar split between those that rose
@@ -39,7 +36,7 @@ const PerformanceBar = ({
 }) => {
   // Figures that were waited for come in over their bars.
   const waiting = stocks.some(({ symbol }) => !prices.has(symbol));
-  const waited = useWaited(waiting);
+  const waited = useEver(waiting);
   const known = performanceOf(stocks, prices);
   // One grey part, and room for the figures, when there are none.
   const { average, down, flat, up } = known ?? {
