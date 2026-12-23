@@ -11,8 +11,5 @@ export const client = treaty<App>(window.location.origin, {
   parseDate: false,
 });
 
-/** For requests that change something: `tq.api.<route>.post.useMutation()`. Needs `tq.Provider`. */
-export const tq = createTreatyQuery<App>();
-
-/** Builds the entries of `queries.ts`. Nothing else should need it. */
-export const helpers = tq.createHelpers({ client });
+/** Turns a route of the API into options for TanStack Query. Used in `queries.ts` only. */
+export const helpers = createTreatyQuery<App>().createHelpers({ client });

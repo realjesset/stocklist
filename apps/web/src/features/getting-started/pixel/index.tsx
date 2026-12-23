@@ -4,17 +4,17 @@ import { memo, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
-import type { Category, Prices, Snapshot, Stock } from "@/lib/api/queries";
+import type { Category, Snapshot, Stock } from "@/lib/api/queries";
 
+import type { Prices } from "../catalogue";
 import { Credits } from "../credits";
-import { CatalogueFailed, PricesFailed } from "../failed";
+import { CatalogueFailed, Incomplete } from "../failed";
 import type { FlowProps } from "../flow";
 import {
   isAnyIn,
   moveOf,
   orphansOf,
   priceOf,
-  snapshotIn,
   stocksBy,
   toneOf,
 } from "../model";
@@ -88,14 +88,14 @@ const Key = ({
   </label>
 );
 
-const CategoryKey = ({
+const PlainCategoryKey = ({
   category: { id, name, stocks },
   checked,
   onToggle,
 }: {
   category: Category;
   checked: boolean;
-  onToggle: () => void;
+  onToggle: (id: string) => void;
 }) => (
   <li data-leave={checked ? undefined : ""} className={categoryPlace}>
     <Key
@@ -103,7 +103,9 @@ const CategoryKey = ({
       // One that was chosen before can still be dropped.
       disabled={stocks === null && !checked}
       flip={`category:${id}`}
-      onToggle={onToggle}
+      onToggle={() => {
+        onToggle(id);
+      }}
     >
       <CategoryIcon id={id} className="w-[40%]" />
       <span className="mt-[7cqw] px-[5cqw] text-center font-heading text-[clamp(0.75rem,8.5cqw,1.5rem)] leading-none text-balance">
@@ -114,18 +116,23 @@ const CategoryKey = ({
   </li>
 );
 
+/** Drawn again only when it is pressed. */
+const CategoryKey = memo(PlainCategoryKey);
+
 const PlainStockKey = ({
   checked,
   from,
+  name,
   onToggle,
   snapshot,
-  stock,
+  symbol,
 }: {
   checked: boolean;
   from?: string;
+  name: string;
   onToggle: FlowProps["onToggleStock"];
   snapshot: Snapshot | null | undefined;
-  stock: Stock;
+  symbol: string;
 }) => {
   const move = moveOf(snapshot);
   return (
@@ -133,18 +140,18 @@ const PlainStockKey = ({
       <Key
         checked={checked}
         onToggle={() => {
-          onToggle(stock.symbol);
+          onToggle(symbol);
         }}
       >
-        <StockIcon symbol={stock.symbol} className="w-[30%]" />
+        <StockIcon symbol={symbol} className="w-[30%]" />
         <span className="mt-[4cqw] font-heading text-[clamp(0.875rem,12cqw,1.25rem)] leading-none">
-          {stock.symbol}
+          {symbol}
         </span>
         {/* Always two lines high, so that the icons of a row stay level. */}
         <span className="mt-[2.5cqw] flex h-[2.2em] w-full items-center justify-center px-[3cqw] text-center text-[clamp(0.625rem,8cqw,0.875rem)] leading-[1.1]">
-          <span className="line-clamp-2">{stock.name}</span>
+          <span className="line-clamp-2">{name}</span>
         </span>
-        <span className="sr-only">{priceOf(snapshot)},</span>
+        {snapshot && <span className="sr-only">{priceOf(snapshot)},</span>}
         {/* A small key has no room for it as well as the name. */}
         <span
           className={cn(
@@ -177,7 +184,7 @@ const Row = ({
   name: string;
   onToggle: FlowProps["onToggleStock"];
   picked: readonly string[];
-  prices: Prices | undefined;
+  prices: Prices;
   /** Null when they did not load. */
   stocks: readonly Stock[] | null;
 }) => {
@@ -223,13 +230,14 @@ const Row = ({
             </span>
           </h2>
         </li>
-        {shown.map((stock) => (
+        {shown.map(({ name: stockName, symbol }) => (
           <StockKey
-            key={stock.symbol}
-            stock={stock}
-            snapshot={snapshotIn(prices, stock.symbol)}
+            key={symbol}
+            name={stockName}
+            symbol={symbol}
+            snapshot={prices.get(symbol)}
             from={flip}
-            checked={picked.includes(stock.symbol)}
+            checked={picked.includes(symbol)}
             onToggle={onToggle}
           />
         ))}
@@ -354,9 +362,7 @@ const Content = ({ flow }: { flow: FlowProps }) => {
             key={category.id}
             category={category}
             checked={chosen.has(category.id)}
-            onToggle={() => {
-              onToggleCategory(category.id);
-            }}
+            onToggle={onToggleCategory}
           />
         ))}
       </ul>
@@ -382,7 +388,12 @@ export const Pixel = (flow: FlowProps) => {
       <Heading
         title={first ? "What are you interested in?" : "Pick your stocks"}
         intro={
-          catalogue.pricesFailed ? <PricesFailed onRetry={onRetry} /> : intro
+          // The first step shows no prices.
+          catalogue.incomplete && !first ? (
+            <Incomplete onRetry={onRetry} />
+          ) : (
+            intro
+          )
         }
       />
       <Content flow={flow} />

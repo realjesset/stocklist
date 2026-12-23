@@ -47,14 +47,14 @@ const OTHER_SECURITY = /\b(?:Notes?|Preferred|Rights?|Units?|Warrants?)\b/iu;
 
 /** The kind of share, up to the end of the name. */
 const SHARE =
-  /[\s,]+(?:(?:Class|Series) [A-Z]\b.*|(?:Common|Ordinary|Capital) (?:Stock|Shares?)\b.*|American Deposit[ao]ry Shares?\b.*|New York Registry Shares\b.*)$/iu;
+  /[\s,]+(?:(?:Class|Series) [A-Z]\b.*|(?:Common|Ordinary|Capital) (?:Stock|Shares?)\b.*|American Deposit[ao]ry Shares?\b.*|New York Registry Shares\b.*|AD[RS]s?)$/iu;
 
 /**
  * The legal form of the company, or several in a row: "& Co., Inc." In "Deere & Company" the last
  * word is part of the name.
  */
 const LEGAL_FORM =
-  /(?:(?<!&)[\s,]+(?:Inc|Incorporated|Corp|Corporation|Company|(?:& )?Co|Ltd|Limited|PLC|N\.?V|PBC|S\.?A)\.?)+$/iu;
+  /(?:(?<!&)[\s,]+(?:Public Limited Company|Inc|Incorporated|Corp|Corporation|Company|(?:& )?Co|Ltd|Limited|PLC|N\.?V|PBC|S\.?A)\.?)+$/iu;
 
 export const shortName = ({ name, symbol }: Stock) => {
   const known = NAMES.get(symbol);

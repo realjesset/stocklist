@@ -15,7 +15,7 @@ import {
 /** How long the wave takes to run down a window. */
 const DOWN_MS = 1100;
 
-export const PERFORMANCE_LABEL = "Avg today";
+export const PERFORMANCE_LABEL = "Avg change";
 
 /** On a figure that takes the place of its bar: it fades in. */
 export const over = "waiting-over";

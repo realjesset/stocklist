@@ -1,8 +1,9 @@
 import { cn } from "cn";
 import { memo } from "react";
 
-import type { Prices, Stock } from "@/lib/api/queries";
+import type { Stock } from "@/lib/api/queries";
 
+import type { Prices } from "../catalogue";
 import { performanceOf, toneOf } from "../model";
 import {
   averageClass,
@@ -19,8 +20,11 @@ import {
 } from "./waiting";
 
 /**
- * How a category did since the last close: the average change, over a bar split between the
- * stocks that rose and the ones that fell. For large windows only.
+ * How a category did: the average change of its stocks, over a bar split between those that rose
+ * and those that fell. For large windows only.
+ *
+ * Each change is from the last close to the stock's last trade, which can be days ago for one that
+ * is rarely traded: so not "today".
  */
 const PerformanceBar = ({
   flip,
@@ -29,11 +33,12 @@ const PerformanceBar = ({
 }: {
   /** The name it keeps across a step change, so that it can be carried over. */
   flip: string;
-  prices: Prices | undefined;
+  prices: Prices;
   stocks: readonly Stock[];
 }) => {
   // Figures that were waited for come in over their bars.
-  const waited = useWaited(prices === undefined);
+  const waiting = stocks.some(({ symbol }) => !prices.has(symbol));
+  const waited = useWaited(waiting);
   const known = performanceOf(stocks, prices);
   // One grey part, and room for the figures, when there are none.
   const { average, down, flat, up } = known ?? {
@@ -48,7 +53,7 @@ const PerformanceBar = ({
     { count: down, fill: "bg-destructive", key: "down" },
   ].filter(({ count }) => count > 0);
 
-  if (prices === undefined) {
+  if (waiting) {
     return (
       <span data-flip={flip} className={performanceBlock}>
         <BlankPerformance alone />

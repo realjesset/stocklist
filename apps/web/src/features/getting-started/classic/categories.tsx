@@ -1,12 +1,15 @@
-import type { Category, Prices } from "@/lib/api/queries";
+import { memo } from "react";
 
+import type { Category } from "@/lib/api/queries";
+
+import type { Prices } from "../catalogue";
 import { previewOf } from "../model";
 import { categoryGrid } from "./grid";
 import { categoryPick, insideClass, nameClass, rowText } from "./lines";
 import { Performance } from "./performance";
 import { Pick } from "./pick";
 
-const CategoryRow = ({
+const PlainCategoryRow = ({
   category,
   checked,
   onToggle,
@@ -16,7 +19,7 @@ const CategoryRow = ({
   category: Category;
   checked: boolean;
   onToggle: (id: string) => void;
-  prices: Prices | undefined;
+  prices: Prices;
   /** How many of its stocks are already on the watchlist. */
   watched: number;
 }) => {
@@ -58,6 +61,9 @@ const CategoryRow = ({
   );
 };
 
+/** Drawn again only when it is chosen or dropped, or its prices change. */
+const CategoryRow = memo(PlainCategoryRow);
+
 /** Step one: every category as a row. */
 export const Categories = ({
   categories,
@@ -70,7 +76,7 @@ export const Categories = ({
   chosen: ReadonlySet<string>;
   onToggle: (id: string) => void;
   picked: readonly string[];
-  prices: Prices | undefined;
+  prices: Prices;
 }) => (
   <fieldset className="min-w-0">
     <legend className="sr-only">Categories</legend>

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import type { Stock } from "@/lib/api/queries";
 
 import { Credits } from "../credits";
-import { CatalogueFailed, PricesFailed } from "../failed";
+import { CatalogueFailed, Incomplete } from "../failed";
 import type { FlowProps } from "../flow";
 import { listOf, stocksBy } from "../model";
 import { takeOver } from "../motion";
@@ -276,9 +276,7 @@ export const Classic = (flow: FlowProps) => {
   return (
     <Shell
       step={step}
-      intro={
-        catalogue.pricesFailed ? <PricesFailed onRetry={onRetry} /> : intro
-      }
+      intro={catalogue.incomplete ? <Incomplete onRetry={onRetry} /> : intro}
       nav={
         <>
           <Button variant="ghost" className={quiet} onClick={onBack}>
