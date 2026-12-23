@@ -4,6 +4,19 @@ import { memo } from "react";
 import type { Prices, Stock } from "@/lib/api/queries";
 
 import { performanceOf, toneOf } from "../model";
+import {
+  averageClass,
+  performanceBar,
+  performanceBlock,
+  performanceCounts,
+  performanceTop,
+} from "./lines";
+import {
+  BlankPerformance,
+  PERFORMANCE_LABEL,
+  over,
+  useWaited,
+} from "./waiting";
 
 /**
  * How a category did since the last close: the average change, over a bar split between the
@@ -19,8 +32,10 @@ const PerformanceBar = ({
   prices: Prices | undefined;
   stocks: readonly Stock[];
 }) => {
+  // Figures that were waited for come in over their bars.
+  const waited = useWaited(prices === undefined);
   const known = performanceOf(stocks, prices);
-  // One grey part, and room for the figures, until they are there.
+  // One grey part, and room for the figures, when there are none.
   const { average, down, flat, up } = known ?? {
     average: null,
     down: 0,
@@ -33,23 +48,26 @@ const PerformanceBar = ({
     { count: down, fill: "bg-destructive", key: "down" },
   ].filter(({ count }) => count > 0);
 
+  if (prices === undefined) {
+    return (
+      <span data-flip={flip} className={performanceBlock}>
+        <BlankPerformance alone />
+      </span>
+    );
+  }
+  const arriving = waited && over;
+
   return (
-    <span
-      data-flip={flip}
-      className="hidden w-36 shrink-0 flex-col gap-1.5 text-xs text-muted-foreground tabular-nums lg:flex"
-    >
-      <span className="flex items-baseline justify-between">
-        Avg today
+    <span data-flip={flip} className={performanceBlock}>
+      <span className={performanceTop}>
+        {PERFORMANCE_LABEL}
         <span
-          className={cn(
-            "font-heading text-lg leading-none font-semibold",
-            average && toneOf(average)
-          )}
+          className={cn(averageClass, arriving, average && toneOf(average))}
         >
           {average ? average.text : "\u00A0"}
         </span>
       </span>
-      <span aria-hidden="true" className="flex h-1.5 gap-0.5">
+      <span aria-hidden="true" className={cn(performanceBar, arriving)}>
         {parts.map(({ count, fill, key }) => (
           <span
             key={key}
@@ -58,7 +76,7 @@ const PerformanceBar = ({
           />
         ))}
       </span>
-      <span className="flex justify-between">
+      <span className={cn(performanceCounts, arriving)}>
         <span>{known ? `${up} up` : "\u00A0"}</span>
         <span>{known && `${down} down`}</span>
       </span>

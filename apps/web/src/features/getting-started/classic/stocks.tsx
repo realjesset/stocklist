@@ -17,12 +17,24 @@ import {
 } from "../model";
 import { rowsIn, unfold } from "../motion";
 import { fillWindow, useStaged, windowWidth } from "../staged";
-import { nameClass } from "./categories";
 import { sectionGrid } from "./grid";
+import {
+  changeClass,
+  companyClass,
+  figures,
+  headingRow,
+  moreRow,
+  nameClass,
+  priceClass,
+  rowText,
+  stockColumns,
+  stockList,
+  stockPick,
+  symbolClass,
+} from "./lines";
 import { Performance } from "./performance";
 import { Pick } from "./pick";
-
-export const symbolClass = "font-heading text-lg leading-tight font-semibold";
+import { BlankFigures, Wave, over, useWaited } from "./waiting";
 
 type Toggle = FlowProps["onToggleStock"];
 
@@ -38,6 +50,8 @@ const PlainStockRow = ({
   stock: Stock;
 }) => {
   const symbolRef = useRef<HTMLSpanElement>(null);
+  // Figures that were waited for come in over their bars.
+  const waited = useWaited(snapshot === undefined);
   const move = moveOf(snapshot);
 
   return (
@@ -47,24 +61,24 @@ const PlainStockRow = ({
         onChange={() => {
           onToggle(stock.symbol, symbolRef.current);
         }}
-        className="min-w-0 flex-1"
+        className={stockPick}
       >
-        <span className="min-w-0 flex-1">
+        <span className={rowText}>
           <span ref={symbolRef} className={cn("block w-fit", symbolClass)}>
             {stock.symbol}
           </span>
-          <span className="mt-0.5 block truncate text-sm text-muted-foreground">
-            {stock.name}
-          </span>
+          <span className={companyClass}>{stock.name}</span>
         </span>
-        <span className="shrink-0 text-right tabular-nums">
-          <span className="block leading-tight font-medium">
-            {priceOf(snapshot)}
+        {snapshot === undefined ? (
+          <Wave className={figures}>
+            <BlankFigures alone />
+          </Wave>
+        ) : (
+          <span className={cn(figures, waited && over)}>
+            <span className={priceClass}>{priceOf(snapshot)}</span>
+            <span className={cn(changeClass, toneOf(move))}>{move.text}</span>
           </span>
-          <span className={cn("mt-0.5 block text-sm", toneOf(move))}>
-            {move.text}
-          </span>
-        </span>
+        )}
       </Pick>
     </li>
   );
@@ -72,13 +86,6 @@ const PlainStockRow = ({
 
 /** Drawn again only when it is picked or dropped, or its price changes. */
 const StockRow = memo(PlainStockRow);
-
-/**
- * Stays at the top of the window until the last of its stocks has gone by. It is as wide as the
- * fill of a picked row, which would show beside it otherwise; the line under it is not.
- */
-const headingRow =
-  "sticky top-0 z-10 -mx-3 flex min-h-14 items-center justify-between gap-3 bg-background px-3 pb-2 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-border lg:min-h-21 lg:pt-3";
 
 const SectionBlock = ({
   alone,
@@ -145,10 +152,7 @@ const SectionBlock = ({
       <ul
         ref={listRef}
         data-unfold=""
-        className={cn(
-          "mt-1 grid grid-cols-1 gap-0.5",
-          alone && "sm:grid-cols-2 sm:gap-x-10 lg:gap-x-12"
-        )}
+        className={cn(stockList, alone && stockColumns)}
       >
         {shown.map((stock) => (
           <StockRow
@@ -171,7 +175,10 @@ const SectionBlock = ({
             });
             listRef.current?.querySelectorAll("input")[first]?.focus();
           }}
-          className="-mx-3 mt-0.5 flex min-h-11 scroll-mt-24 scroll-mb-28 items-center rounded-lg px-3 pl-12 text-sm font-medium text-muted-foreground underline-offset-4 outline-hidden hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 lg:scroll-mt-32"
+          className={cn(
+            moreRow,
+            "scroll-mt-24 scroll-mb-28 rounded-lg text-muted-foreground underline-offset-4 outline-hidden hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 lg:scroll-mt-32"
+          )}
         >
           {rest} more from {category.name}
         </button>
@@ -261,7 +268,7 @@ export const Stocks = ({
               Picked earlier
             </h2>
           </div>
-          <ul className="mt-1 grid grid-cols-1 gap-0.5">
+          <ul className={stockList}>
             {orphans.map((stock) => (
               <StockRow
                 key={stock.symbol}

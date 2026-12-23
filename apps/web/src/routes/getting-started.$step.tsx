@@ -3,6 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { GettingStarted } from "@/features/getting-started";
 import { warmCatalogue } from "@/features/getting-started/catalogue";
+import { Pending } from "@/features/getting-started/classic/pending";
 import { bare, isStep } from "@/features/getting-started/flow";
 import { getWatchlist } from "@/lib/watchlist/store";
 
@@ -17,6 +18,21 @@ const GettingStartedPage = () => {
   return (
     <div data-scale-with-window="">
       <GettingStarted step={step} />
+      <ThemeSwitcher />
+    </div>
+  );
+};
+
+/**
+ * Stands in for the page while its code loads, which is only seen on a slow network: the frame
+ * and the skeleton are the page's own, so it turns into the page without a change.
+ */
+const GettingStartedPending = () => {
+  const { step } = Route.useParams();
+
+  return (
+    <div data-scale-with-window="">
+      <Pending step={step} />
       <ThemeSwitcher />
     </div>
   );
@@ -49,4 +65,8 @@ export const Route = createFileRoute("/getting-started/$step")({
     void warmCatalogue(queryClient);
   },
   component: GettingStartedPage,
+  pendingComponent: GettingStartedPending,
+  // Soon, and for no longer than it takes: the skeleton in it waits a moment by itself.
+  pendingMs: 150,
+  pendingMinMs: 0,
 });
