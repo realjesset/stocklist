@@ -91,6 +91,21 @@ export const market = (
       }
     )
     .get(
+      "/history",
+      async ({ query }) =>
+        await provider.getHistory([...new Set(query.symbols.split(","))]),
+      {
+        query: t.Object({ symbols: symbolList(200) }),
+        response: withProviderFailures("Histories"),
+        detail: {
+          operationId: "getHistory",
+          summary: "Daily closes",
+          description:
+            "About three months of daily closes per symbol, for a chart. Symbols without any are left out.",
+        },
+      }
+    )
+    .get(
       "/news",
       async ({ query: { cursor, limit = 20, symbols } }) =>
         await provider.getNews({

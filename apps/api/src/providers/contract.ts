@@ -26,6 +26,15 @@ export const SnapshotSchema = t.Object({
 });
 export type Snapshot = typeof SnapshotSchema.static;
 
+export const HistorySchema = t.Object({
+  symbol: t.String({ examples: ["AAPL"] }),
+  closes: t.Array(t.Number(), {
+    description:
+      "Split-adjusted daily closes of about the last three months in USD, oldest first. The last one can be of a session that is still open.",
+  }),
+});
+export type History = typeof HistorySchema.static;
+
 export const TradeSchema = t.Object({
   symbol: t.String(),
   price: t.Number(),
@@ -80,6 +89,8 @@ export interface TradeStream {
 }
 
 export interface MarketDataProvider {
+  /** Leaves out symbols the provider has no closes for. */
+  getHistory: (symbols: readonly string[]) => Promise<History[]>;
   getNews: (query: NewsQuery) => Promise<NewsPage>;
   /** Leaves out symbols the provider has no trade for. */
   getSnapshots: (symbols: readonly string[]) => Promise<Snapshot[]>;

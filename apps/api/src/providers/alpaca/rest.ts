@@ -1,7 +1,13 @@
 import type { TSchema } from "@sinclair/typebox";
 import type { TypeCheck } from "@sinclair/typebox/compiler";
 
-import type { NewsPage, NewsQuery, Snapshot, Stock } from "../contract";
+import type {
+  History,
+  NewsPage,
+  NewsQuery,
+  Snapshot,
+  Stock,
+} from "../contract";
 import { fetchJson } from "../fetch-json";
 import { readCredentials } from "./credentials";
 import * as schema from "./schema";
@@ -15,6 +21,7 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 const NEWS_LOOKBACK_DAYS = 7;
 // Long enough to reach the previous session across a holiday weekend.
 const CLOSE_LOOKBACK_DAYS = 10;
+const HISTORY_DAYS = 92;
 
 const get = async <T extends TSchema>(
   shape: TypeCheck<T>,
@@ -57,13 +64,13 @@ export const listStocks = async (): Promise<Stock[]> => {
  * Daily closes per symbol, oldest first. They come from the consolidated feed because IEX
  * alone misses the closing auction. The free plan allows that feed up to 15 minutes ago.
  */
-const getDailyCloses = async (symbols: readonly string[]) => {
+const getDailyCloses = async (symbols: readonly string[], days: number) => {
   const query = {
     symbols: symbols.join(","),
     timeframe: "1Day",
     adjustment: "split",
     feed: "sip",
-    start: daysAgo(CLOSE_LOOKBACK_DAYS),
+    start: daysAgo(days),
     end: new Date(Date.now() - 16 * MINUTE_MS).toISOString(),
     limit: "10000",
   };
@@ -85,6 +92,16 @@ const getDailyCloses = async (symbols: readonly string[]) => {
   return closes;
 };
 
+export const getHistory = async (
+  symbols: readonly string[]
+): Promise<History[]> => {
+  const closes = await getDailyCloses(symbols, HISTORY_DAYS);
+  return Object.entries(closes).map(([symbol, bars]) => ({
+    symbol,
+    closes: bars.map(({ c }) => c),
+  }));
+};
+
 export const getSnapshots = async (
   symbols: readonly string[]
 ): Promise<Snapshot[]> => {
@@ -93,7 +110,7 @@ export const getSnapshots = async (
       symbols: symbols.join(","),
       feed: "iex",
     }),
-    getDailyCloses(symbols),
+    getDailyCloses(symbols, CLOSE_LOOKBACK_DAYS),
   ]);
 
   return symbols.flatMap((symbol) => {
