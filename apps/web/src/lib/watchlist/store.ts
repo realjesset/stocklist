@@ -5,10 +5,10 @@ import { useSyncExternalStore } from "react";
  * after a reload and can be read before the first render. Every tap is saved as it is made.
  *
  * Anything that asks the API for these symbols reads them here: `getWatchlist().symbols` and
- * `subscribeWatchlist` outside React, `useWatchlist` inside it. One request for prices
- * takes at most 200 symbols, and the API's provider streams 30 live at once, for everyone together: the first
- * ones asked for. The store holds however many were picked, and never drops one because the
- * catalogue does not list it: a failed answer would otherwise delete picks.
+ * `subscribeWatchlist` outside React, `useWatchlist` inside it. One request takes at most
+ * 200 symbols, and the API's provider streams 30 live at once, for everyone together. The store
+ * holds however many were picked, and never drops one because the catalogue does not list it: a
+ * failed answer would otherwise delete picks.
  */
 
 export interface Watchlist {
@@ -16,7 +16,7 @@ export interface Watchlist {
   readonly categories: readonly string[];
   /** Getting started was finished or skipped at some point. */
   readonly done: boolean;
-  /** Newest first: the order they are shown in, and that live prices are asked for in. */
+  /** Newest first. The watchlist page puts them in its own order. */
   readonly symbols: readonly string[];
 }
 
@@ -174,14 +174,4 @@ export const finishWatchlist = () => {
   if (!state.done) {
     save({ ...state, done: true });
   }
-};
-
-export const resetWatchlist = () => {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-    raw = null;
-  } catch {
-    // Blocked: what is saved stays, and this visit goes on without it.
-  }
-  setState(EMPTY);
 };

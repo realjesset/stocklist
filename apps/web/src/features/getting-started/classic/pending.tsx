@@ -1,9 +1,10 @@
 import { cn } from "cn";
 
+import { Bar, Wave } from "@/components/waiting";
+
 import type { Step } from "../flow";
 import { Loading } from "./loading";
 import { FIRST_INTRO, NO_INTRO, Shell, navButton, nextButton } from "./shell";
-import { Bar, Wave } from "./waiting";
 
 const BlankButton = ({ className }: { className: string }) => (
   <Wave className={cn("flex items-center", navButton)}>

@@ -1,4 +1,5 @@
 import type { MarketDataPlugin } from "../contract";
+import { getHistory } from "./history";
 import { getNews, getSnapshots, listStocks } from "./rest";
 import { openTradeStream } from "./stream";
 
@@ -7,6 +8,7 @@ export const alpaca: MarketDataPlugin = () => ({
   maxLiveSymbols: 30,
   listStocks,
   getSnapshots,
+  getHistory,
   getNews,
   openTradeStream,
 });

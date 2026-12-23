@@ -25,6 +25,13 @@ import { comeBack, leave, placesIn, send, settle } from "./motion";
 import type { Places } from "./motion";
 import { Pixel } from "./pixel";
 
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** On the stocks: Next led here, so the categories are one step back. */
+    fromCategories?: boolean;
+  }
+}
+
 /**
  * A button of the new step takes the place of the one that led to it. For this long it cannot be
  * pressed: the second half of a double click is not meant for it.
@@ -37,13 +44,10 @@ const SETTLE_MS = 400;
  */
 export const Picker = ({
   onFinish,
-  onMove,
   step,
 }: {
   /** Leaves getting started, with something picked or without. */
   onFinish: () => void;
-  /** On the way to the other step. */
-  onMove: () => void;
   step: Step;
 }) => {
   const router = useRouter();
@@ -143,7 +147,6 @@ export const Picker = ({
       return;
     }
     changing.current = true;
-    onMove();
     const from = bare(router.state.location.pathname);
     const fades = await leave(root);
     // The browser's own back may have been pressed during the fade: that one counts.
@@ -200,15 +203,15 @@ export const Picker = ({
         return;
       }
       if (step === "categories") {
-        void navigate({ to: "/" });
+        void navigate({ to: getWatchlist().done ? "/watchlist" : "/" });
         return;
       }
       void change(async () => {
-        if (router.history.canGoBack()) {
+        if (router.state.location.state.fromCategories === true) {
           router.history.back();
           return;
         }
-        // Opened at the stocks: there is no first step to go back to.
+        // Come from elsewhere, like the watchlist: the first step is not what is behind this one.
         await navigate({
           params: { step: "categories" },
           replace: true,
@@ -228,6 +231,7 @@ export const Picker = ({
           await Promise.allSettled([
             navigate({
               params: { step: "stocks" },
+              state: { fromCategories: true },
               to: "/getting-started/$step",
             }),
           ]);

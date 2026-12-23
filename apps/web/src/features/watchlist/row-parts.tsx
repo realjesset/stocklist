@@ -1,0 +1,88 @@
+import { cn } from "cn";
+
+import { Bar, Wave, over } from "@/components/waiting";
+import { priceOf, toneOf } from "@/lib/stocks/figures";
+
+import { Chart } from "./chart";
+import { NO_CHANGE } from "./figures";
+import type { Figures } from "./figures";
+import { ChartWait } from "./parts";
+import type { ChartKind } from "./view";
+
+/* What a row has in both layouts. The space each takes is up to the layout. */
+
+export const SmallChart = ({
+  className,
+  figures: { bars, drawn, waited, waiting },
+  kind,
+  most,
+  near,
+}: {
+  className?: string;
+  figures: Figures;
+  kind: ChartKind;
+  /** The most candles there is room for. */
+  most: number;
+  /** Off the page, nothing is drawn: another range or kind of chart would redraw all of them. */
+  near: boolean;
+}) => (
+  <span className={cn("relative grid h-9 shrink-0", className)}>
+    {near && bars && drawn && (
+      <Chart
+        bars={bars}
+        kind={kind}
+        most={most}
+        move={drawn}
+        // Out of the flow: its own proportions would make the row taller.
+        className={cn("absolute inset-0 size-full", waited && over)}
+      />
+    )}
+    {waiting && <ChartWait />}
+    {bars === null && (
+      <span className="place-self-center text-xs text-muted-foreground">
+        No chart
+      </span>
+    )}
+  </span>
+);
+
+export const PriceAndMove = ({
+  className,
+  figures: { move, snapshot },
+}: {
+  className?: string;
+  figures: Figures;
+}) => (
+  <span
+    className={cn(
+      "grid shrink-0 text-right leading-tight tabular-nums",
+      className
+    )}
+  >
+    <span className="font-medium">
+      {snapshot === undefined ? (
+        <Wave>
+          <Bar late className="w-16" />
+        </Wave>
+      ) : (
+        priceOf(snapshot)
+      )}
+    </span>
+    {snapshot !== null && (
+      <span className={cn("text-sm", move && toneOf(move))}>
+        {move === NO_CHANGE && (
+          <>
+            <span aria-hidden="true">–</span>
+            <span className="sr-only">{move.text}</span>
+          </>
+        )}
+        {move && move !== NO_CHANGE && move.text}
+        {!move && (
+          <Wave>
+            <Bar late className="w-11" />
+          </Wave>
+        )}
+      </span>
+    )}
+  </span>
+);
