@@ -8,7 +8,9 @@ import {
   snapshotsQuery,
   stocksBySymbolsQuery,
 } from "@/lib/api/queries";
-import type { Bar, Category, Range, Snapshot, Stock } from "@/lib/api/queries";
+import type { Bar, Category, Range, Stock } from "@/lib/api/queries";
+import { usePrices } from "@/lib/stocks/prices";
+import type { Prices } from "@/lib/stocks/prices";
 import { getWatchlist } from "@/lib/watchlist/store";
 
 /*
@@ -18,9 +20,6 @@ import { getWatchlist } from "@/lib/watchlist/store";
  * Picks can be in none of the categories: the lists change overnight. Their names and prices are
  * requests of their own, so that dropping such a pick leaves the large ones alone.
  */
-
-/** By symbol: null for a stock without a price, and nothing for one still on its way. */
-export type Prices = ReadonlyMap<string, Snapshot | null>;
 
 /** What there is to pick from, as far as it has loaded. */
 export interface Catalogue {
@@ -65,26 +64,6 @@ export const warmCatalogue = async (queryClient: QueryClient) => {
   } catch {
     // Left to the page.
   }
-};
-
-/** The prices of the symbols, in the same map until one of them changes. */
-const usePrices = (symbols: readonly string[]) => {
-  const { data, isLoadingError, isPlaceholderData, refetch } = useQuery(
-    snapshotsQuery(symbols)
-  );
-  // Whatever an answer for these symbols leaves out has no price.
-  const settled = isLoadingError || (data !== undefined && !isPlaceholderData);
-  const prices = useMemo(() => {
-    const known = new Map(data?.map((snapshot) => [snapshot.symbol, snapshot]));
-    // By what is asked for: an answer that was kept from before can hold other symbols too.
-    return new Map(
-      symbols.flatMap((symbol): [string, Snapshot | null][] => {
-        const snapshot = known.get(symbol);
-        return snapshot || settled ? [[symbol, snapshot ?? null]] : [];
-      })
-    );
-  }, [data, settled, symbols]);
-  return { isLoadingError, prices, refetch };
 };
 
 /**

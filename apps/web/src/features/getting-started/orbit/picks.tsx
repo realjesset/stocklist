@@ -2,9 +2,10 @@ import { ArrowRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { Button } from "@/components/ui/button";
+import { moveOf } from "@/lib/stocks/figures";
 
 import type { FlowProps } from "../flow";
-import { moveOf, stocksBy } from "../model";
+import { stocksBy } from "../model";
 import { usePassed } from "../passed";
 import { leftIn } from "./deal";
 import { Logo } from "./stock-card";

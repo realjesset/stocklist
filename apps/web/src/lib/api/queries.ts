@@ -1,4 +1,4 @@
-import { keepPreviousData } from "@tanstack/react-query";
+import { infiniteQueryOptions, keepPreviousData } from "@tanstack/react-query";
 import type { GetData } from "treaty-query";
 
 import { helpers } from "./client";
@@ -19,10 +19,9 @@ import type { client } from "./client";
  *
  * Not everything is a plain read:
  * - Changing something: `helpers.api.<route>.post.mutationOptions()`, for `useMutation`.
- * - Page after page, as in the news: `infiniteQueryOptions` of TanStack Query. Take the key and
- *   the function of each page from the `queryOptions` for its cursor, so that errors stay alike.
- * - Live prices: a socket, which is no query. `client.api.market.subscribe()` in a file beside
- *   this one, writing what it hears into the answers of `snapshotsQuery`.
+ * - Page after page: `infiniteQueryOptions` of TanStack Query, as in `newsQuery`. The function of
+ *   each page comes from the `queryOptions` for its cursor, so that errors stay alike.
+ * - Live prices: a socket, which is no query. See `live-prices.ts`.
  */
 
 const MINUTE_MS = 60_000;
@@ -33,6 +32,7 @@ export type Snapshot = GetData<typeof client.api.snapshots.get>[number];
 type History = GetData<typeof client.api.history.get>;
 /** How far back a chart goes. */
 export type Range = History["range"];
+export type Article = GetData<typeof client.api.news.get>["articles"][number];
 export type StockHistory = History["stocks"][number];
 export type Bar = StockHistory["bars"][number];
 
@@ -52,10 +52,10 @@ export const categoriesQuery = helpers.api.categories.get.queryOptions(
   }
 );
 
-/** Up to 100 stocks by their symbols, for their names. */
+/** Up to 200 stocks by their symbols, for their names. */
 export const stocksBySymbolsQuery = (symbols: readonly string[]) =>
   helpers.api.stocks.get.queryOptions(
-    { query: { limit: 100, symbols: joined(symbols) } },
+    { query: { limit: 200, symbols: joined(symbols) } },
     {
       enabled: symbols.length > 0,
       placeholderData: keepPreviousData,
@@ -96,3 +96,31 @@ export const historyQuery = (symbols: readonly string[], range: Range) =>
           : 5 * MINUTE_MS,
     }
   );
+
+/** The past week's news about up to 200 stocks, newest first and page after page. */
+export const newsQuery = (symbols: readonly string[]) => {
+  const pageFrom = (cursor: string) =>
+    helpers.api.news.get.queryOptions({
+      query: {
+        limit: 20,
+        symbols: joined(symbols),
+        ...(cursor !== "" && { cursor }),
+      },
+    });
+  const { queryKey } = pageFrom("");
+
+  return infiniteQueryOptions({
+    queryKey: [...queryKey, "pages"],
+    initialPageParam: "",
+    queryFn: async ({ client: queryClient, meta, pageParam, signal }) =>
+      await pageFrom(pageParam).queryFn({
+        client: queryClient,
+        meta,
+        queryKey,
+        signal,
+      }),
+    getNextPageParam: ({ nextCursor }) => nextCursor,
+    enabled: symbols.length > 0,
+    staleTime: 5 * MINUTE_MS,
+  });
+};

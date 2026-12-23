@@ -10,6 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as AppNewsRouteImport } from './routes/_app.news'
+import { Route as AppSearchRouteImport } from './routes/_app.search'
+import { Route as AppWatchlistRouteImport } from './routes/_app.watchlist'
 import { Route as GettingStartedIndexRouteImport } from './routes/getting-started.index'
 import { Route as GettingStartedStepRouteImport } from './routes/getting-started.$step'
 
@@ -17,6 +21,25 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppNewsRoute = AppNewsRouteImport.update({
+  id: '/news',
+  path: '/news',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSearchRoute = AppSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWatchlistRoute = AppWatchlistRouteImport.update({
+  id: '/watchlist',
+  path: '/watchlist',
+  getParentRoute: () => AppRoute,
 } as any)
 const GettingStartedIndexRoute = GettingStartedIndexRouteImport.update({
   id: '/getting-started/',
@@ -31,30 +54,61 @@ const GettingStartedStepRoute = GettingStartedStepRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/news': typeof AppNewsRoute
+  '/search': typeof AppSearchRoute
+  '/watchlist': typeof AppWatchlistRoute
   '/getting-started/$step': typeof GettingStartedStepRoute
   '/getting-started/': typeof GettingStartedIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/news': typeof AppNewsRoute
+  '/search': typeof AppSearchRoute
+  '/watchlist': typeof AppWatchlistRoute
   '/getting-started/$step': typeof GettingStartedStepRoute
   '/getting-started': typeof GettingStartedIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/_app/news': typeof AppNewsRoute
+  '/_app/search': typeof AppSearchRoute
+  '/_app/watchlist': typeof AppWatchlistRoute
   '/getting-started/$step': typeof GettingStartedStepRoute
   '/getting-started/': typeof GettingStartedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/getting-started/$step' | '/getting-started/'
+  fullPaths:
+    | '/'
+    | '/news'
+    | '/search'
+    | '/watchlist'
+    | '/getting-started/$step'
+    | '/getting-started/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/getting-started/$step' | '/getting-started'
-  id: '__root__' | '/' | '/getting-started/$step' | '/getting-started/'
+  to:
+    | '/'
+    | '/news'
+    | '/search'
+    | '/watchlist'
+    | '/getting-started/$step'
+    | '/getting-started'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/_app/news'
+    | '/_app/search'
+    | '/_app/watchlist'
+    | '/getting-started/$step'
+    | '/getting-started/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
   GettingStartedStepRoute: typeof GettingStartedStepRoute
   GettingStartedIndexRoute: typeof GettingStartedIndexRoute
 }
@@ -67,6 +121,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/news': {
+      id: '/_app/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof AppNewsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/search': {
+      id: '/_app/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AppSearchRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/watchlist': {
+      id: '/_app/watchlist'
+      path: '/watchlist'
+      fullPath: '/watchlist'
+      preLoaderRoute: typeof AppWatchlistRouteImport
+      parentRoute: typeof AppRoute
     }
     '/getting-started/': {
       id: '/getting-started/'
@@ -85,8 +167,23 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppRouteChildren {
+  AppNewsRoute: typeof AppNewsRoute
+  AppSearchRoute: typeof AppSearchRoute
+  AppWatchlistRoute: typeof AppWatchlistRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppNewsRoute: AppNewsRoute,
+  AppSearchRoute: AppSearchRoute,
+  AppWatchlistRoute: AppWatchlistRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
   GettingStartedStepRoute: GettingStartedStepRoute,
   GettingStartedIndexRoute: GettingStartedIndexRoute,
 }

@@ -2,20 +2,17 @@ import { cn } from "cn";
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
+import { Wave, over } from "@/components/waiting";
 import type { Category, Snapshot, Stock } from "@/lib/api/queries";
+import { moveOf, priceOf, toneOf } from "@/lib/stocks/figures";
+import type { Prices } from "@/lib/stocks/prices";
+import { useEver } from "@/lib/use-ever";
 
-import type { Prices } from "../catalogue";
 import type { FlowProps } from "../flow";
-import {
-  isAnyIn,
-  moveOf,
-  orphansOf,
-  priceOf,
-  stocksBy,
-  toneOf,
-} from "../model";
+import { isAnyIn, orphansOf, stocksBy } from "../model";
 import { rowsIn, unfold } from "../motion";
 import { fillWindow, useStaged, windowWidth } from "../staged";
+import { BlankFigures } from "./blank";
 import { firstFew, sectionGrid } from "./grid";
 import {
   changeClass,
@@ -33,7 +30,6 @@ import {
 } from "./lines";
 import { Performance } from "./performance";
 import { Pick } from "./pick";
-import { BlankFigures, Wave, over, useWaited } from "./waiting";
 
 type Toggle = FlowProps["onToggleStock"];
 
@@ -52,7 +48,7 @@ const PlainStockRow = ({
 }) => {
   const symbolRef = useRef<HTMLSpanElement>(null);
   // Figures that were waited for come in over their bars.
-  const waited = useWaited(snapshot === undefined);
+  const waited = useEver(snapshot === undefined);
   const move = moveOf(snapshot);
 
   return (

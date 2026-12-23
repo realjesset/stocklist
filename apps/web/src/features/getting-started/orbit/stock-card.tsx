@@ -2,9 +2,9 @@ import { cn } from "cn";
 import { useMemo, useState } from "react";
 
 import type { Bar, Snapshot } from "@/lib/api/queries";
+import { moveOf, priceOf, toMove } from "@/lib/stocks/figures";
+import type { Move } from "@/lib/stocks/figures";
 
-import { moveOf, priceOf, toMove } from "../model";
-import type { Move } from "../model";
 import { RANGES, changeOver, valuesOf } from "./chart";
 import type { Range } from "./chart";
 import type { Card } from "./deal";
