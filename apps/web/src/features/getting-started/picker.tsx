@@ -23,7 +23,7 @@ import type { FlowProps, Step } from "./flow";
 import { sectionsOf } from "./model";
 import { comeBack, leave, placesIn, send, settle } from "./motion";
 import type { Places } from "./motion";
-import { Pixel } from "./pixel";
+import { Orbit } from "./orbit";
 
 /**
  * A button of the new step takes the place of the one that led to it. For this long it cannot be
@@ -48,7 +48,7 @@ export const Picker = ({
 }) => {
   const router = useRouter();
   const navigate = useNavigate();
-  const pixel = useAppliedTheme().skin === "dither";
+  const orbit = useAppliedTheme().skin === "orbit";
   // Only taps change what is saved. An answer that lacks something never takes it off.
   const { categories: saved, symbols: picked } = useWatchlist();
   const loaded = useCatalogue(picked);
@@ -248,7 +248,12 @@ export const Picker = ({
   }
   return (
     <div ref={rootRef}>
-      {pixel ? <Pixel {...flow} /> : <Classic {...flow} />}
+      {/* The orbit skin has a first step of its own. Its second is the classic one, in its colours. */}
+      {orbit && step === "categories" ? (
+        <Orbit {...flow} />
+      ) : (
+        <Classic {...flow} />
+      )}
     </div>
   );
 };

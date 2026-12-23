@@ -16,9 +16,7 @@ const Finished = ({ onRestart }: { onRestart: () => void }) => {
 
   return (
     <main className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-6 px-6 text-center">
-      <h1 className="font-heading text-2xl font-semibold dither:font-normal">
-        The end, for now
-      </h1>
+      <h1 className="font-heading text-2xl font-semibold">The end, for now</h1>
       <p className="text-muted-foreground">
         {symbols.length === 0
           ? "Nothing on the watchlist."

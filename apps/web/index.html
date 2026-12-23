@@ -7,25 +7,18 @@
     <!-- Each skin's typefaces. The script below fetches the ones of the skin that is on ahead
          of the stylesheet that asks for them. -->
     <link
-      data-font-of="classic"
+      data-font-of="classic orbit"
       as="font"
       type="font/woff2"
       crossorigin
       href="/node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2"
     />
     <link
-      data-font-of="dither"
+      data-font-of="orbit"
       as="font"
       type="font/woff2"
       crossorigin
-      href="/node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2"
-    />
-    <link
-      data-font-of="dither"
-      as="font"
-      type="font/woff2"
-      crossorigin
-      href="/node_modules/@fontsource/geist-pixel/files/geist-pixel-latin-400-normal.woff2"
+      href="/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2"
     />
     <script>
       // Applies the saved theme before first paint. Key and shape match src/lib/theme/store.ts.
@@ -34,17 +27,18 @@
           localStorage.getItem("stocklist-theme") ?? "{}"
         );
         document.documentElement.dataset.skin =
-          saved.skin === "dither" ? "dither" : "classic";
+          saved.skin === "classic" ? "classic" : "orbit";
         document.documentElement.classList.toggle(
           "dark",
           saved.mode === "dark"
         );
       } catch {
-        // Storage is blocked or holds something else: the default theme stays.
+        // Storage is blocked or holds something else: the default theme it is.
+        document.documentElement.dataset.skin = "orbit";
       }
-      const skin = document.documentElement.dataset.skin ?? "classic";
+      const { skin } = document.documentElement.dataset;
       for (const link of document.querySelectorAll(
-        `link[data-font-of="${skin}"]`
+        `link[data-font-of~="${skin}"]`
       )) {
         link.rel = "preload";
       }

@@ -17,34 +17,28 @@ import {
 // should not show its fallback font first.
 const SKIN_FONTS = [
   '1em "Outfit Variable"',
-  '1em "Geist Mono Variable"',
-  '1em "Geist Pixel"',
+  '1em "Bricolage Grotesque Variable"',
 ];
 
-// Pixel-art sun and moon for the dither side, drawn on a 12x12 grid.
-const PIXEL_SUN =
-  "M4 4h4v4h-4zM5 1h2v2h-2zM5 9h2v2h-2zM1 5h2v2h-2zM9 5h2v2h-2zM2 2h1v1h-1zM9 2h1v1h-1zM2 9h1v1h-1zM9 9h1v1h-1z";
-const PIXEL_MOON =
-  "M4 2h3v1h-3zM3 3h3v1h-3zM2 4h3v2h-3zM2 6h4v1h-4zM2 7h5v1h-5zM9 7h2v1h-2zM3 8h7v1h-7zM4 9h5v1h-5z";
+// A fat, scalloped sun and a moon with its planet, for the orbit side.
+const ORBIT_SUN =
+  "M12 1.5a3.4 3.4 0 0 1 5.3 2.2 3.4 3.4 0 0 1 3 5 3.4 3.4 0 0 1 0 6.6 3.4 3.4 0 0 1-3 5 3.4 3.4 0 0 1-5.3 2.2 3.4 3.4 0 0 1-5.3-2.2 3.4 3.4 0 0 1-3-5 3.4 3.4 0 0 1 0-6.6 3.4 3.4 0 0 1 3-5A3.4 3.4 0 0 1 12 1.5z";
+const ORBIT_MOON =
+  "M10.5 3.2a9 9 0 1 0 10.3 10.3 7.4 7.4 0 0 1-10.3-10.3zM18.5 3a2.75 2.75 0 1 1 0 5.5 2.75 2.75 0 0 1 0-5.5z";
 
 const SKIN_LABELS: Record<Skin, string> = {
   classic: "Classic",
-  dither: "Pixel",
+  orbit: "Orbit",
 };
 
-const PixelIcon = ({
+const OrbitIcon = ({
   className,
   path,
 }: {
   className: string;
   path: string;
 }) => (
-  <svg
-    viewBox="0 0 12 12"
-    fill="currentColor"
-    shapeRendering="crispEdges"
-    className={className}
-  >
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
     <path d={path} />
   </svg>
 );
@@ -52,7 +46,7 @@ const PixelIcon = ({
 /** Sun and moon stacked in one cell; the one for the other mode is spun down to nothing. */
 const ModeIcon = ({ mode, skin }: { mode: Mode; skin: Skin }) => {
   const layer =
-    "col-start-1 row-start-1 size-5 transition-[scale,rotate,opacity] duration-300 motion-reduce:transition-none dither:duration-200 dither:ease-[steps(3)]";
+    "col-start-1 row-start-1 size-5 transition-[scale,rotate,opacity] duration-300 motion-reduce:transition-none";
   const sun = cn(layer, mode === "dark" && "scale-0 -rotate-90 opacity-0");
   const moon = cn(layer, mode === "light" && "scale-0 rotate-90 opacity-0");
 
@@ -65,8 +59,8 @@ const ModeIcon = ({ mode, skin }: { mode: Mode; skin: Skin }) => {
         </>
       ) : (
         <>
-          <PixelIcon path={PIXEL_SUN} className={sun} />
-          <PixelIcon path={PIXEL_MOON} className={moon} />
+          <OrbitIcon path={ORBIT_SUN} className={sun} />
+          <OrbitIcon path={ORBIT_MOON} className={moon} />
         </>
       )}
     </span>
@@ -151,7 +145,7 @@ const ThemeSwitcher = () => {
     <fieldset
       ref={groupRef}
       data-theme-switcher=""
-      className="fixed right-4 bottom-4 z-50 grid grid-cols-2 rounded-full bg-card p-1 shadow-lg ring-1 ring-foreground/10 dither:border-2 dither:border-border dither:p-0.5 dither:shadow-none dither:ring-0"
+      className="fixed right-4 bottom-4 z-50 grid grid-cols-2 rounded-full bg-card p-1 shadow-lg ring-1 ring-foreground/10"
     >
       <legend className="sr-only">Theme</legend>
       {/* Read out when it changes: the buttons' names and pressed states can stay the same. */}
@@ -163,10 +157,10 @@ const ThemeSwitcher = () => {
       </span>
       <span
         aria-hidden="true"
-        data-side={selected.skin === "dither" ? "end" : "start"}
-        className="theme-thumb absolute inset-y-1 rounded-full bg-primary forced-colors:bg-[Highlight] dither:inset-y-0.5"
+        data-side={selected.skin === "orbit" ? "end" : "start"}
+        className="theme-thumb absolute inset-y-1 rounded-full bg-primary forced-colors:bg-[Highlight]"
       />
-      {(["classic", "dither"] as const).map((skin) => {
+      {(["classic", "orbit"] as const).map((skin) => {
         const on = skin === selected.skin;
         return (
           <button

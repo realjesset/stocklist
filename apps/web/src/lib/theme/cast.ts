@@ -4,7 +4,7 @@ import { getEffectTier, subscribeEffectTier } from "./tier";
 import type { EffectTier } from "./tier";
 
 /*
- * The change into the classic skin: the new theme opens in a circle from the switcher, with
+ * The change of theme: the new one opens in a circle from the switcher, with
  * a shadow ring ahead of its edge. The ring is one small canvas, drawn once and scaled up by
  * the compositor, so that no gradient is repainted per frame. The lightest tier leaves it out.
  */

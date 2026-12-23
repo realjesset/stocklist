@@ -1,7 +1,7 @@
 /*
  * The flow's motion, all of it transform and opacity through the Web Animations API, so that
- * nothing is left on an element afterwards and the next tap never waits. The pixel skin moves
- * in hard steps. With reduced motion asked for, none of it runs.
+ * nothing is left on an element afterwards and the next tap never waits. With reduced motion
+ * asked for, none of it runs.
  *
  * Markup takes part by data attributes:
  * - `data-flip="key"`: carried from where the same key was before the change. With
@@ -28,23 +28,17 @@ const MAX_STAGGERED = 14;
 const still = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const pixel = () => document.documentElement.dataset.skin === "dither";
-
-const moving = (
-  duration: number,
-  delay = 0,
-  steps = 7
-): KeyframeAnimationOptions => ({
+const moving = (duration: number, delay = 0): KeyframeAnimationOptions => ({
   delay,
   duration,
-  easing: pixel() ? `steps(${steps}, end)` : EASE,
+  easing: EASE,
   fill: "backwards",
 });
 
 const fading = (duration: number, delay = 0): KeyframeAnimationOptions => ({
   delay,
   duration,
-  easing: pixel() ? "steps(3, end)" : "ease-out",
+  easing: "ease-out",
   fill: "backwards",
 });
 
@@ -111,7 +105,7 @@ const slideOut = (rows: readonly HTMLElement[], wait: number) => {
         { opacity: 0, transform: `translateY(${lift}rem)` },
         { opacity: 1, transform: "none" },
       ],
-      moving(APPEAR_MS, wait + index * ROW_GAP_MS, 4)
+      moving(APPEAR_MS, wait + index * ROW_GAP_MS)
     );
   }
 };

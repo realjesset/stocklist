@@ -2,12 +2,11 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/outfit";
-@import "@fontsource-variable/geist-mono";
-@import "@fontsource/geist-pixel";
+@import "@fontsource-variable/bricolage-grotesque/standard.css";
 
 @custom-variant dark (&:is(.dark *));
-/* The pixel-art skin. Set on <html> next to `.dark`, so the two combine: `dither:dark:…`. */
-@custom-variant dither (&:is([data-skin="dither"] *));
+/* The experimental skin. Set on <html> next to `.dark`, so the two combine: `orbit:dark:…`. */
+@custom-variant orbit (&:is([data-skin="orbit"] *));
 
 @theme inline {
   --font-heading: var(--skin-font-heading);
@@ -72,13 +71,6 @@
   --shadow-xl:
     0px 1px 5.5px 0px hsl(0 0% 0% / 0.1), 0px 8px 10px -1px hsl(0 0% 0% / 0.1);
   --shadow-2xl: 0px 1px 5.5px 0px hsl(0 0% 0% / 0.25);
-
-  --animate-blink: blink 1s steps(1) infinite;
-  @keyframes blink {
-    50% {
-      opacity: 0;
-    }
-  }
 }
 
 /*
@@ -176,78 +168,54 @@
 }
 
 /*
- * The dither skin: Sarwa's greens as pixel art. Tight corners, solid outlines and no shadows,
- * a pixel display font over a mono body, and ordered-dither shading instead of gradients.
+ * The orbit skin: warm paper and ink, big soft corners, and a loud variable grotesque for
+ * headings. Getting started's first step brings the colours of the category in front on top
+ * (features/getting-started/orbit).
  * It must stay below `.dark`: the two selectors weigh the same, and this one has to win.
  * Tokens it leaves out (charts, sidebar) fall through to the classic values.
  */
-[data-skin="dither"] {
-  --skin-font-sans: "Geist Mono Variable", ui-monospace, monospace;
-  --skin-font-heading: "Geist Pixel", var(--skin-font-sans);
-  --radius: 0.375rem;
-  --background: oklch(0.9407 0.0196 125.83); /* #e8eee0 derived: sage paper */
-  --foreground: oklch(0.1777 0.0251 144.43); /* #0a140a ink */
-  --card: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
-  --card-foreground: oklch(0.1777 0.0251 144.43); /* #0a140a */
-  --popover: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
-  --popover-foreground: oklch(0.1777 0.0251 144.43); /* #0a140a */
-  --primary: oklch(0.291 0.0687 152.63); /* #07351a brand green */
-  --primary-foreground: oklch(0.9367 0.1485 131.92); /* #c5ff94 lime */
-  --secondary: oklch(0.8763 0.0212 140.89); /* #cfdacd sage */
-  --secondary-foreground: oklch(0.291 0.0687 152.63); /* #07351a */
-  --muted: oklch(0.9053 0.0231 128.75); /* #dbe3d3 derived */
-  --muted-foreground: oklch(
-    0.4357 0.0252 140.83
-  ); /* #4a5548 derived: 6.6:1 on the paper */
-  --accent: oklch(0.9367 0.1485 131.92); /* #c5ff94 lime */
-  --accent-foreground: oklch(0.291 0.0687 152.63); /* #07351a */
-  --border: oklch(
-    0.1777 0.0251 144.43
-  ); /* #0a140a: outlines are ink, not hairlines */
-  --input: oklch(0.1777 0.0251 144.43); /* #0a140a */
-  /* #0a140a ink: components draw the ring at 50%, where ink is 3.4:1 on the paper */
-  --ring: oklch(0.1777 0.0251 144.43);
-  --device: oklch(0.1777 0.0251 144.43); /* #0a140a */
-  /*
-   * The backdrop and the dissolve (lib/theme/palette.ts) draw in these: three greens, darkest
-   * first, an amber accent, and a colour for fine lines that stands out from the page.
-   */
-  --dither-deep: oklch(0.291 0.0687 152.63); /* #07351a */
-  --dither-mid: oklch(0.4736 0.1197 151.41); /* #106e37 */
-  --dither-bright: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
-  --dither-accent: oklch(0.619 0.1338 70.07); /* #b87501 amber, darkened */
-  --dither-line: oklch(0.291 0.0687 152.63); /* #07351a */
+[data-skin="orbit"] {
+  --skin-font-heading: "Bricolage Grotesque Variable", var(--skin-font-sans);
+  --radius: 1rem;
+  --background: #f6f1e7;
+  --foreground: #1b1712;
+  --card: #fffcf5;
+  --card-foreground: #1b1712;
+  --popover: #fffcf5;
+  --popover-foreground: #1b1712;
+  --primary: #1b1712;
+  --primary-foreground: #f6f1e7;
+  --secondary: #e9e1d1;
+  --secondary-foreground: #1b1712;
+  --muted: #ece5d7;
+  --muted-foreground: #645c4f;
+  --accent: #ffd9c2;
+  --accent-foreground: #1b1712;
+  --border: #ddd4c2;
+  --input: #c4b9a4;
+  --ring: #1b1712;
+  --device: #1b1712;
 }
 
-[data-skin="dither"].dark {
-  --background: oklch(0.1363 0.014 151.49); /* #050a06 derived: near black */
-  --foreground: oklch(0.9462 0.0318 130.59); /* #e6f2dc derived */
-  --card: oklch(0.1862 0.0243 149.28); /* #0b160d derived */
-  --card-foreground: oklch(0.9462 0.0318 130.59); /* #e6f2dc */
-  --popover: oklch(0.1862 0.0243 149.28); /* #0b160d */
-  --popover-foreground: oklch(0.9462 0.0318 130.59); /* #e6f2dc */
-  --primary: oklch(0.9367 0.1485 131.92); /* #c5ff94 lime */
-  --primary-foreground: oklch(0.291 0.0687 152.63); /* #07351a */
-  --secondary: oklch(0.2473 0.0349 156.38); /* #12261a derived */
-  --secondary-foreground: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
-  --muted: oklch(0.2142 0.0278 152.57); /* #0f1d13 derived */
-  --muted-foreground: oklch(
-    0.6933 0.04 141.51
-  ); /* #8fa38c derived: 7.4:1 on the page */
-  --accent: oklch(0.4736 0.1197 151.41); /* #106e37 mid green */
-  --accent-foreground: oklch(0.9814 0.0011 197.14); /* #f8f9f9 */
-  /* #106e37 mid green: outlines need 3:1 on the page, and this is 3.1:1 */
-  --border: oklch(0.4736 0.1197 151.41);
-  --input: oklch(0.4736 0.1197 151.41); /* #106e37 */
-  --ring: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
-  --device: oklch(0.2473 0.0349 156.38); /* #12261a */
-  --dither-deep: oklch(
-    0.1363 0.014 151.49
-  ); /* #050a06: the darkest shade is the page itself */
-  --dither-mid: oklch(0.4736 0.1197 151.41); /* #106e37 */
-  --dither-bright: oklch(0.9367 0.1485 131.92); /* #c5ff94 */
-  --dither-accent: oklch(0.8305 0.1595 78.48); /* #ffb932 amber */
-  --dither-line: oklch(0.9462 0.0318 130.59); /* #e6f2dc */
+[data-skin="orbit"].dark {
+  --background: #14110d;
+  --foreground: #f6f1e7;
+  --card: #1f1b15;
+  --card-foreground: #f6f1e7;
+  --popover: #1f1b15;
+  --popover-foreground: #f6f1e7;
+  --primary: #f6f1e7;
+  --primary-foreground: #1b1712;
+  --secondary: #2b261e;
+  --secondary-foreground: #f6f1e7;
+  --muted: #272219;
+  --muted-foreground: #b3a996;
+  --accent: #5a3018;
+  --accent-foreground: #f6f1e7;
+  --border: #383126;
+  --input: #4d4435;
+  --ring: #f6f1e7;
+  --device: #383126;
 }
 
 /*
@@ -266,68 +234,11 @@ html:has([data-scale-with-window]) {
 }
 
 /*
- * Ordered-dither shading for any filled element: dots of the text colour that thicken towards
- * the bottom edge and turn solid there, the way a gradient would. `--dither-fade` is a 4x4
- * Bayer ramp in eight steps, drawn at `--dither-px` per dot and ending at `--dither-solid`,
- * below which it is all one colour; hover and press pull it upwards by `--dither-lift` dots.
- * The element has to be positioned (`relative` or any other): the utility leaves that to it,
- * so that it does not override an `absolute` or `fixed` of the element's own.
- */
-@utility dither-shade {
-  --dither-px: 2px;
-  --dither-solid: 2.375rem;
-  --dither-lift: 0;
-  --dither-top: calc(
-    var(--dither-solid) - var(--dither-px) * (16 + var(--dither-lift))
-  );
-  --dither-fade: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM1 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM0 8h3v1h-3zM1 9h1v1h-1zM3 9h1v1h-1zM0 10h4v1h-4zM1 11h1v1h-1zM3 11h1v1h-1zM0 12h4v1h-4zM0 13h2v1h-2zM3 13h1v1h-1zM0 14h4v1h-4zM0 15h4v1h-4z'/%3E%3C/svg%3E");
-  isolation: isolate;
-
-  /* The dots grow with the text, in whole CSS pixels so that they stay even. */
-  @supports (width: round(1px, 1px)) {
-    --dither-px: round(0.125rem, 1px);
-    --dither-solid: round(2.375rem, 1px);
-  }
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    /* Without it the shading's square corners show past the element's round ones. */
-    border-radius: inherit;
-    pointer-events: none;
-    background-color: color-mix(in oklch, currentColor 24%, transparent);
-    mask-image: var(--dither-fade), linear-gradient(#000, #000);
-    mask-repeat: repeat-x, no-repeat;
-    mask-size:
-      calc(var(--dither-px) * 4) calc(var(--dither-px) * 16),
-      100% 100%;
-    mask-position:
-      0 var(--dither-top),
-      0 calc(var(--dither-top) + var(--dither-px) * 16);
-    transition: mask-position 160ms steps(2);
-
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-    }
-  }
-
-  &:hover {
-    --dither-lift: 4;
-  }
-
-  &:active {
-    --dither-lift: 8;
-  }
-}
-
-/*
  * Theme switcher thumb. It sits between two insets, and the edge facing the way it travels
  * moves first, so it stretches towards its new side and then pulls the rest of itself over.
  */
 .theme-thumb {
-  /* The switcher's padding, which is smaller in the dither skin. */
+  /* The switcher's padding. */
   --thumb-inset: 0.25rem;
   left: var(--thumb-inset);
   right: 50%;
@@ -341,10 +252,6 @@ html:has([data-scale-with-window]) {
   transition:
     right 200ms cubic-bezier(0.3, 0, 0.2, 1),
     left 460ms cubic-bezier(0.3, 1.45, 0.5, 1);
-}
-[data-skin="dither"] .theme-thumb {
-  --thumb-inset: 0.125rem;
-  transition-timing-function: steps(3, end);
 }
 @media (prefers-reduced-motion: reduce) {
   .theme-thumb,
@@ -402,21 +309,6 @@ html[data-theme-fx]
 }
 
 /*
- * The dither theme change (lib/theme/dissolve.ts) draws on this canvas. Like the shadow it
- * has a transition name of its own, or the new theme's circle would cut it off.
- */
-.theme-fx-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  image-rendering: pixelated;
-  view-transition-name: theme-fx;
-}
-
-/*
  * The switcher has a transition name while a theme change is made, so that it stays on top
  * and in place. Not otherwise: a transition of some other kind should treat it as it does the
  * rest of the page.
@@ -426,27 +318,24 @@ html[data-theme-fx] [data-theme-switcher] {
 }
 
 /*
- * The shadow, the canvas and the switcher are shown live from the first frame: no old
- * picture, no fade, no movement.
+ * The shadow and the switcher are shown live from the first frame: no old picture, no fade,
+ * no movement.
  */
 ::view-transition-group(theme-cast),
 ::view-transition-new(theme-cast),
-::view-transition-group(theme-fx),
-::view-transition-new(theme-fx),
 ::view-transition-group(theme-switcher),
 ::view-transition-new(theme-switcher) {
   animation: none;
 }
 
 ::view-transition-old(theme-cast),
-::view-transition-old(theme-fx),
 ::view-transition-old(theme-switcher) {
   display: none;
 }
 
 /*
- * The canvas and the shadow are put on the page as the theme swaps, so they have no old
- * picture and the browser stacks them last, above everything. The switcher goes back on top.
+ * The shadow is put on the page as the theme swaps, so it has no old picture and the browser
+ * stacks it last, above everything. The switcher goes back on top.
  */
 ::view-transition-group(theme-switcher) {
   z-index: 1;
@@ -461,10 +350,6 @@ html[data-theme-fx] [data-theme-switcher] {
   }
   html {
     @apply font-sans;
-  }
-  /* Aliased text: the pixel skin keeps hard edges on its type as well. */
-  [data-skin="dither"] {
-    -webkit-font-smoothing: none;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
