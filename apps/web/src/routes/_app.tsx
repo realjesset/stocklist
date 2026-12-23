@@ -9,9 +9,15 @@ import { AppNav } from "@/components/app-nav";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { DEFAULT_VIEW, readView } from "@/features/watchlist/view";
 
-/** What stays while someone goes from page to page, once they are past getting started. */
+/**
+ * What stays while someone goes from page to page, once they are past getting started. The
+ * window reaches under a phone's notch (`viewport-fit=cover` in index.html): the pages do not.
+ */
 const AppLayout = () => (
-  <div data-scale-with-window="">
+  <div
+    data-scale-with-window=""
+    className="pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+  >
     <Outlet />
     <AppNav />
     <ThemeSwitcher />

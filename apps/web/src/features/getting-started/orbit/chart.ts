@@ -1,4 +1,4 @@
-import type { Bar, Snapshot } from "@/lib/api/queries";
+import type { Snapshot, StockHistory } from "@/lib/api/queries";
 
 /* What a card's chart is drawn from: the closes of the days before, and the price of now. */
 
@@ -16,23 +16,29 @@ const newYorkDate = new Intl.DateTimeFormat("en-CA", {
 /** The trading day a moment belongs to, as YYYY-MM-DD. */
 const dayOf = (time: number) => newYorkDate.format(time);
 
+/** The bars of a stock by the day, oldest first, and how far they reach. */
+export type Days = Pick<StockHistory, "bars" | "until">;
+
 /**
- * The closes that end at the price of now, each trading day once. A day's bar that came before
- * the price of the same day makes way for it: while the day's session is open the bar is not
- * finished, and after it the price is the one that the card shows. A price that is older than
- * the bars adds nothing to them.
+ * The closes that end at the price of now, each trading day once. The price joins them only
+ * when it is newer than the bars reach, as on the watchlist (features/watchlist/figures.ts): an
+ * older trade is in them already, and a finished day's bar ends at the closing auction, which
+ * the price may not have seen. The watchlist adds the price as a point of its own. Here it
+ * takes the place of its day's bar, which is not finished while the session is open: a day is
+ * on this chart once.
  */
 const closesOf = (
-  bars: readonly Bar[],
+  { bars, until }: Days,
   snapshot: Snapshot | null | undefined
 ) => {
   const closes = bars.map(({ close }) => close);
   const last = bars.at(-1);
-  if (!snapshot || !last) {
+  if (!snapshot || !last || snapshot.time <= until) {
     return closes;
   }
   const day = dayOf(snapshot.time);
   const lastDay = dayOf(last.time);
+  // A trade after one day's close, and a bar of the next day already: the bars are ahead.
   if (lastDay > day) {
     return closes;
   }
@@ -41,14 +47,13 @@ const closesOf = (
 
 /**
  * What the chart of a range shows, oldest first: where the price stood that many trading days
- * ago, and every day since. With `bars` by the day and oldest first; fewer of them make a
- * shorter chart.
+ * ago, and every day since. Fewer bars make a shorter chart.
  */
 export const valuesOf = (
-  bars: readonly Bar[],
+  history: Days,
   snapshot: Snapshot | null | undefined,
   { days }: Range
-) => closesOf(bars, snapshot).slice(-(days + 1));
+) => closesOf(history, snapshot).slice(-(days + 1));
 
 /** From the first of the values to the last, as a fraction. Null when there is no line to draw. */
 export const changeOver = (values: readonly number[]) => {

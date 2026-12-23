@@ -22,6 +22,7 @@ import { performanceOf, previewOf } from "../model";
 import { Arrow, Dock, Next } from "./controls";
 import { markUnable } from "./drawable";
 import { Stamp, Tickers, Top, Unready } from "./frame";
+import { isOwnKey } from "./keys";
 import { dress, lookOf, vars } from "./looks";
 import { useScene } from "./use-scene";
 
@@ -88,6 +89,7 @@ const Carousel = ({ flow, mode }: { flow: FlowProps; mode: Mode }) => {
   });
   /** The category that was picked a moment ago, for as long as it stays in front. */
   const [cheered, setCheered] = useState<string>();
+  const rootRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLHeadingElement>(null);
 
   // Before the first paint, and long before the scene is there: the stylesheet goes by the tier.
@@ -138,10 +140,7 @@ const Carousel = ({ flow, mode }: { flow: FlowProps; mode: Mode }) => {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (
-        event.defaultPrevented ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
+        !isOwnKey(event, rootRef.current) ||
         (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
       ) {
         return;
@@ -162,7 +161,7 @@ const Carousel = ({ flow, mode }: { flow: FlowProps; mode: Mode }) => {
   const on = chosen.has(category.id);
 
   return (
-    <div style={dress(look)} className="orbit">
+    <div ref={rootRef} style={dress(look)} className="orbit">
       {/* The bar of a phone's browser joins in. */}
       <meta name="theme-color" content={look.page} />
       <main className="orbit-screen">

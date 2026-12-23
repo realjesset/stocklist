@@ -7,13 +7,13 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useLayoutEffect, useRef } from "react";
-import type { Ref } from "react";
+import type { RefObject } from "react";
 
 import type { Card } from "./deal";
 import type { Way } from "./hand";
 import { vars } from "./looks";
 
-export const CRUMBS = Array.from({ length: 14 }, (_, index) => index);
+const CRUMBS = Array.from({ length: 14 }, (_, index) => index);
 
 /** The card before the one in front, and what became of it. */
 export interface Last {
@@ -23,34 +23,48 @@ export interface Last {
 
 /** Takes the last answer back. */
 const Undo = ({
+  focusedRef,
   last: { card, way },
   onUndo,
   ref,
 }: {
+  /** Set as this goes: its button if that had the focus, or else null. */
+  focusedRef: RefObject<HTMLButtonElement | null>;
   last: Last;
   onUndo: () => void;
-  ref?: Ref<HTMLButtonElement>;
-}) => (
-  <button
-    ref={ref}
-    type="button"
-    onClick={onUndo}
-    className="orbit-line flex h-12 min-w-0 items-center gap-2 rounded-full bg-muted px-4 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
-  >
-    <HugeiconsIcon
-      icon={ArrowTurnBackwardIcon}
-      strokeWidth={2.5}
-      className="size-5 shrink-0"
-    />
-    <span className="truncate">
-      <span className="font-bold">Undo</span>{" "}
-      <span className="@max-[21rem]:sr-only">
-        {way === "right" ? "pick on " : "pass on "}
+  ref: RefObject<HTMLButtonElement | null>;
+}) => {
+  // Asked while the button is still on the page. Once it is off, nothing has the focus, and
+  // there is no telling what had it: a key decides and takes back without touching the button.
+  useLayoutEffect(() => {
+    const button = ref.current;
+    return () => {
+      focusedRef.current = document.activeElement === button ? button : null;
+    };
+  }, [focusedRef, ref]);
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onUndo}
+      className="orbit-line flex h-12 min-w-0 items-center gap-2 rounded-full bg-muted px-4 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <HugeiconsIcon
+        icon={ArrowTurnBackwardIcon}
+        strokeWidth={2.5}
+        className="size-5 shrink-0"
+      />
+      <span className="truncate">
+        <span className="font-bold">Undo</span>{" "}
+        <span className="@max-[21rem]:sr-only">
+          {way === "right" ? "pick on " : "pass on "}
+        </span>
+        {card.stock.symbol}
       </span>
-      {card.stock.symbol}
-    </span>
-  </button>
-);
+    </button>
+  );
+};
 
 /** The two answers, and between them the way to take the last one back. */
 export const Answers = ({
@@ -67,22 +81,18 @@ export const Answers = ({
 }) => {
   const passRef = useRef<HTMLButtonElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
-  const refocus = useRef(false);
-  const lastSymbol = last?.card.stock.symbol;
-  const prevSymbol = useRef(lastSymbol);
+  const focusedRef = useRef<HTMLButtonElement>(null);
 
-  // Undo is keyed by symbol so its entrance replays; keep keyboard focus across the swap.
+  // Undo is keyed by symbol so its entrance replays, and the button that had the focus is gone
+  // with the swap. The focus goes to the one in its place, however the swap came about.
   useLayoutEffect(() => {
-    if (prevSymbol.current === lastSymbol) {
-      return;
+    const had = focusedRef.current;
+    focusedRef.current = null;
+    // Off the page: in development React takes an effect back once without removing anything.
+    if (had && !had.isConnected) {
+      (undoRef.current ?? passRef.current)?.focus();
     }
-    prevSymbol.current = lastSymbol;
-    if (!refocus.current) {
-      return;
-    }
-    refocus.current = false;
-    (undoRef.current ?? passRef.current)?.focus();
-  }, [lastSymbol]);
+  });
 
   return (
     <div className="swipe-answers flex w-full max-w-md items-center justify-between gap-3">
@@ -101,11 +111,9 @@ export const Answers = ({
         <Undo
           ref={undoRef}
           key={last.card.stock.symbol}
+          focusedRef={focusedRef}
           last={last}
-          onUndo={() => {
-            refocus.current = true;
-            onUndo();
-          }}
+          onUndo={onUndo}
         />
       ) : (
         <span

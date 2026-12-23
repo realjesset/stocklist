@@ -3,6 +3,7 @@ import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { Button } from "@/components/ui/button";
+import { FLOWER } from "@/lib/theme/flower";
 
 import { CatalogueFailed } from "../failed";
 import type { FlowProps } from "../flow";
@@ -10,8 +11,6 @@ import { TICK } from "./looks";
 
 /* What the two steps of the orbit skin share. */
 
-const FLOWER =
-  "M12 1.5a3.4 3.4 0 0 1 5.3 2.2 3.4 3.4 0 0 1 3 5 3.4 3.4 0 0 1 0 6.6 3.4 3.4 0 0 1-3 5 3.4 3.4 0 0 1-5.3 2.2 3.4 3.4 0 0 1-5.3-2.2 3.4 3.4 0 0 1-3-5 3.4 3.4 0 0 1 0-6.6 3.4 3.4 0 0 1 3-5A3.4 3.4 0 0 1 12 1.5z";
 /** The tick of the tiles' badges, in the box of FLOWER and as large on it as it is on theirs. */
 const TICK_CORNERS = TICK.map(
   ([x, y]) => `${(12 + x * 10.5).toFixed(2)},${(12 - y * 10.5).toFixed(2)}`

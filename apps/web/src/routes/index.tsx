@@ -7,6 +7,7 @@ import { PhoneFrame } from "@/components/phone-frame";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { FLOWER } from "@/lib/theme/flower";
 
 /**
  * First screen for someone new. On a phone it is the name and one button. From `lg` up the
@@ -28,7 +29,7 @@ const GetStarted = () => (
         viewBox="0 0 24 24"
         className="absolute -right-[18vmax] -bottom-[24vmax] size-[78vmax] animate-spin fill-[#ff8a5c] [animation-duration:90s] motion-reduce:animate-none dark:fill-[#8f3d1c]"
       >
-        <path d="M12 1.5a3.4 3.4 0 0 1 5.3 2.2 3.4 3.4 0 0 1 3 5 3.4 3.4 0 0 1 0 6.6 3.4 3.4 0 0 1-3 5 3.4 3.4 0 0 1-5.3 2.2 3.4 3.4 0 0 1-5.3-2.2 3.4 3.4 0 0 1-3-5 3.4 3.4 0 0 1 0-6.6 3.4 3.4 0 0 1 3-5A3.4 3.4 0 0 1 12 1.5z" />
+        <path d={FLOWER} />
       </svg>
     </div>
     <div

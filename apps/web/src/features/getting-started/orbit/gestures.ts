@@ -11,6 +11,22 @@ const PAUSE = 80;
 const PUSH = 90;
 /** A scroll after this long, in milliseconds, is another push. */
 const PUSH_GAP = 180;
+/** What a wheel event's `deltaMode` is when it counts in lines, and in pages. */
+const IN_LINES = 1;
+const IN_PAGES = 2;
+/** A line in pixels. A notch of a wheel is three lines: as far as other browsers send it. */
+const LINE = 40;
+
+/**
+ * A wheel's sideways scroll in pixels, whatever it counts in. Some browsers send a mouse's wheel
+ * in lines, and a page is as wide as what is scrolled.
+ */
+export const pixelsOf = (delta: number, mode: number, page: number) => {
+  if (mode === IN_LINES) {
+    return delta * LINE;
+  }
+  return mode === IN_PAGES ? delta * page : delta;
+};
 /** Takes a scroll's sideways pixels and its time, and returns the step it makes, or 0. */
 export type Pushes = (deltaX: number, timeStamp: number) => -1 | 0 | 1;
 
@@ -227,7 +243,10 @@ export const listen = (canvas: HTMLCanvasElement, on: Gestures) => {
         return;
       }
       event.preventDefault();
-      const way = stepOf(event.deltaX, event.timeStamp);
+      const way = stepOf(
+        pixelsOf(event.deltaX, event.deltaMode, page?.width ?? 0),
+        event.timeStamp
+      );
       if (way !== 0) {
         on.onStep(way);
       }

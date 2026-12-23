@@ -10,6 +10,10 @@ export const isEffectTier = (value: unknown): value is EffectTier =>
   value === "high" || value === "mid" || value === "low";
 
 const FORCED_KEY = "stocklist-effects-forced";
+/** Where a step down of the scene is remembered for the next visits (quality.ts). */
+export const KEPT_KEY = "stocklist-effects";
+/** Where the session keeps a step down of the theme change (theme/tier.ts). */
+export const THEME_TIER_KEY = "stocklist-theme-tier";
 
 /**
  * The tier that holds: what the address asks for, or else what it asked for earlier in the
@@ -42,14 +46,14 @@ const readAsked = () => {
   );
 };
 
-interface Read {
-  forced: EffectTier | undefined;
-  startsOver: boolean;
-}
+let read: { forced: EffectTier | undefined } | undefined;
 
-let read: Read | undefined;
-
-const getRead = (): Read => {
+/**
+ * Read once, and by whoever asks first: the theme switcher on any page, or the scene. That is
+ * also where `auto` is carried out, so that it does not wait for the page that the remembered
+ * tier is for.
+ */
+const getRead = () => {
   if (read) {
     return read;
   }
@@ -64,18 +68,17 @@ const getRead = (): Read => {
   try {
     if (save === null) {
       sessionStorage.removeItem(FORCED_KEY);
+      sessionStorage.removeItem(THEME_TIER_KEY);
+      localStorage.removeItem(KEPT_KEY);
     } else if (save !== undefined) {
       sessionStorage.setItem(FORCED_KEY, save);
     }
   } catch {
     // Storage is blocked: it lasts for this page lifetime only.
   }
-  read = { forced, startsOver: asked === "auto" };
+  read = { forced };
   return read;
 };
 
 /** The tier the device is held to, whatever it can do. Undefined when it is graded. */
 export const getForced = () => getRead().forced;
-
-/** The address asks to forget what was remembered about the device. */
-export const isStartingOver = () => getRead().startsOver;

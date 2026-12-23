@@ -124,7 +124,7 @@ describe("taking a decision back", () => {
   });
 
   test("leaves a pick alone that another tab made before this card did", () => {
-    const picked = decided(handOf(["A"]), "right", ["A"]);
+    const picked = decided(handOf(["A", "B"]), "right", ["A"]);
     expect(picked && undone(picked.hand, ["A"])).toMatchObject({
       removed: false,
       way: "right",
@@ -132,12 +132,12 @@ describe("taking a decision back", () => {
   });
 
   test("takes nothing off that was taken off among the picks since", () => {
-    const picked = decided(handOf(["A"]), "right", []);
+    const picked = decided(handOf(["A", "B"]), "right", []);
     expect(picked && undone(picked.hand, [])).toMatchObject({ removed: false });
   });
 
   test("of a pass tells which symbol is no longer passed, and touches no pick", () => {
-    const passed = decided(handOf(["A"]), "left", ["B"]);
+    const passed = decided(handOf(["A", "C"]), "left", ["B"]);
     expect(passed && undone(passed.hand, ["B"])).toMatchObject({
       removed: false,
       symbol: "A",
@@ -145,15 +145,22 @@ describe("taking a decision back", () => {
     });
   });
 
-  test("works after the last card, and one at a time back to the first", () => {
-    const first = decided(handOf(["A", "B"]), "left", []);
-    const last = first && decided(first.hand, "right", []);
-    const back = last && undone(last.hand, ["B"]);
+  test("goes one at a time, back to the first card", () => {
+    const first = decided(handOf(["A", "B", "C"]), "left", []);
+    const second = first && decided(first.hand, "right", []);
+    const back = second && undone(second.hand, ["B"]);
     expect(back).toMatchObject({ removed: true, symbol: "B" });
     expect(back && undone(back.hand, [])).toMatchObject({
       symbol: "A",
       way: "left",
     });
+  });
+
+  test("is not there to do once the last card is decided", () => {
+    const first = decided(handOf(["A", "B"]), "left", []);
+    const last = first && decided(first.hand, "right", []);
+    expect(last?.hand.decided).toHaveLength(2);
+    expect(last && undone(last.hand, ["B"])).toBeNull();
   });
 });
 

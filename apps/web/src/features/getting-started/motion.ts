@@ -4,9 +4,7 @@
  * asked for, none of it runs.
  *
  * Markup takes part by data attributes:
- * - `data-flip="key"`: carried from where the same key was before the change. With
- *   `data-flip-size` it also grows or shrinks from its size there.
- * - `data-from="key"`: comes out of the element that had that key before the change.
+ * - `data-flip="key"`: carried from where the same key was before the change.
  * - `data-leave`: fades out before a step change, and back in when the step returns.
  * - `data-unfold`: a list whose `data-row` rows come out from under its heading in a new step.
  * - `data-token="symbol"`: a pick's place on the watchlist.
@@ -22,8 +20,6 @@ const TAKE_OVER_MS = 220;
 const AFTER_HEADINGS_MS = 240;
 const FADE_GAP_MS = 14;
 const FLY_MS = 360;
-/** Later ones start together: a long list must not keep anyone waiting. */
-const MAX_STAGGERED = 14;
 
 const still = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -41,10 +37,6 @@ const fading = (duration: number, delay = 0): KeyframeAnimationOptions => ({
   easing: "ease-out",
   fill: "backwards",
 });
-
-/** The transform that puts something drawn at `to` where, and at the size, it was at `from`. */
-const shift = (from: DOMRect, to: DOMRect) =>
-  `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width || 1}, ${from.height / to.height || 1})`;
 
 const isDrawn = ({ height }: DOMRect) => height > 0;
 
@@ -120,57 +112,39 @@ export const rowsIn = (list: HTMLElement) => [
   ...list.querySelectorAll<HTMLElement>("[data-row]"),
 ];
 
-/** Carries what survived from where it was to where it is now, and brings in what is new. */
+/** Carries what survived from where it was to where it is now, and brings out the new rows. */
 export const settle = (root: HTMLElement, before: Places) => {
   if (still()) {
     return;
   }
   // Read every place before anything moves.
-  const moves = [
-    ...root.querySelectorAll<HTMLElement>("[data-flip], [data-from]"),
-  ].map((element) => {
-    const { flip = "", flipSize, from: source = "" } = element.dataset;
-    const own = before.get(flip);
-    return {
+  const moves = [...root.querySelectorAll<HTMLElement>("[data-flip]")].map(
+    (element) => ({
       element,
-      from: own ?? before.get(source),
-      grows: flipSize !== undefined || !own,
-      isNew: !own,
+      from: before.get(element.dataset.flip ?? ""),
       to: element.getBoundingClientRect(),
-    };
-  });
+    })
+  );
   const lists = [...root.querySelectorAll<HTMLElement>("[data-unfold]")].map(
     (list) => inSight(rowsIn(list))
   );
   for (const rows of lists) {
     slideOut(rows, AFTER_HEADINGS_MS);
   }
-  let born = 0;
-  for (const { element, from, grows, isNew, to } of moves) {
-    // A survivor that ends out of sight is still seen leaving.
-    if (
-      !from ||
-      !isDrawn(to) ||
-      !(isInSight(to) || (!isNew && isInSight(from)))
-    ) {
+  for (const { element, from, to } of moves) {
+    // Only what was there before moves. One that ends out of sight is still seen leaving.
+    if (!from || !isDrawn(to) || !(isInSight(to) || isInSight(from))) {
       continue;
     }
-    const start = grows
-      ? shift(from, to)
-      : shift(from, new DOMRect(to.x, to.y, from.width, from.height));
-    const delay = isNew ? Math.min(born, MAX_STAGGERED) * ROW_GAP_MS : 0;
-    born += isNew ? 1 : 0;
     element.animate(
       [
         {
-          opacity: isNew ? 0 : 1,
-          transform: start,
-          transformOrigin: "0 0",
+          opacity: 1,
+          transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)`,
         },
-        { offset: 0.15, opacity: 1 },
-        { opacity: 1, transform: "none", transformOrigin: "0 0" },
+        { opacity: 1, transform: "none" },
       ],
-      moving(MOVE_MS, delay)
+      moving(MOVE_MS)
     );
   }
 };

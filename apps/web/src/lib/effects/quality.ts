@@ -1,4 +1,4 @@
-import { getForced, isEffectTier, isStartingOver } from "./forced";
+import { KEPT_KEY, getForced, isEffectTier } from "./forced";
 import type { EffectTier } from "./forced";
 import { QUALITY, TUNING } from "./tuning";
 import type { Quality } from "./tuning";
@@ -40,8 +40,6 @@ export interface Grade {
   suspect: boolean;
   tier: EffectTier;
 }
-
-const KEPT_KEY = "stocklist-effects";
 
 const HIGHER: Record<EffectTier, EffectTier> = {
   high: "high",
@@ -159,9 +157,7 @@ let state: Grade | undefined;
 const listeners = new Set<() => void>();
 
 const begin = (): Grade => {
-  if (isStartingOver()) {
-    keep(undefined);
-  }
+  // Before anything remembered is read: the address may ask to forget it.
   const forced = getForced();
   if (forced) {
     return startGrade(forced, { suspect: false, tier: forced });

@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { useState } from "react";
 
 /** Company logos by symbol, from Elbstream. */
-const logoOf = (symbol: string) =>
+export const logoOf = (symbol: string) =>
   `https://api.elbstream.com/logos/symbol/${encodeURIComponent(symbol)}?size=128`;
 
 /** A company's own logo, or the start of its symbol where there is none. */

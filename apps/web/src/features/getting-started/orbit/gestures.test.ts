@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { createPushes } from "./gestures";
+import { createPushes, pixelsOf } from "./gestures";
 import type { Pushes } from "./gestures";
 
 /** A trackpad sends a scroll about every 16 ms. */
@@ -86,5 +86,24 @@ describe("a sideways scroll on the trackpad", () => {
     const stepOf = createPushes();
     expect(stepsOf(stepOf, [30, 30, 20])).toEqual([]);
     expect(stepsOf(stepOf, [30, 30, 20], 1000)).toEqual([]);
+  });
+});
+
+describe("a wheel that does not count in pixels", () => {
+  const PAGE = 800;
+
+  test("pixels are taken as they are", () => {
+    expect(pixelsOf(37, 0, PAGE)).toBe(37);
+  });
+
+  test("a notch in lines is a step, where three lines for pixels would be none", () => {
+    expect(createPushes()(3, 0)).toBe(0);
+    expect(createPushes()(pixelsOf(3, 1, PAGE), 0)).toBe(1);
+    expect(createPushes()(pixelsOf(-3, 1, PAGE), 0)).toBe(-1);
+  });
+
+  test("a page is as wide as the canvas, and a step", () => {
+    expect(pixelsOf(1, 2, PAGE)).toBe(PAGE);
+    expect(createPushes()(pixelsOf(-1, 2, PAGE), 0)).toBe(-1);
   });
 });

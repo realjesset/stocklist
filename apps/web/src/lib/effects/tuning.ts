@@ -91,6 +91,35 @@ export const TUNING = {
   },
   /** Steps there are to take, from high to low. After those nothing is left to find out. */
   steps: 2,
+  /**
+   * The theme change, which grades itself on its own frames (theme/tier.ts). Its budgets are
+   * multiples of the display's frame interval: 28, 24 and 40 ms at 60 Hz.
+   */
+  theme: {
+    /** A frame of more intervals than this is late. */
+    lateFrame: 1.7,
+    /**
+     * Changes in a row that have to run late for the tier to step down. One alone can be the
+     * page's doing, not the device's: fonts arriving, or a cap on the display that began since
+     * it was last measured.
+     */
+    lateRuns: 2,
+    /**
+     * A change with this share of late frames ran late: three in twenty. A few stray ones, from
+     * a garbage collection or another program, do not make it so.
+     */
+    lateShare: 0.15,
+    /** Frames have to add up to this long to be judged at all. */
+    minSampledMs: 300,
+    /** Idle frames timed to learn the display's interval. */
+    refreshSamples: 10,
+    /** An average frame longer than this steps straight down to low: the next tap is smooth. */
+    severeAverage: 2.4,
+    /** So long as this share of its frames ran late. One stall makes a long average by itself. */
+    severeShare: 0.5,
+    /** A change whose average frame is longer than this ran late. */
+    slowAverage: 1.45,
+  },
   /** What makes a second of frames slow. The averages are in display intervals. */
   window: {
     /** No frame counts for more: one stall is one late frame. */

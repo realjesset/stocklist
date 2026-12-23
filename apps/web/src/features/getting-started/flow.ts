@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 
-import type { Catalogue, Histories } from "./catalogue";
+import type { Catalogue } from "./catalogue";
 import type { Section } from "./model";
 
 const STEPS = ["categories", "stocks"] as const;
@@ -20,11 +20,6 @@ export interface FlowProps {
   catalogue: Catalogue;
   /** Ids of the chosen categories. */
   chosen: ReadonlySet<string>;
-  /**
-   * For the stocks in the sections, and only asked for by a step that draws charts. When they
-   * did not load, the catalogue is incomplete, and its `onRetry` asks for them again.
-   */
-  histories: Histories;
   onBack: () => void;
   /** Leaves getting started, with something picked or without. */
   onFinish: () => void;

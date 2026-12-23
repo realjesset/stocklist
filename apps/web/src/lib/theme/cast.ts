@@ -2,7 +2,7 @@ import type { EffectTier } from "@/lib/effects/forced";
 
 import { reachOf } from "./effect";
 import type { Point, ThemeEffect } from "./effect";
-import { getEffectTier, subscribeEffectTier } from "./tier";
+import { getThemeTier, subscribeThemeTier } from "./tier";
 
 /*
  * The change of theme: the new one opens in a circle from the switcher, with
@@ -77,8 +77,8 @@ const getShadow = (): HTMLCanvasElement | undefined => {
 };
 
 // A device that has stepped down to the tier without a shadow gives its canvas back.
-subscribeEffectTier(() => {
-  if (!CAST_SPECS[getEffectTier()].shadow && cachedShadow) {
+subscribeThemeTier(() => {
+  if (!CAST_SPECS[getThemeTier()].shadow && cachedShadow) {
     cachedShadow.remove();
     cachedShadow.width = 0;
     cachedShadow.height = 0;
@@ -88,14 +88,14 @@ subscribeEffectTier(() => {
 
 /** Draws the shadow ring ahead of the first tap, on the tiers that have one. */
 export const warmCast = () => {
-  if (CAST_SPECS[getEffectTier()].shadow) {
+  if (CAST_SPECS[getThemeTier()].shadow) {
     getShadow();
   }
 };
 
 /** Prepares a cast that opens from `origin`. */
 export const createCast = (origin: Point): ThemeEffect => {
-  const spec = CAST_SPECS[getEffectTier()];
+  const spec = CAST_SPECS[getThemeTier()];
   const shadow = spec.shadow ? getShadow() : undefined;
   const owner = Symbol("cast");
   shadowOwner = owner;

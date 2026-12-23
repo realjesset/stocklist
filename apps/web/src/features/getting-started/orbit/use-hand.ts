@@ -5,6 +5,7 @@ import type { FlowProps } from "../flow";
 import { forgetPassed, pass, unpass, usePassed } from "../passed";
 import { dealHand, decided, redealt, undone, withoutUnchosen } from "./hand";
 import type { Way } from "./hand";
+import { isOwnKey } from "./keys";
 
 /** The cards, what was decided on them, and the keys that decide. */
 export const useHand = (
@@ -52,7 +53,7 @@ export const useHand = (
     setDealt(result.hand);
   };
   const undo = () => {
-    // Not from the picks: the cards are out of sight there.
+    // Not from the picks, looked over before the last card either: the cards are out of sight.
     const result = over ? null : undone(hand, picked);
     if (!result) {
       return;
@@ -76,19 +77,7 @@ export const useHand = (
   };
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    const { target } = event;
-    if (
-      event.defaultPrevented ||
-      event.repeat ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      // On another control, such as the theme switcher, the keys are that one's.
-      (target !== document.body &&
-        !(
-          target instanceof Node && scopeRef.current?.contains(target) === true
-        ))
-    ) {
+    if (event.repeat || !isOwnKey(event, scopeRef.current)) {
       return;
     }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {

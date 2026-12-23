@@ -5,9 +5,9 @@ export interface Point {
 
 /**
  * The size of the area that fixed elements fill: the viewport without a scrollbar that takes
- * up room of its own. The canvases laid over the page are sized to it.
+ * up room of its own.
  */
-export const viewportSize = () => ({
+const viewportSize = () => ({
   height: document.documentElement.clientHeight,
   width: document.documentElement.clientWidth,
 });

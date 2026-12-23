@@ -1,5 +1,5 @@
 import "./swipe.css";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { createMonitor, watchMotion } from "@/lib/effects/monitor";
 import type { Monitor } from "@/lib/effects/monitor";
@@ -12,6 +12,7 @@ import {
 } from "@/lib/effects/quality";
 import { useAppliedTheme } from "@/lib/theme/store";
 
+import { useHistories } from "../catalogue";
 import type { FlowProps } from "../flow";
 import { Answers } from "./answers";
 import { RANGES } from "./chart";
@@ -53,8 +54,7 @@ const placeOf = (offset: number, way: Way | undefined): Place => {
 
 const Deck = ({ flow }: { flow: FlowProps }) => {
   const {
-    catalogue: { incomplete, onRetry, prices },
-    histories,
+    catalogue: { onRetry, prices, pricesFailed },
     onBack,
     onFinish,
     picked,
@@ -149,6 +149,13 @@ const Deck = ({ flow }: { flow: FlowProps }) => {
   } = useHand(flow, { onMotion: watch, scopeRef: rootRef });
   const [range, setRange] = useState<Range>(RANGES[2]);
   const wasOver = useRef(over);
+  // For the cards of this hand and no others: one kept from a category that another tab took
+  // off is among them, and the stocks that are not dealt are not.
+  const charted = useMemo(
+    () => hand.cards.map(({ stock }) => stock.symbol),
+    [hand.cards]
+  );
+  const { histories, refetch: retryHistories } = useHistories(charted);
 
   // Swapping Answers and More removes the focused button: move focus to the heading.
   useLayoutEffect(() => {
@@ -189,12 +196,12 @@ const Deck = ({ flow }: { flow: FlowProps }) => {
                   // By the deal as well: a stock that comes round again is a card of its own, not
                   // the one that flew out and is still at the side.
                   key={`${hand.round}:${symbol}`}
-                  bars={
+                  card={item}
+                  history={
                     histories === null || histories === "failed"
                       ? histories
                       : histories.get(symbol)
                   }
-                  card={item}
                   onDecide={decide}
                   onDragEnd={() => {
                     draggingRef.current = false;
@@ -210,11 +217,17 @@ const Deck = ({ flow }: { flow: FlowProps }) => {
                     );
                   }}
                   onRange={setRange}
-                  onRetry={incomplete ? onRetry : undefined}
+                  onRetry={() => {
+                    onRetry();
+                    if (histories === "failed") {
+                      void retryHistories();
+                    }
+                  }}
                   place={placeOf(offset, hand.decided[index]?.way)}
                   range={range}
                   snapshot={prices.get(symbol)}
                   teaches={index === 0 && at === 0}
+                  unpriced={pricesFailed}
                   zIndex={hand.cards.length - index}
                 />
               );

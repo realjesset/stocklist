@@ -1,7 +1,8 @@
 import { cn } from "cn";
 import { useMemo, useState } from "react";
 
-import type { Bar, Snapshot } from "@/lib/api/queries";
+import { logoOf } from "@/components/stock-logo";
+import type { Snapshot, StockHistory } from "@/lib/api/queries";
 import { moveOf, priceOf, toMove } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 
@@ -17,21 +18,24 @@ import { useDrag } from "./use-drag";
 export type Place = "0" | "1" | "2" | "3" | Way;
 
 /**
- * A company's own logo, or its ticker where there is none in `public/logos`.
- *
- * The files there are copies, made on 2026-12-23 for the stocks the categories held that day:
- * Elbstream's logos (elbstream.com), and Financial Modeling Prep's for ANT, BRK.B, HONA, MNST and
- * SPCX, each drawn onto a tile of 192 pixels. Elbstream's free terms ask for a link back on every
- * page that shows a logo, and for a licence to serve them from one's own domain.
+ * Where a logo is looked for, in turn: the copy in `public/logos`, then where the watchlist
+ * gets its logos (components/stock-logo.tsx). The lists change overnight, and a pick can be in
+ * none of them: such a stock has no copy.
  */
-export const Logo = ({
-  className,
-  symbol,
-}: {
+const SOURCES = [
+  (symbol: string) => `/logos/${encodeURIComponent(symbol)}.webp`,
+  logoOf,
+];
+
+interface LogoProps {
   className?: string;
   symbol: string;
-}) => {
-  const [missing, setMissing] = useState(false);
+}
+
+const CompanyLogo = ({ className, symbol }: LogoProps) => {
+  /** How many of the sources had none. */
+  const [missing, setMissing] = useState(0);
+  const source = SOURCES[missing]?.(symbol);
   return (
     <span
       aria-hidden="true"
@@ -40,17 +44,17 @@ export const Logo = ({
         className
       )}
     >
-      {missing ? (
+      {source === undefined ? (
         symbol.slice(0, 4)
       ) : (
         <img
-          src={`/logos/${encodeURIComponent(symbol)}.webp`}
+          src={source}
           alt=""
           width={192}
           height={192}
           draggable={false}
           onError={() => {
-            setMissing(true);
+            setMissing((count) => count + 1);
           }}
           className="size-full"
         />
@@ -58,6 +62,20 @@ export const Logo = ({
     </span>
   );
 };
+
+/**
+ * A company's own logo, or its ticker where there is none to be had. Another symbol starts
+ * over: that one may have a logo.
+ *
+ * The files in `public/logos` are copies, made on 2026-12-23 for the stocks the categories held
+ * that day: Elbstream's logos (elbstream.com), and Financial Modeling Prep's for ANT, BRK.B,
+ * HONA, MNST and SPCX, each drawn onto a tile of 192 pixels. Elbstream's free terms ask for a
+ * link back on every page that shows a logo, and for a licence to serve them from one's own
+ * domain.
+ */
+export const Logo = ({ className, symbol }: LogoProps) => (
+  <CompanyLogo key={symbol} symbol={symbol} className={className} />
+);
 
 const ARROWS: Record<Move["dir"], string> = { down: "▼", flat: "", up: "▲" };
 
@@ -115,12 +133,17 @@ const Retry = ({ onRetry }: { onRetry: () => void }) => (
   </button>
 );
 
-type Bars = readonly Bar[] | "failed" | null | undefined;
-type OnRetry = (() => void) | undefined;
+type History = StockHistory | "failed" | null | undefined;
 
 /** In the place of the chart: on its way, not to be had, or to be asked for again. */
-const NoChart = ({ bars, onRetry }: { bars: Bars; onRetry: OnRetry }) => {
-  if (bars === "failed" && onRetry) {
+const NoChart = ({
+  history,
+  onRetry,
+}: {
+  history: History;
+  onRetry: () => void;
+}) => {
+  if (history === "failed") {
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3 text-center text-sm">
         <p>Price history did not load</p>
@@ -130,7 +153,7 @@ const NoChart = ({ bars, onRetry }: { bars: Bars; onRetry: OnRetry }) => {
   }
   return (
     <p className="absolute inset-0 grid place-items-center text-sm">
-      {bars === null ? (
+      {history === null ? (
         <span className="swipe-waiting h-1 w-2/3 rounded-full bg-current" />
       ) : (
         "No price history"
@@ -140,8 +163,8 @@ const NoChart = ({ bars, onRetry }: { bars: Bars; onRetry: OnRetry }) => {
 };
 
 export const StockCard = ({
-  bars,
   card: { category, stock },
+  history,
   onDecide,
   onDragEnd,
   onDragStart,
@@ -152,24 +175,27 @@ export const StockCard = ({
   range,
   snapshot,
   teaches,
+  unpriced,
   zIndex,
 }: {
-  /** By the day, oldest first. Null while they load, and undefined when there are none. */
-  bars: Bars;
   card: Card;
+  /** Its bars by the day. Null while they load, and undefined when there are none. */
+  history: History;
   onDecide: (way: Way) => void;
   onDragEnd?: () => void;
   onDragStart?: () => void;
   /** How far it is dragged to a side: from -1 for left to 1 for right. */
   onLean: (lean: number) => void;
   onRange: (range: Range) => void;
-  /** Asks again for the prices or the bars that did not load. Undefined when all of them did. */
-  onRetry: OnRetry;
+  /** Asks again for the prices and the bars that did not load. */
+  onRetry: () => void;
   place: Place;
   range: Range;
   snapshot: Snapshot | null | undefined;
   /** It rocks once, to show that it can be swiped. */
   teaches: boolean;
+  /** The prices did not load. A stock that has none for another reason is not asked for again. */
+  unpriced: boolean;
   zIndex: number;
 }) => {
   const drag = useDrag({
@@ -183,10 +209,10 @@ export const StockCard = ({
   const day = moveOf(snapshot);
   const values = useMemo(
     () =>
-      bars === null || bars === undefined || bars === "failed"
+      history === null || history === undefined || history === "failed"
         ? []
-        : valuesOf(bars, snapshot, range),
-    [bars, range, snapshot]
+        : valuesOf(history, snapshot, range),
+    [history, range, snapshot]
   );
   const change = changeOver(values);
 
@@ -229,14 +255,14 @@ export const StockCard = ({
           </p>
         )}
         {/* Without a price, in the place of its change. One asks for all that is missing. */}
-        {snapshot === null && onRetry && bars !== "failed" && (
+        {snapshot === null && unpriced && history !== "failed" && (
           <Retry onRetry={onRetry} />
         )}
       </div>
       {/* Isolated: its text lies over the chart, but under the stamps. */}
       <div className="swipe-panel relative isolate min-h-0 flex-1 overflow-hidden">
         {change === null ? (
-          <NoChart bars={bars} onRetry={onRetry} />
+          <NoChart history={history} onRetry={onRetry} />
         ) : (
           <>
             <p className="absolute top-3 left-4 z-1 text-sm tabular-nums">

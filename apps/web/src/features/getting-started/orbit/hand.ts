@@ -65,11 +65,15 @@ export const decided = (hand: Hand, way: Way, picked: readonly string[]) => {
   };
 };
 
-/** The last decision is taken back, and its card is in front again. Null when there is none. */
+/**
+ * The last decision is taken back, and its card is in front again. Null when there is none, and
+ * once the last card is decided: the picks are looked over then, with the cards out of sight.
+ */
 export const undone = (hand: Hand, picked: readonly string[]) => {
-  const card = hand.cards[hand.decided.length - 1];
+  const front = hand.decided.length;
+  const card = hand.cards[front - 1];
   const last = hand.decided.at(-1);
-  if (!card || !last) {
+  if (!card || !last || !hand.cards[front]) {
     return null;
   }
   const { symbol } = card.stock;

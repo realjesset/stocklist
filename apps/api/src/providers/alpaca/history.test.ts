@@ -40,6 +40,12 @@ let answer: (query: URLSearchParams) => AlpacaPage = () => ({
 
 const fetching = spyOn(globalThis, "fetch");
 
+/** Alpaca's keys as they were: the other tests in this process get them back. */
+const keys = {
+  id: Bun.env.ALPACA_API_KEY_ID,
+  secret: Bun.env.ALPACA_API_SECRET_KEY,
+};
+
 /** A `fetch` that answers every address by itself. */
 const answering = (respond: (url: URL) => Response): typeof fetch =>
   Object.assign(
@@ -75,6 +81,16 @@ afterEach(() => {
 
 afterAll(() => {
   fetching.mockRestore();
+  if (keys.id === undefined) {
+    delete Bun.env.ALPACA_API_KEY_ID;
+  } else {
+    Bun.env.ALPACA_API_KEY_ID = keys.id;
+  }
+  if (keys.secret === undefined) {
+    delete Bun.env.ALPACA_API_SECRET_KEY;
+  } else {
+    Bun.env.ALPACA_API_SECRET_KEY = keys.secret;
+  }
 });
 
 /** Two days of bars for every symbol that is asked for. */

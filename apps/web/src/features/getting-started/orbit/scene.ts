@@ -13,6 +13,7 @@ import {
 import { createMonitor } from "@/lib/effects/monitor";
 import {
   getQuality,
+  getTier,
   isForced,
   isSuspect,
   reportStart,
@@ -219,8 +220,9 @@ const build = (
   const compile = async () => {
     compilation += 1;
     const current = compilation;
+    // Not after a failure either: three reports a shader that does not link and resolves.
     const isCurrent = () =>
-      !gone && lost === undefined && current === compilation;
+      !gone && !failed && lost === undefined && current === compilation;
     ready = false;
     pause();
     try {
@@ -260,7 +262,11 @@ const build = (
     const seconds = last === undefined ? FIRST_FRAME : (now - last) / 1000;
     last = now;
     // The lowest tier has nothing below it to step down to.
-    if (judged && !quality.rests && !monitor.frame(now, wheel.isMoving())) {
+    if (
+      judged &&
+      getTier() !== "low" &&
+      !monitor.frame(now, wheel.isMoving())
+    ) {
       wake();
       return;
     }
@@ -341,10 +347,6 @@ const build = (
     () => {
       window.clearTimeout(lost);
       lost = undefined;
-      // Three uploads everything again but this: it was drawn, and there is nothing to upload.
-      surroundings.dispose();
-      surroundings = makeSurroundings(renderer);
-      scene.environment = surroundings.texture;
       void attempt(goOn);
     },
     { signal }
@@ -375,7 +377,12 @@ const build = (
     wake();
   });
 
+  /** Draws again with a context that came back. From here on nothing else waits for it. */
   const goOn = async () => {
+    // Three uploads everything again but this: it was drawn, and there is nothing to upload.
+    surroundings.dispose();
+    surroundings = makeSurroundings(renderer);
+    scene.environment = surroundings.texture;
     if (await compile()) {
       monitor.hold();
       layOut();

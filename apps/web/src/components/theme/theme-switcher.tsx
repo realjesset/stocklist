@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { useEffect, useId, useRef } from "react";
 import type { MouseEvent } from "react";
 
+import { FLOWER } from "@/lib/theme/flower";
 import { getThemeState, otherMode, useSelectedTheme } from "@/lib/theme/store";
 import type { Mode, Skin } from "@/lib/theme/store";
 import { changeTheme, warmTransitions } from "@/lib/theme/transition";
@@ -20,9 +21,7 @@ const SKIN_FONTS = [
   '1em "Bricolage Grotesque Variable"',
 ];
 
-// A fat, scalloped sun and a moon with its planet, for the orbit side.
-const ORBIT_SUN =
-  "M12 1.5a3.4 3.4 0 0 1 5.3 2.2 3.4 3.4 0 0 1 3 5 3.4 3.4 0 0 1 0 6.6 3.4 3.4 0 0 1-3 5 3.4 3.4 0 0 1-5.3 2.2 3.4 3.4 0 0 1-5.3-2.2 3.4 3.4 0 0 1-3-5 3.4 3.4 0 0 1 0-6.6 3.4 3.4 0 0 1 3-5A3.4 3.4 0 0 1 12 1.5z";
+// For the orbit side: its flower is the sun, and this is a moon with its planet.
 const ORBIT_MOON =
   "M10.5 3.2a9 9 0 1 0 10.3 10.3 7.4 7.4 0 0 1-10.3-10.3zM18.5 3a2.75 2.75 0 1 1 0 5.5 2.75 2.75 0 0 1 0-5.5z";
 
@@ -59,7 +58,7 @@ const ModeIcon = ({ mode, skin }: { mode: Mode; skin: Skin }) => {
         </>
       ) : (
         <>
-          <OrbitIcon path={ORBIT_SUN} className={sun} />
+          <OrbitIcon path={FLOWER} className={sun} />
           <OrbitIcon path={ORBIT_MOON} className={moon} />
         </>
       )}

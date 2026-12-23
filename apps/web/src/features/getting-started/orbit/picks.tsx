@@ -4,6 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { moveOf } from "@/lib/stocks/figures";
 
+import { Incomplete } from "../failed";
 import type { FlowProps } from "../flow";
 import { stocksBy } from "../model";
 import { usePassed } from "../passed";
@@ -16,7 +17,7 @@ const COLLECTED = 4;
 /** What was picked so far, to look over once the cards are through. */
 export const Picks = ({
   flow: {
-    catalogue: { prices, stocks },
+    catalogue: { incomplete, onRetry, prices, stocks },
     onToggleStock,
     picked,
   },
@@ -38,6 +39,12 @@ export const Picks = ({
           ? "Have another go, or leave it for later."
           : "Tap one to take it off."}
       </p>
+      {/* The names and the changes below are what is missing. */}
+      {incomplete && picked.length > 0 && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          <Incomplete onRetry={onRetry} />
+        </p>
+      )}
       <ul className="mt-6 flex flex-wrap justify-center gap-x-3 gap-y-4">
         {stocksBy(picked, stocks).map(({ name, symbol }, index) => (
           <li key={symbol}>

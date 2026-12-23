@@ -16,7 +16,7 @@ import {
   useWatchlist,
 } from "@/lib/watchlist/store";
 
-import { useCatalogue, useHistories } from "./catalogue";
+import { useCatalogue } from "./catalogue";
 import { Classic } from "./classic";
 import { bare } from "./flow";
 import type { FlowProps, Step } from "./flow";
@@ -39,8 +39,6 @@ declare module "@tanstack/react-router" {
  * pressed: the second half of a double click is not meant for it.
  */
 const SETTLE_MS = 400;
-
-const NO_SYMBOLS: readonly string[] = [];
 
 /**
  * Choosing, in two steps. This saves what is picked and moves between the steps; how they look is
@@ -79,16 +77,6 @@ export const Picker = ({
   const chosen = useMemo(
     () => new Set(sections.map(({ category }) => category.id)),
     [sections]
-  );
-  const listed = useMemo(
-    () =>
-      sections
-        .flatMap(({ stocks }) => stocks ?? [])
-        .map(({ symbol }) => symbol),
-    [sections]
-  );
-  const { histories, refetch: retryHistories } = useHistories(
-    orbit && step === "stocks" ? listed : NO_SYMBOLS
   );
   // The stocks come from the categories: without any, start from those.
   const lost =
@@ -208,18 +196,13 @@ export const Picker = ({
   const flow: FlowProps = {
     catalogue: {
       ...loaded,
-      incomplete: loaded.incomplete || histories === "failed",
       onRetry: () => {
         // The button that was pressed goes away.
         rootRef.current?.querySelector("h1")?.focus({ preventScroll: true });
         loaded.onRetry();
-        if (histories === "failed") {
-          void retryHistories();
-        }
       },
     },
     chosen,
-    histories,
     onBack: () => {
       if (changing.current) {
         return;
