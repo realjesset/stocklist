@@ -23,8 +23,9 @@ export const Route = createFileRoute("/_app")({
   validateSearch: readView,
   search: {
     middlewares: [
-      retainSearchParams(["chart", "range", "stock"]),
+      // The first has the last word: what is kept can be a default too.
       stripSearchParams(DEFAULT_VIEW),
+      retainSearchParams(["chart", "range", "stock"]),
     ],
   },
   component: AppLayout,

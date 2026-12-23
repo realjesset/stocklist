@@ -2,11 +2,12 @@ import { cn } from "cn";
 import { memo, useMemo, useState } from "react";
 import type { PointerEvent } from "react";
 
-import type { Bar, Range } from "@/lib/api/queries";
+import type { Range } from "@/lib/api/queries";
 import { toneOf } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 
 import { merge } from "../chart";
+import type { Point } from "../figures";
 import type { ChartKind } from "../view";
 import { WITHIN_A_DAY, priceLines, readingOf, timeLabels } from "./axes";
 
@@ -33,7 +34,7 @@ interface Geometry {
   /** The dashed lines at round prices. */
   lines: readonly { price: number; text: string }[];
   /** What is drawn: the bars, or fewer of them put together. */
-  points: readonly Bar[];
+  points: readonly Point[];
   /** Where a bar begins, for the label under it. */
   startX: (index: number) => number;
   x: (index: number) => number;
@@ -41,7 +42,7 @@ interface Geometry {
 }
 
 const geometryOf = (
-  bars: readonly Bar[],
+  bars: readonly Point[],
   kind: ChartKind,
   base: number | null
 ): Geometry => {
@@ -154,7 +155,7 @@ const Reading = ({
   left,
   range,
 }: {
-  bar: Bar;
+  bar: Point;
   kind: ChartKind;
   left: number;
   range: Range;
@@ -186,7 +187,7 @@ export const LargeChart = ({
   move,
   range,
 }: {
-  bars: readonly Bar[];
+  bars: readonly Point[];
   /** The price the change is counted from, drawn as a dashed line. */
   base: number | null;
   className?: string;

@@ -1,5 +1,5 @@
 import { keepEachInMemory } from "../../lib/keep-each-in-memory";
-import type { Bar, Range, StockHistory } from "../contract";
+import type { Range, StockHistory } from "../contract";
 import {
   consolidatedUntil,
   daysAgo,
@@ -70,31 +70,42 @@ const readCalendar = keepEachInMemory<readonly Session[]>(
   { freshMs: 12 * 60 * MINUTE_MS, most: 1 }
 );
 
+/** The sessions that had opened by a moment, oldest first. */
+const sessionsBy = async (moment: number) => {
+  const today = daysAgo(0);
+  const calendars = await readCalendar([today]);
+  return (calendars.get(today) ?? []).filter(({ open }) => open <= moment);
+};
+
+/** Bars as Alpaca sends them, and how far they reach. */
+interface Reading {
+  bars: Record<string, schema.AlpacaBar[]>;
+  until: number;
+}
+
 const readSessions = async (
   symbols: readonly string[],
   range: keyof typeof SESSION_RANGES
-) => {
+): Promise<Reading> => {
   const { minutes, sessions: count } = SESSION_RANGES[range];
-  const until = consolidatedUntil();
-  const today = daysAgo(0);
-  const calendars = await readCalendar([today]);
+  const now = consolidatedUntil();
   // A session counts from its first whole bar on: before that, many stocks have none in it.
-  const sessions = (calendars.get(today) ?? [])
-    .filter(({ open }) => open + minutes * MINUTE_MS <= until)
-    .slice(-count);
+  const opened = await sessionsBy(now - minutes * MINUTE_MS);
+  const sessions = opened.slice(-count);
   const [first] = sessions;
   const last = sessions.at(-1);
   if (!first || !last) {
-    return {};
+    return { bars: {}, until: now };
   }
-  const bars = await readBars(symbols, {
-    end: Math.min(until, last.close),
+  const until = Math.min(now, last.close);
+  const read = await readBars(symbols, {
+    end: until,
     start: new Date(first.open).toISOString(),
     timeframe: `${minutes}Min`,
   });
   // What was traded before the open and after the close comes with it.
-  return Object.fromEntries(
-    Object.entries(bars).map(([symbol, all]) => [
+  const bars = Object.fromEntries(
+    Object.entries(read).map(([symbol, all]) => [
       symbol,
       all.filter((bar) => {
         const time = Date.parse(bar.t);
@@ -102,31 +113,45 @@ const readSessions = async (
       }),
     ])
   );
+  return { bars, until };
+};
+
+const readDays = async (
+  symbols: readonly string[],
+  range: keyof typeof LONG_RANGES
+): Promise<Reading> => {
+  const { days, timeframe } = LONG_RANGES[range];
+  const now = consolidatedUntil();
+  const [bars, opened] = await Promise.all([
+    readBars(symbols, { end: now, start: daysAgo(days), timeframe }),
+    sessionsBy(now),
+  ]);
+  // They hold regular trading only: nothing after a close is in them.
+  return { bars, until: Math.min(now, opened.at(-1)?.close ?? now) };
 };
 
 const isWithinSessions = (range: Range): range is keyof typeof SESSION_RANGES =>
   range in SESSION_RANGES;
 
 const readHistory = async (symbols: readonly string[], range: Range) => {
-  const read = isWithinSessions(range)
+  const { bars, until } = isWithinSessions(range)
     ? await readSessions(symbols, range)
-    : await readBars(symbols, {
-        end: consolidatedUntil(),
-        start: daysAgo(LONG_RANGES[range].days),
-        timeframe: LONG_RANGES[range].timeframe,
-      });
+    : await readDays(symbols, range);
   return new Map(
-    Object.entries(read)
-      .filter(([, bars]) => bars.length > 0)
-      .map(([symbol, bars]): [string, Bar[]] => [
+    Object.entries(bars)
+      .filter(([, all]) => all.length > 0)
+      .map(([symbol, all]): [string, Omit<StockHistory, "symbol">] => [
         symbol,
-        bars.map(({ c, h, l, o, t }) => ({
-          time: Date.parse(t),
-          open: o,
-          high: h,
-          low: l,
-          close: c,
-        })),
+        {
+          bars: all.map(({ c, h, l, o, t }) => ({
+            time: Date.parse(t),
+            open: o,
+            high: h,
+            low: l,
+            close: c,
+          })),
+          until,
+        },
       ])
   );
 };
@@ -156,7 +181,7 @@ export const getHistory = async (
 ): Promise<StockHistory[]> => {
   const read = await readKept[range](symbols);
   return symbols.flatMap((symbol) => {
-    const bars = read.get(symbol);
-    return bars === undefined ? [] : [{ symbol, bars }];
+    const history = read.get(symbol);
+    return history === undefined ? [] : [{ symbol, ...history }];
   });
 };

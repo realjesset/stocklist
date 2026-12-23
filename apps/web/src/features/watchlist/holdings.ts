@@ -9,7 +9,7 @@ import {
   snapshotsQuery,
   stocksBySymbolsQuery,
 } from "@/lib/api/queries";
-import type { Bar, Range, Snapshot } from "@/lib/api/queries";
+import type { Range, Snapshot, StockHistory } from "@/lib/api/queries";
 import { BLANK, changeOf, toMove } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 import { usePrices } from "@/lib/stocks/prices";
@@ -36,8 +36,8 @@ const BLOCK = 20;
  * that takes them one by one is only drawn again for news about its own stock.
  */
 export interface Holding {
-  /** As they were asked for, oldest first. Undefined while they load, null when there are none. */
-  bars: readonly Bar[] | null | undefined;
+  /** The bars as they were asked for. Undefined while they load, null when there are none. */
+  history: StockHistory | null | undefined;
   /** Blank until it has loaded. */
   name: string;
   /** What the bars cover: the range before the one asked for, for as long as that one loads. */
@@ -99,32 +99,31 @@ const useBars = (
   needed: ReadonlySet<string>
 ) => {
   const queryClient = useQueryClient();
-  const [ranges, setRanges] = useState({ asked, before: asked });
-  const blocks = useMemo(() => blocksOf(symbols), [symbols]);
-  if (ranges.asked !== asked) {
-    // One that was left before it had loaded was never on the page.
-    const wasShown = blocks.some(
-      (block) =>
-        queryClient.getQueryData(historyQuery(block, ranges.asked).queryKey) !==
-        undefined
-    );
-    setRanges({ asked, before: wasShown ? ranges.asked : ranges.before });
+  // The latest first. Each block falls back on the last one it has bars for.
+  const [ranges, setRanges] = useState<readonly Range[]>([asked]);
+  if (ranges[0] !== asked) {
+    setRanges([asked, ...ranges.filter((range) => range !== asked)]);
   }
+  const blocks = useMemo(() => blocksOf(symbols), [symbols]);
   const answers = useQueries({
     queries: blocks.map((block) => ({
       ...historyQuery(block, asked),
       enabled: block.some((symbol) => needed.has(symbol)),
       // Until the range asked for is here, the charts stay on the one before it.
       placeholderData: () =>
-        queryClient.getQueryData(historyQuery(block, ranges.before).queryKey),
+        ranges
+          .map((range) =>
+            queryClient.getQueryData(historyQuery(block, range).queryKey)
+          )
+          .find((history) => history !== undefined),
     })),
   });
 
-  const bars = new Map<string, Pick<Holding, "bars" | "range">>();
+  const bars = new Map<string, Pick<Holding, "history" | "range">>();
   for (const [index, block] of blocks.entries()) {
     const answer = answers.at(index);
     const read = new Map(
-      answer?.data?.stocks.map((stock) => [stock.symbol, stock.bars])
+      answer?.data?.stocks.map((stock) => [stock.symbol, stock])
     );
     // Whatever an answer leaves out has no bars.
     const settled =
@@ -132,7 +131,7 @@ const useBars = (
       (answer.data !== undefined || answer.isLoadingError);
     for (const symbol of block) {
       bars.set(symbol, {
-        bars: read.get(symbol) ?? (settled ? null : undefined),
+        history: read.get(symbol) ?? (settled ? null : undefined),
         range: answer?.data?.range ?? asked,
       });
     }
@@ -179,7 +178,7 @@ export const useHoldings = ({
     [names.data]
   );
   const stocks = symbols.map((symbol): Holding => ({
-    bars: bars.get(symbol)?.bars,
+    history: bars.get(symbol)?.history,
     name: nameOf.get(symbol) ?? BLANK,
     range: bars.get(symbol)?.range ?? asked,
     snapshot: prices.prices.get(symbol),

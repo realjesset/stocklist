@@ -7,6 +7,8 @@ interface KeepEachOptions {
 
 interface Kept<T> {
   freshUntil: number;
+  /** It is no longer being loaded. */
+  settled: boolean;
   /** Undefined for a key that `load` found nothing for. */
   value: Promise<T | undefined>;
 }
@@ -34,9 +36,10 @@ export const keepEachInMemory = <T>(
     return all.get(key);
   };
 
-  const forgetIfFailed = async (key: string, entry: Kept<T>) => {
+  const settle = async (key: string, entry: Kept<T>) => {
     try {
       await entry.value;
+      entry.settled = true;
     } catch {
       // Whoever asked for it gets the error. By now a later load may have taken its place.
       if (kept.get(key) === entry) {
@@ -54,11 +57,15 @@ export const keepEachInMemory = <T>(
     if (missing.length > 0) {
       const batch = load(missing);
       for (const key of missing) {
-        const entry = { freshUntil: now + freshMs, value: loadOne(key, batch) };
+        const entry = {
+          freshUntil: now + freshMs,
+          settled: false,
+          value: loadOne(key, batch),
+        };
         // Taken out first, so that the map stays in the order things were loaded in.
         kept.delete(key);
         kept.set(key, entry);
-        void forgetIfFailed(key, entry);
+        void settle(key, entry);
       }
     }
     const asked = keys.map((key) => ({ key, value: kept.get(key)?.value }));
@@ -72,12 +79,14 @@ export const keepEachInMemory = <T>(
         }
       })
     );
-    // Only now: a load that fails takes nothing else with it, and one under way stays shared.
-    for (const key of kept.keys()) {
+    // Only now: a load that fails takes nothing else with it. One under way stays shared.
+    for (const [key, { settled }] of kept) {
       if (kept.size <= most) {
         break;
       }
-      kept.delete(key);
+      if (settled) {
+        kept.delete(key);
+      }
     }
     return found;
   };

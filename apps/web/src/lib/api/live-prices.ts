@@ -164,26 +164,32 @@ const watchPrices = (
   };
 };
 
+/** The last trade of every stock ever followed. It outlives the page: a price never goes back. */
+let lastPrices = NO_PRICES;
+
+const remember = (heard: ReadonlyMap<string, LivePrice>) => {
+  const next = new Map(lastPrices);
+  for (const [symbol, price] of heard) {
+    // They can come out of order, also from one drawing to the next.
+    if (price.time >= (next.get(symbol)?.time ?? 0)) {
+      next.set(symbol, price);
+    }
+  }
+  lastPrices = next;
+  return next;
+};
+
 /**
  * Follows the symbols, which may change at any time. Returns the last trade heard of each one,
  * also of those that are no longer followed.
  */
 export const useLivePrices = (symbols: readonly string[]) => {
-  const [prices, setPrices] = useState(NO_PRICES);
+  const [prices, setPrices] = useState(() => lastPrices);
   const watchRef = useRef<ReturnType<typeof watchPrices>>(undefined);
 
   useEffect(() => {
-    const watch = watchPrices((latest) => {
-      setPrices((before) => {
-        const next = new Map(before);
-        for (const [symbol, price] of latest) {
-          // They can come out of order, also from one drawing to the next.
-          if (price.time >= (before.get(symbol)?.time ?? 0)) {
-            next.set(symbol, price);
-          }
-        }
-        return next;
-      });
+    const watch = watchPrices((heard) => {
+      setPrices(remember(heard));
     });
     watchRef.current = watch;
     return watch.stop;

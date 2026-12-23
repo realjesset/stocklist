@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef } from "react";
 
 import { EmptyWatchlist } from "@/components/empty-watchlist";
+import { useHeight } from "@/lib/use-height";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useWatchlist } from "@/lib/watchlist/store";
 
@@ -9,7 +10,7 @@ import { ChartDefs } from "./chart";
 import { Desktop } from "./desktop";
 import { inOrder, useHoldings } from "./holdings";
 import type { PageProps } from "./page";
-import { Phone, STICKY_BAR_PX } from "./phone";
+import { Phone } from "./phone";
 
 /** The home page of someone who has picked: how their stocks are doing. */
 export const Watchlist = ({
@@ -25,9 +26,10 @@ export const Watchlist = ({
   const large =
     symbols.find((symbol) => symbol === view.stock) ?? symbols.at(0);
   const chosen = wide ? large : undefined;
+  const cover = useHeight();
   const holdings = useHoldings({
     chosen,
-    covered: wide ? 0 : STICKY_BAR_PX,
+    covered: cover.height,
     range: view.range,
     symbols,
   });
@@ -51,6 +53,7 @@ export const Watchlist = ({
       <ChartDefs />
       <Layout
         chosen={chosen}
+        coverRef={cover.measure}
         headingRef={headingRef}
         holdings={holdings}
         onView={onView}

@@ -1,5 +1,6 @@
-import type { Bar, Range } from "@/lib/api/queries";
+import type { Range } from "@/lib/api/queries";
 
+import type { Point } from "../figures";
 import type { ChartKind } from "../view";
 
 /* What the large chart writes beside its lines: round prices up the side, times along the bottom. */
@@ -67,13 +68,20 @@ const MOMENTS: Record<Range, Intl.DateTimeFormat> = {
   "5Y": newYork({ month: "long", year: "numeric" }),
 };
 
+const LAST_TRADE = newYork({
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  month: "short",
+});
+
 /** Ranges whose bars are shorter than a day: their times of day need a place. */
 export const WITHIN_A_DAY: readonly Range[] = ["1D", "1W"];
 
 const MOST_LABELS = 7;
 
 /** Labels for the bottom of the chart, each at the bar it starts with. */
-export const timeLabels = (bars: readonly Bar[], range: Range) => {
+export const timeLabels = (bars: readonly Point[], range: Range) => {
   const groups: { start: number; text: string }[] = [];
   for (const [index, { time }] of bars.entries()) {
     const text = MARKS[range].format(time);
@@ -93,7 +101,13 @@ export const timeLabels = (bars: readonly Bar[], range: Range) => {
 };
 
 /** One bar in words: when it was, and what the price did. */
-export const readingOf = (bar: Bar, kind: ChartKind, range: Range) => {
+export const readingOf = (bar: Point, kind: ChartKind, range: Range) => {
+  if (bar.isLastTrade === true) {
+    return {
+      figures: [{ name: "", text: dollarsOf(bar.close) }],
+      when: `Last trade, ${LAST_TRADE.format(bar.time)}`,
+    };
+  }
   const moment = MOMENTS[range].format(bar.time);
   const when = range === "1Y" ? `Week of ${moment}` : moment;
   return {

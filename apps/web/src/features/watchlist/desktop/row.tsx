@@ -73,7 +73,7 @@ const RowContent = ({
         near={near}
         className="w-16 xl:w-24"
       />
-      <PriceAndMove figures={figures} className="w-20" />
+      <PriceAndMove figures={figures} className="min-w-20" />
     </button>
   );
 };

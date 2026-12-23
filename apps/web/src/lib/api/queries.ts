@@ -33,7 +33,8 @@ type History = GetData<typeof client.api.history.get>;
 /** How far back a chart goes. */
 export type Range = History["range"];
 export type Article = GetData<typeof client.api.news.get>["articles"][number];
-export type Bar = History["stocks"][number]["bars"][number];
+export type StockHistory = History["stocks"][number];
+export type Bar = StockHistory["bars"][number];
 
 /** Sorted, so that the same symbols in another order are the same request. */
 const joined = (symbols: readonly string[]) => symbols.toSorted().join(",");

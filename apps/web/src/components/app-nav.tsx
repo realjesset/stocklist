@@ -36,7 +36,7 @@ export const AppNav = () => {
             // The page is what counts, whatever its charts are set to.
             activeOptions={{ includeSearch: false }}
             aria-label={name}
-            className="group grid h-13 place-items-center rounded-full pb-1 outline-hidden transition-[scale] duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 motion-reduce:transition-none"
+            className="group grid h-13 place-items-center rounded-full pb-1 outline-hidden transition-[scale] duration-150 focus-visible:ring-3 focus-visible:ring-primary-foreground/70 active:scale-90 motion-reduce:transition-none"
           >
             <HugeiconsIcon
               icon={icon}

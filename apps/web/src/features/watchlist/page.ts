@@ -1,5 +1,7 @@
 import type { RefObject } from "react";
 
+import type { useHeight } from "@/lib/use-height";
+
 import type { Holdings } from "./holdings";
 import type { View } from "./view";
 
@@ -7,6 +9,8 @@ import type { View } from "./view";
 export interface PageProps {
   /** The stock on the large chart, on a window that has room for one. */
   chosen: string | undefined;
+  /** For what stays over the rows while they scroll: those under it cannot be seen. */
+  coverRef: ReturnType<typeof useHeight>["measure"];
   /** For the page's `h1`, which takes the focus on the way in. */
   headingRef: RefObject<HTMLHeadingElement | null>;
   holdings: Holdings;

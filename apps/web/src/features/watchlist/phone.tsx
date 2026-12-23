@@ -19,12 +19,6 @@ import type { ChartKind } from "./view";
 /** The most candles that can be told apart in a chart this small. */
 const MOST_CANDLES = 14;
 
-/**
- * How much of the window the bar with the choices covers once it is stuck: a row under it cannot
- * be seen.
- */
-export const STICKY_BAR_PX = 60;
-
 /** A stock in one row: what it is, a small chart of how it went, and what it costs. */
 const CardContent = ({
   kind,
@@ -91,6 +85,7 @@ Card.displayName = "Card";
 
 /** One column of cards, two on a tablet, under a bar that stays while they scroll. */
 export const Phone = ({
+  coverRef,
   headingRef,
   holdings: { incomplete, near, observe, onRetry, overall, stocks },
   onView,
@@ -127,7 +122,10 @@ export const Phone = ({
         Edit
       </Link>
     </header>
-    <div className="sticky top-0 z-10 -mx-4 bg-background px-4 py-2">
+    <div
+      ref={coverRef}
+      className="sticky top-0 z-10 -mx-4 bg-background px-4 py-2"
+    >
       <div className="flex gap-2">
         <RangeChoice
           value={view.range}

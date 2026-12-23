@@ -104,6 +104,7 @@ export const useFeed = (symbols: readonly string[]) => {
     isFetchNextPageError,
     isFetching,
     isLoadingError,
+    isRefetchError,
     refetch,
   } = useInfiniteQuery(newsQuery(symbols));
   const days = useMemo(
@@ -125,6 +126,8 @@ export const useFeed = (symbols: readonly string[]) => {
     /** Also while the pages that are there are asked for again: the next would cut that short. */
     loadingMore: isFetching,
     moreFailed: isFetchNextPageError,
+    /** What is there could not be brought up to date. */
+    outdated: isRefetchError,
     onMore: () => {
       void fetchNextPage();
     },

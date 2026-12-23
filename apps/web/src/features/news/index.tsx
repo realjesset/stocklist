@@ -94,8 +94,16 @@ const Waiting = () => (
 );
 
 const Feed = ({ symbols }: { symbols: readonly string[] }) => {
-  const { days, failed, hasMore, loadingMore, moreFailed, onMore, onRetry } =
-    useFeed(symbols);
+  const {
+    days,
+    failed,
+    hasMore,
+    loadingMore,
+    moreFailed,
+    onMore,
+    onRetry,
+    outdated,
+  } = useFeed(symbols);
 
   if (failed) {
     return (
@@ -119,6 +127,18 @@ const Feed = ({ symbols }: { symbols: readonly string[] }) => {
   }
   return (
     <>
+      {outdated && (
+        <output className="block py-1 text-sm text-muted-foreground">
+          The latest news did not load.{" "}
+          <button
+            type="button"
+            onClick={onRetry}
+            className="rounded-sm text-foreground underline underline-offset-4 outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            Try again
+          </button>
+        </output>
+      )}
       {days.map((day) => (
         <DayBlock key={day.name} day={day} />
       ))}

@@ -42,6 +42,10 @@ export type Bar = typeof BarSchema.static;
 export const StockHistorySchema = t.Object({
   symbol: t.String({ examples: ["AAPL"] }),
   bars: t.Array(BarSchema, { description: "Split-adjusted, oldest first." }),
+  until: t.Number({
+    description:
+      "How far the bars reach, epoch ms. A trade up to then is in them already, a later one is not.",
+  }),
 });
 export type StockHistory = typeof StockHistorySchema.static;
 
