@@ -28,7 +28,8 @@ export const categoryModels = {
         StockSchema,
         t.Object({
           categories: t.Array(t.String(), {
-            description: "Which of the chosen categories it is in.",
+            description:
+              "Which of the chosen categories it is in, the one that ranks it highest first.",
           }),
         }),
       ])

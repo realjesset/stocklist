@@ -53,10 +53,11 @@ const getMembers = async (category: CategoryId): Promise<CategoryMembers> => {
     // They ask programs to name themselves.
     headers: { "User-Agent": "market-data-relay/1.0" },
   });
+  const abroad = new Set(fund.abroad);
   // The file is not always in order of weight. A weight of zero is a position the fund has
   // closed, and one below zero is not a stock it owns.
   const symbols = Object.entries(fund.holdings)
-    .filter(([, weight]) => weight > 0)
+    .filter(([symbol, weight]) => weight > 0 && !abroad.has(symbol))
     .toSorted(([, a], [, b]) => b - a)
     .map(([symbol]) => symbol);
   if (symbols.length === 0) {

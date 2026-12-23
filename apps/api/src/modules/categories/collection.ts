@@ -13,6 +13,7 @@ interface CategoryList {
 }
 
 interface Found {
+  /** The one that ranks it highest first. */
   categories: CategoryId[];
   /** The best place it has in any of the categories, from 0. */
   place: number;
@@ -40,16 +41,24 @@ export const buildCollection = (
       .map((stock) => [stock.symbol, stock])
   );
 
-  const found = new Map<string, Found>();
-  for (const { id, symbols } of categories) {
-    const listed = symbols
+  const lists = categories.map(({ id, symbols }) => ({
+    id,
+    listed: symbols
       .flatMap((symbol) => known.get(symbol) ?? [])
-      .slice(0, CATEGORY_SIZE);
-    for (const [place, stock] of listed.entries()) {
+      .slice(0, CATEGORY_SIZE),
+  }));
+
+  // Place by place, so that a stock is found first in the category that ranks it highest.
+  const found = new Map<string, Found>();
+  for (let place = 0; place < CATEGORY_SIZE; place += 1) {
+    for (const { id, listed } of lists) {
+      const stock = listed[place];
+      if (!stock) {
+        continue;
+      }
       const earlier = found.get(stock.symbol);
       if (earlier) {
         earlier.categories.push(id);
-        earlier.place = Math.min(earlier.place, place);
       } else {
         found.set(stock.symbol, { categories: [id], place, stock });
       }
