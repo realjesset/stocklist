@@ -21,6 +21,31 @@ const FUNDS: Record<CategoryId, string> = {
   defense: "ita",
 };
 
+/** Stocks people look for in another category than the one whose fund holds them. */
+const MOVES: readonly {
+  symbol: string;
+  from: CategoryId;
+  to: CategoryId;
+  /** Where it goes in the new list, from 0. Its old weight says nothing there. */
+  place: number;
+}[] = [{ symbol: "AMZN", from: "ai", to: "tech-giants", place: 4 }];
+
+const applyMoves = (category: CategoryId, held: readonly string[]) => {
+  const moves = MOVES.filter(
+    ({ from, to }) => from === category || to === category
+  );
+  // Also taken out of the list it moves to, in case that fund buys it one day.
+  const symbols = held.filter(
+    (symbol) => !moves.some((move) => move.symbol === symbol)
+  );
+  for (const { symbol, to, place } of moves) {
+    if (to === category) {
+      symbols.splice(place, 0, symbol);
+    }
+  }
+  return symbols;
+};
+
 const getMembers = async (category: CategoryId): Promise<CategoryMembers> => {
   const url = new URL(`/api/v1/fund/${FUNDS[category]}.json`, BASE_URL);
   const fund = await fetchJson(schema.fund, url, {
@@ -41,7 +66,7 @@ const getMembers = async (category: CategoryId): Promise<CategoryMembers> => {
     );
   }
   return {
-    symbols,
+    symbols: applyMoves(category, symbols),
     source: {
       name: "TickerInside",
       url: fund.page_url ?? url.href,
