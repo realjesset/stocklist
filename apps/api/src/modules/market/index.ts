@@ -1,6 +1,7 @@
 import { Elysia, t, ValidationError } from "elysia";
 
 import { tags } from "../../openapi/tags";
+import { RANGES } from "../../providers/contract";
 import type { MarketDataProvider } from "../../providers/contract";
 import { toStock } from "../directory";
 import type { ListStocks } from "../directory";
@@ -61,8 +62,8 @@ export const market = (
           q: t.Optional(
             t.String({ description: "Text to find in symbols and names." })
           ),
-          symbols: t.Optional(symbolList(100)),
-          limit: t.Optional(t.Integer({ minimum: 1, maximum: 100 })),
+          symbols: t.Optional(symbolList(200)),
+          limit: t.Optional(t.Integer({ minimum: 1, maximum: 200 })),
           offset: t.Optional(t.Integer({ minimum: 0 })),
         }),
         response: withProviderFailures("StockPage"),
@@ -92,16 +93,26 @@ export const market = (
     )
     .get(
       "/history",
-      async ({ query }) =>
-        await provider.getHistory([...new Set(query.symbols.split(","))]),
+      async ({ query: { range, symbols } }) => ({
+        range,
+        stocks: await provider.getHistory(
+          [...new Set(symbols.split(","))],
+          range
+        ),
+      }),
       {
-        query: t.Object({ symbols: symbolList(200) }),
-        response: withProviderFailures("Histories"),
+        query: t.Object({
+          symbols: symbolList(200),
+          range: t.UnionEnum(RANGES, {
+            description: "1D is the latest trading session.",
+          }),
+        }),
+        response: withProviderFailures("History"),
         detail: {
           operationId: "getHistory",
-          summary: "Daily closes",
+          summary: "Price history",
           description:
-            "About three months of daily closes per symbol, for a chart. Symbols without any are left out.",
+            "Bars for charts, in regular trading hours, up to about 15 minutes ago. The longer the range, the longer each bar. Symbols without bars are left out.",
         },
       }
     )
@@ -115,7 +126,7 @@ export const market = (
         }),
       {
         query: t.Object({
-          symbols: t.Optional(symbolList(100)),
+          symbols: t.Optional(symbolList(200)),
           limit: t.Optional(t.Integer({ minimum: 1, maximum: 50 })),
           cursor: t.Optional(
             t.String({ description: "`nextCursor` of the page before." })

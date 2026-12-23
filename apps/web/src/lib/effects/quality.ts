@@ -1,6 +1,5 @@
-import { isEffectTier, readDeviceMemory } from "@/lib/theme/tier";
-import type { EffectTier } from "@/lib/theme/tier";
-
+import { getForced, isEffectTier, isStartingOver } from "./forced";
+import type { EffectTier } from "./forced";
 import { QUALITY, TUNING } from "./tuning";
 import type { Quality } from "./tuning";
 
@@ -9,8 +8,7 @@ import type { Quality } from "./tuning";
  * was measured. Poor hints only have the scene measure before it shows. The theme change
  * grades itself (theme/tier.ts): evidence of the one says little about the other.
  *
- * `?effects=high|mid|low` holds a tier for the session, to look at it on any device, and
- * `?effects=auto` goes back to measuring from the start.
+ * A tier that the address holds the device to (forced.ts) is never measured against.
  */
 
 /** A step down, as it is remembered. */
@@ -34,8 +32,16 @@ export interface Start {
   tier: EffectTier;
 }
 
+/** The tier, and what is known about how it was come by. */
+export interface Grade {
+  /** Held by the address: nothing that is measured changes it. */
+  forced: boolean;
+  /** The device's hints are poor and nothing was measured yet. */
+  suspect: boolean;
+  tier: EffectTier;
+}
+
 const KEPT_KEY = "stocklist-effects";
-const FORCED_KEY = "stocklist-effects-forced";
 
 const HIGHER: Record<EffectTier, EffectTier> = {
   high: "high",
@@ -118,50 +124,47 @@ const readKept = () => {
 };
 
 /**
- * What the address asks for, or else asked for when the page was loaded. The router has mostly
- * moved on by now, without the query, but the browser keeps the first address.
+ * Where a visit starts: on the tier that the device is held to, or else on what its hints and
+ * what was remembered let expect.
  */
-const readAsked = () => {
-  const [load] = performance.getEntriesByType("navigation");
-  const current = new URL(window.location.href);
-  const first = new URL(load?.name ?? current);
-  return (
-    current.searchParams.get("effects") ?? first.searchParams.get("effects")
-  );
+export const startGrade = (
+  forced: EffectTier | undefined,
+  { suspect, tier }: Pick<Start, "suspect" | "tier">
+): Grade =>
+  forced
+    ? { forced: true, suspect: false, tier: forced }
+    : { forced: false, suspect, tier };
+
+/** What was measured before the first frame says where to start, unless the tier is held. */
+export const gradeMeasured = (grade: Grade, tier: EffectTier): Grade =>
+  grade.forced ? grade : { forced: false, suspect: false, tier };
+
+/** One tier down. The same grade where there is none, or the tier is held. */
+export const gradeLower = (grade: Grade): Grade =>
+  grade.forced || grade.tier === "low"
+    ? grade
+    : { forced: false, suspect: false, tier: LOWER[grade.tier] };
+
+const readDeviceMemory = (): number | undefined => {
+  if (
+    "deviceMemory" in navigator &&
+    typeof navigator.deviceMemory === "number"
+  ) {
+    return navigator.deviceMemory;
+  }
+  return undefined;
 };
 
-const readForced = (): EffectTier | undefined => {
-  const asked = readAsked();
-  if (asked === "auto") {
-    keep(undefined);
-  }
-  try {
-    if (asked === "auto") {
-      sessionStorage.removeItem(FORCED_KEY);
-    } else if (isEffectTier(asked)) {
-      sessionStorage.setItem(FORCED_KEY, asked);
-    }
-    const saved = sessionStorage.getItem(FORCED_KEY);
-    return isEffectTier(saved) ? saved : undefined;
-  } catch {
-    // Storage is blocked: it lasts for this page lifetime only.
-    return isEffectTier(asked) ? asked : undefined;
-  }
-};
-
-interface State {
-  forced: boolean;
-  suspect: boolean;
-  tier: EffectTier;
-}
-
-let state: State | undefined;
+let state: Grade | undefined;
 const listeners = new Set<() => void>();
 
-const begin = (): State => {
-  const forced = readForced();
+const begin = (): Grade => {
+  if (isStartingOver()) {
+    keep(undefined);
+  }
+  const forced = getForced();
   if (forced) {
-    return { forced: true, suspect: false, tier: forced };
+    return startGrade(forced, { suspect: false, tier: forced });
   }
   const before = readKept();
   const { kept, suspect, tier } = chooseStart(
@@ -175,7 +178,7 @@ const begin = (): State => {
   if (kept !== before) {
     keep(kept);
   }
-  return { forced: false, suspect, tier };
+  return startGrade(undefined, { suspect, tier });
 };
 
 const getState = () => {
@@ -187,16 +190,24 @@ const getState = () => {
   return state;
 };
 
-const setTier = (tier: EffectTier) => {
+const setState = (next: Grade) => {
   const before = getState();
-  state = { forced: false, suspect: false, tier };
-  if (tier === before.tier) {
+  state = next;
+  if (next.tier === before.tier) {
     return;
   }
-  document.documentElement.dataset.effects = tier;
+  document.documentElement.dataset.effects = next.tier;
   for (const listener of listeners) {
     listener();
   }
+};
+
+/**
+ * Puts the tier on <html>, where the stylesheets read it. Whoever asks for the tier first does
+ * that too; a page calls this before its first paint, so that nothing starts on another tier.
+ */
+export const showTier = () => {
+  getState();
 };
 
 export const getTier = (): EffectTier => getState().tier;
@@ -214,20 +225,21 @@ export const subscribeTier = (listener: () => void) => {
 /** The device's hints are poor and nothing was measured yet: the scene is to audition it. */
 export const isSuspect = () => getState().suspect;
 
+/** The address holds the tier: there is nothing to find out, so nothing is to be measured. */
+export const isForced = () => getState().forced;
+
 /** What an audition or a software renderer says, before the first frame shows. */
 export const reportStart = (tier: EffectTier) => {
-  if (!getState().forced) {
-    setTier(tier);
-  }
+  setState(gradeMeasured(getState(), tier));
 };
 
 /** Goes one tier down, and remembers it for the next visits. */
 export const stepDown = () => {
-  const { forced, tier } = getState();
-  if (forced || tier === "low") {
+  const before = getState();
+  const next = gradeLower(before);
+  if (next === before) {
     return;
   }
-  const next = LOWER[tier];
-  keep({ at: Date.now(), tier: next });
-  setTier(next);
+  keep({ at: Date.now(), tier: next.tier });
+  setState(next);
 };

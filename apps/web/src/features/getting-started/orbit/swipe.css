@@ -24,7 +24,8 @@
     0 0.5rem 0 var(--orbit-ink);
   color: var(--orbit-ink);
   cursor: grab;
-  touch-action: pan-y;
+  /* Sideways is the card's. Two fingers still zoom the page. */
+  touch-action: pan-y pinch-zoom;
   user-select: none;
   transform: translate(var(--x), var(--y)) rotate(var(--tilt))
     scale(var(--size));
@@ -128,6 +129,17 @@
 .swipe-ranges > [aria-pressed="true"] {
   background-color: var(--orbit-ink);
   color: #fff4dc;
+}
+/* Asks again for what did not load: a pill like the range that is on. */
+.swipe-retry {
+  position: relative;
+  background-color: var(--orbit-ink);
+  color: #fff4dc;
+}
+.swipe-retry::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem 0;
 }
 
 /* Pressed onto the corner that is left behind, the harder the further it is dragged. */

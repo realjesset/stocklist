@@ -1,4 +1,4 @@
-import type { EffectTier } from "@/lib/theme/tier";
+import type { EffectTier } from "./forced";
 
 /*
  * Every number that decides how much of an effect a device gets, and when it gets less.

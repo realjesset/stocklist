@@ -12,7 +12,8 @@
     "dev": "bun --watch src/index.ts",
     "build": "bun build src/index.ts --target bun --outdir dist",
     "start": "bun dist/index.js",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "test": "bun test"
   },
   "dependencies": {
     "@elysiajs/openapi": "^1.4.17",

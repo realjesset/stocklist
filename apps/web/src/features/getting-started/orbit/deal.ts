@@ -9,23 +9,7 @@ export interface Card {
 }
 
 /** How many cards are dealt at a time: few enough to get to the end of. */
-const HAND = 15;
-
-/**
- * Symbols that were turned down. They outlive the step, so that going back for another category
- * does not bring them up again, but not the visit.
- */
-const passed = new Set<string>();
-
-export const pass = (symbol: string) => {
-  passed.add(symbol);
-};
-export const unpass = (symbol: string) => {
-  passed.delete(symbol);
-};
-export const forgetPassed = () => {
-  passed.clear();
-};
+export const HAND = 15;
 
 const shuffled = <T>(items: readonly T[]) =>
   items
@@ -36,7 +20,8 @@ const shuffled = <T>(items: readonly T[]) =>
 /** How many cards could still be dealt, and how many were turned down. */
 export const leftIn = (
   sections: readonly Section[],
-  picked: readonly string[]
+  picked: readonly string[],
+  passed: ReadonlySet<string>
 ) => {
   const open = sections
     .flatMap(({ stocks }) => stocks ?? [])
@@ -51,7 +36,8 @@ export const leftIn = (
 /** Random stocks that were not decided on yet, a card of each category in turn. */
 export const deal = (
   sections: readonly Section[],
-  picked: readonly string[]
+  picked: readonly string[],
+  passed: ReadonlySet<string>
 ): Card[] => {
   const piles = shuffled(sections).map(({ category, stocks }) =>
     shuffled(stocks ?? [])

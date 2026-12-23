@@ -60,7 +60,7 @@ export const Next = ({
   const names = sections.map(({ category }) => category.name);
 
   return (
-    <div className="@container relative flex items-center px-4 pt-1 pb-4 [grid-area:bar] lg:justify-end lg:pr-10 lg:pb-5">
+    <div className="orbit-bar @container relative flex items-center px-4 pt-1 pb-4 [grid-area:bar] lg:justify-end lg:pr-10 lg:pb-5">
       <output id={statusId} className="sr-only">
         {names.length === 0
           ? "Nothing picked."

@@ -7,12 +7,50 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useLayoutEffect, useRef } from "react";
+import type { Ref } from "react";
 
 import type { Card } from "./deal";
+import type { Way } from "./hand";
 import { vars } from "./looks";
-import type { Way } from "./stock-card";
 
 export const CRUMBS = Array.from({ length: 14 }, (_, index) => index);
+
+/** The card before the one in front, and what became of it. */
+export interface Last {
+  card: Card;
+  way: Way;
+}
+
+/** Takes the last answer back. */
+const Undo = ({
+  last: { card, way },
+  onUndo,
+  ref,
+}: {
+  last: Last;
+  onUndo: () => void;
+  ref?: Ref<HTMLButtonElement>;
+}) => (
+  <button
+    ref={ref}
+    type="button"
+    onClick={onUndo}
+    className="orbit-line flex h-12 min-w-0 items-center gap-2 rounded-full bg-muted px-4 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
+  >
+    <HugeiconsIcon
+      icon={ArrowTurnBackwardIcon}
+      strokeWidth={2.5}
+      className="size-5 shrink-0"
+    />
+    <span className="truncate">
+      <span className="font-bold">Undo</span>{" "}
+      <span className="@max-[21rem]:sr-only">
+        {way === "right" ? "pick on " : "pass on "}
+      </span>
+      {card.stock.symbol}
+    </span>
+  </button>
+);
 
 /** The two answers, and between them the way to take the last one back. */
 export const Answers = ({
@@ -21,8 +59,7 @@ export const Answers = ({
   onUndo,
   picks,
 }: {
-  /** The card before this one and what became of it. */
-  last: { card: Card; way: Way } | undefined;
+  last: Last | undefined;
   onDecide: (way: Way) => void;
   onUndo: () => void;
   /** Goes up with every pick: each throws crumbs of its own. */
@@ -61,29 +98,15 @@ export const Answers = ({
         <HugeiconsIcon icon={Cancel01Icon} strokeWidth={3} className="size-7" />
       </button>
       {last ? (
-        <button
+        <Undo
           ref={undoRef}
           key={last.card.stock.symbol}
-          type="button"
-          onClick={() => {
+          last={last}
+          onUndo={() => {
             refocus.current = true;
             onUndo();
           }}
-          className="orbit-line flex h-12 min-w-0 items-center gap-2 rounded-full bg-muted px-4 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <HugeiconsIcon
-            icon={ArrowTurnBackwardIcon}
-            strokeWidth={2.5}
-            className="size-5 shrink-0"
-          />
-          <span className="truncate">
-            <span className="font-bold">Undo</span>{" "}
-            <span className="@max-[21rem]:sr-only">
-              {last.way === "right" ? "pick on " : "pass on "}
-            </span>
-            {last.card.stock.symbol}
-          </span>
-        </button>
+        />
       ) : (
         <span
           aria-hidden="true"

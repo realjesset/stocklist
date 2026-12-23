@@ -11,6 +11,70 @@ const PAUSE = 80;
 const PUSH = 90;
 /** A scroll after this long, in milliseconds, is another push. */
 const PUSH_GAP = 180;
+/** Takes a scroll's sideways pixels and its time, and returns the step it makes, or 0. */
+export type Pushes = (deltaX: number, timeStamp: number) => -1 | 0 | 1;
+
+/** A push is past its top once it scrolls at this share of its fastest. */
+const FADED = 0.5;
+/** This many times faster again than at its slowest since, the fingers may be pushing anew. */
+const QUICKER = 1.5;
+/** And faster by this much, in pixels per millisecond: what runs on is never quite even. */
+const QUICKER_BY = 0.25;
+/** Scrolls in a row that have to be that fast. One alone can be two that arrived as one. */
+const QUICKER_FOR = 2;
+
+/**
+ * Tells the pushes of a trackpad's sideways scroll apart. One push is one step, however long it
+ * runs on: after the fingers are lifted, the trackpad goes on scrolling for a second or so, ever
+ * slower. The next step takes a pause, a push back the other way, or a scroll that has slowed
+ * down and picks up speed again: only fingers do that.
+ */
+export const createPushes = (): Pushes => {
+  let scrolled = 0;
+  let scrolledAt = -Infinity;
+  /** The way of the step that this push has made. */
+  let stepped: -1 | 0 | 1 = 0;
+  /** How fast the push went since its step, in pixels per millisecond. */
+  let fastest = 0;
+  let slowest = Infinity;
+  /** Scrolls in a row that picked up speed. */
+  let quicker = 0;
+
+  return (deltaX, timeStamp) => {
+    const passed = timeStamp - scrolledAt;
+    if (passed > PUSH_GAP) {
+      scrolled = 0;
+      stepped = 0;
+    }
+    scrolledAt = timeStamp;
+    if (stepped !== 0 && deltaX > 0 === stepped > 0) {
+      const speed = Math.abs(deltaX) / Math.max(1, passed);
+      const anew =
+        slowest <= fastest * FADED && speed > slowest * QUICKER + QUICKER_BY;
+      quicker = anew ? quicker + 1 : 0;
+      if (quicker < QUICKER_FOR) {
+        if (!anew) {
+          fastest = Math.max(fastest, speed);
+          slowest = Math.min(slowest, speed);
+        }
+        // Still the push that made the step. It also ends a push back that came to nothing.
+        scrolled = 0;
+        return 0;
+      }
+      stepped = 0;
+    }
+    scrolled += deltaX;
+    if (Math.abs(scrolled) <= PUSH) {
+      return 0;
+    }
+    stepped = scrolled > 0 ? 1 : -1;
+    scrolled = 0;
+    fastest = 0;
+    slowest = Infinity;
+    quicker = 0;
+    return stepped;
+  };
+};
 
 /** After `onGrab` comes either `onTap`, or `onDrop` with or without drags before it. */
 export interface Gestures {
@@ -140,10 +204,22 @@ export const listen = (canvas: HTMLCanvasElement, on: Gestures) => {
     },
     { signal }
   );
+  // After a release or a cancel there is no press left, and this does nothing. It is for a
+  // capture that is lost without either: the press would stay, and no other could begin.
+  canvas.addEventListener(
+    "lostpointercapture",
+    (event) => {
+      if (event.pointerId !== press?.id) {
+        return;
+      }
+      release();
+      on.onDrop(0);
+    },
+    { signal }
+  );
 
-  // A trackpad's sideways scroll. One push is a step, however long it runs on.
-  let scrolled = 0;
-  let scrolledAt = 0;
+  // A trackpad's sideways scroll.
+  const stepOf = createPushes();
   canvas.addEventListener(
     "wheel",
     (event) => {
@@ -151,14 +227,9 @@ export const listen = (canvas: HTMLCanvasElement, on: Gestures) => {
         return;
       }
       event.preventDefault();
-      if (event.timeStamp - scrolledAt > PUSH_GAP) {
-        scrolled = 0;
-      }
-      scrolledAt = event.timeStamp;
-      scrolled += event.deltaX;
-      if (Math.abs(scrolled) > PUSH) {
-        on.onStep(scrolled > 0 ? 1 : -1);
-        scrolled = 0;
+      const way = stepOf(event.deltaX, event.timeStamp);
+      if (way !== 0) {
+        on.onStep(way);
       }
     },
     { passive: false, signal }

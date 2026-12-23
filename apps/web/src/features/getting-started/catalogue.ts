@@ -8,7 +8,7 @@ import {
   snapshotsQuery,
   stocksBySymbolsQuery,
 } from "@/lib/api/queries";
-import type { Category, Snapshot, Stock } from "@/lib/api/queries";
+import type { Bar, Category, Range, Snapshot, Stock } from "@/lib/api/queries";
 import { getWatchlist } from "@/lib/watchlist/store";
 
 /*
@@ -87,20 +87,27 @@ const usePrices = (symbols: readonly string[]) => {
   return { isLoadingError, prices, refetch };
 };
 
-/** Daily closes by symbol, oldest first. Null while they load. */
-export type Histories = ReadonlyMap<string, readonly number[]> | null;
+/**
+ * A bar for each trading day by symbol, oldest first. A symbol without any is left out. Null
+ * while they load, and "failed" when they did not: that is not the same as there being none.
+ */
+export type Histories = ReadonlyMap<string, readonly Bar[]> | "failed" | null;
 
-const NO_HISTORIES: Histories = new Map();
+/** The longest range a chart can show. The shorter ones are the end of it. */
+const CHARTED: Range = "3M";
 
-/** What the charts are drawn from. Whatever did not load is left out: a card goes without. */
-export const useHistories = (symbols: readonly string[]): Histories => {
-  const { data, isError } = useQuery(historyQuery(symbols));
-  return useMemo(() => {
+/** What the charts are drawn from, and what asks for it again when it did not load. */
+export const useHistories = (symbols: readonly string[]) => {
+  const { data, isLoadingError, refetch } = useQuery(
+    historyQuery(symbols, CHARTED)
+  );
+  const histories = useMemo((): Histories => {
     if (data) {
-      return new Map(data.map(({ closes, symbol }) => [symbol, closes]));
+      return new Map(data.stocks.map(({ bars, symbol }) => [symbol, bars]));
     }
-    return isError ? NO_HISTORIES : null;
-  }, [data, isError]);
+    return isLoadingError ? "failed" : null;
+  }, [data, isLoadingError]);
+  return { histories, refetch };
 };
 
 export const useCatalogue = (picked: readonly string[]): Catalogue => {

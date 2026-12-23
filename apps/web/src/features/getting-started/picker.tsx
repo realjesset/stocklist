@@ -24,6 +24,7 @@ import { sectionsOf } from "./model";
 import { comeBack, leave, placesIn, send, settle } from "./motion";
 import type { Places } from "./motion";
 import { Orbit } from "./orbit";
+import { useUnable } from "./orbit/drawable";
 import { Swipe } from "./orbit/swipe";
 
 /**
@@ -51,7 +52,10 @@ export const Picker = ({
 }) => {
   const router = useRouter();
   const navigate = useNavigate();
-  const orbit = useAppliedTheme().skin === "orbit";
+  // Where the carousel cannot be drawn, the classic skin stands in for both steps.
+  const wantsOrbit = useAppliedTheme().skin === "orbit";
+  const unable = useUnable(wantsOrbit);
+  const orbit = wantsOrbit && !unable;
   // Only taps change what is saved. An answer that lacks something never takes it off.
   const { categories: saved, symbols: picked } = useWatchlist();
   const loaded = useCatalogue(picked);
@@ -79,7 +83,7 @@ export const Picker = ({
         .map(({ symbol }) => symbol),
     [sections]
   );
-  const histories = useHistories(
+  const { histories, refetch: retryHistories } = useHistories(
     orbit && step === "stocks" ? listed : NO_SYMBOLS
   );
   // The stocks come from the categories: without any, start from those.
@@ -201,10 +205,14 @@ export const Picker = ({
   const flow: FlowProps = {
     catalogue: {
       ...loaded,
+      incomplete: loaded.incomplete || histories === "failed",
       onRetry: () => {
         // The button that was pressed goes away.
         rootRef.current?.querySelector("h1")?.focus({ preventScroll: true });
         loaded.onRetry();
+        if (histories === "failed") {
+          void retryHistories();
+        }
       },
     },
     chosen,

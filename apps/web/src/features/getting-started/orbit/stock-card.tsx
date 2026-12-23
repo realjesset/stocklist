@@ -1,30 +1,29 @@
 import { cn } from "cn";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-import type { Snapshot } from "@/lib/api/queries";
+import type { Bar, Snapshot } from "@/lib/api/queries";
 
 import { moveOf, priceOf, toMove } from "../model";
 import type { Move } from "../model";
+import { RANGES, changeOver, valuesOf } from "./chart";
+import type { Range } from "./chart";
 import type { Card } from "./deal";
 import { Stamp } from "./frame";
+import type { Way } from "./hand";
 import { dress, lookOf } from "./looks";
 import { useDrag } from "./use-drag";
-
-/** Left turns a stock down, right picks it. */
-export type Way = "left" | "right";
 
 /** Where a card is: 0 is in front, and behind it are 1 and 2. 3 waits out of sight. */
 export type Place = "0" | "1" | "2" | "3" | Way;
 
-/** How far back the chart goes, in trading days. */
-export const RANGES = [
-  { days: 5, label: "1W", name: "past week" },
-  { days: 21, label: "1M", name: "past month" },
-  { days: 63, label: "3M", name: "past 3 months" },
-] as const;
-export type Range = (typeof RANGES)[number];
-
-/** A company's own logo, or its ticker where there is none in `public/logos`. */
+/**
+ * A company's own logo, or its ticker where there is none in `public/logos`.
+ *
+ * The files there are copies, made on 2026-12-23 for the stocks the categories held that day:
+ * Elbstream's logos (elbstream.com), and Financial Modeling Prep's for ANT, BRK.B, HONA, MNST and
+ * SPCX, each drawn onto a tile of 192 pixels. Elbstream's free terms ask for a link back on every
+ * page that shows a logo, and for a licence to serve them from one's own domain.
+ */
 export const Logo = ({
   className,
   symbol,
@@ -105,36 +104,67 @@ const Chart = ({ values }: { values: readonly number[] }) => {
   );
 };
 
-/** What the chart is of: the last closes, up to the price of now. */
-const valuesOf = (
-  closes: readonly number[],
-  snapshot: Snapshot | null | undefined,
-  { days }: Range
-) => [...closes.slice(-days), ...(snapshot ? [snapshot.price] : [])];
+/** Asks again for what did not load. */
+const Retry = ({ onRetry }: { onRetry: () => void }) => (
+  <button
+    type="button"
+    onClick={onRetry}
+    className="swipe-retry h-9 shrink-0 rounded-full px-4 text-sm font-bold outline-hidden focus-visible:ring-3 focus-visible:ring-(--orbit-ink)/50"
+  >
+    Try again
+  </button>
+);
+
+type Bars = readonly Bar[] | "failed" | null | undefined;
+type OnRetry = (() => void) | undefined;
+
+/** In the place of the chart: on its way, not to be had, or to be asked for again. */
+const NoChart = ({ bars, onRetry }: { bars: Bars; onRetry: OnRetry }) => {
+  if (bars === "failed" && onRetry) {
+    return (
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3 text-center text-sm">
+        <p>Price history did not load</p>
+        <Retry onRetry={onRetry} />
+      </div>
+    );
+  }
+  return (
+    <p className="absolute inset-0 grid place-items-center text-sm">
+      {bars === null ? (
+        <span className="swipe-waiting h-1 w-2/3 rounded-full bg-current" />
+      ) : (
+        "No price history"
+      )}
+    </p>
+  );
+};
 
 export const StockCard = ({
+  bars,
   card: { category, stock },
-  closes,
   onDecide,
   onDragEnd,
   onDragStart,
   onLean,
   onRange,
+  onRetry,
   place,
   range,
   snapshot,
   teaches,
   zIndex,
 }: {
+  /** By the day, oldest first. Null while they load, and undefined when there are none. */
+  bars: Bars;
   card: Card;
-  /** Null while they load, and undefined when there are none. */
-  closes: readonly number[] | null | undefined;
   onDecide: (way: Way) => void;
   onDragEnd?: () => void;
   onDragStart?: () => void;
   /** How far it is dragged to a side: from -1 for left to 1 for right. */
   onLean: (lean: number) => void;
   onRange: (range: Range) => void;
+  /** Asks again for the prices or the bars that did not load. Undefined when all of them did. */
+  onRetry: OnRetry;
   place: Place;
   range: Range;
   snapshot: Snapshot | null | undefined;
@@ -151,13 +181,14 @@ export const StockCard = ({
   });
 
   const day = moveOf(snapshot);
-  const values = closes ? valuesOf(closes, snapshot, range) : [];
-  const [first] = values;
-  const last = values.at(-1);
-  const change =
-    first !== undefined && last !== undefined && values.length > 1
-      ? toMove(last / first - 1)
-      : null;
+  const values = useMemo(
+    () =>
+      bars === null || bars === undefined || bars === "failed"
+        ? []
+        : valuesOf(bars, snapshot, range),
+    [bars, range, snapshot]
+  );
+  const change = changeOver(values);
 
   return (
     <article
@@ -197,24 +228,23 @@ export const StockCard = ({
             {snapshot.previousClose !== null && " 1D"}
           </p>
         )}
+        {/* Without a price, in the place of its change. One asks for all that is missing. */}
+        {snapshot === null && onRetry && bars !== "failed" && (
+          <Retry onRetry={onRetry} />
+        )}
       </div>
       {/* Isolated: its text lies over the chart, but under the stamps. */}
       <div className="swipe-panel relative isolate min-h-0 flex-1 overflow-hidden">
-        {change ? (
+        {change === null ? (
+          <NoChart bars={bars} onRetry={onRetry} />
+        ) : (
           <>
             <p className="absolute top-3 left-4 z-1 text-sm tabular-nums">
-              <span className="font-bold">{change.text}</span> {range.name}
+              <span className="font-bold">{toMove(change).text}</span>{" "}
+              {range.name}
             </p>
             <Chart key={range.label} values={values} />
           </>
-        ) : (
-          <p className="absolute inset-0 grid place-items-center text-sm">
-            {closes === null ? (
-              <span className="swipe-waiting h-1 w-2/3 rounded-full bg-current" />
-            ) : (
-              "No price history"
-            )}
-          </p>
         )}
       </div>
       <fieldset

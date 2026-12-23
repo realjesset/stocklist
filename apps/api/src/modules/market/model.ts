@@ -2,8 +2,9 @@ import { t } from "elysia";
 
 import {
   ArticleSchema,
-  HistorySchema,
+  RANGES,
   SnapshotSchema,
+  StockHistorySchema,
   StockSchema,
   StreamStatusSchema,
   TradeSchema,
@@ -25,7 +26,10 @@ export const marketModels = {
     total: t.Number({ description: "Matches before `limit` and `offset`." }),
   }),
   Snapshots: t.Array(SnapshotSchema),
-  Histories: t.Array(HistorySchema),
+  History: t.Object({
+    range: t.UnionEnum(RANGES),
+    stocks: t.Array(StockHistorySchema),
+  }),
   NewsPage: t.Object({
     articles: t.Array(ArticleSchema),
     nextCursor: t.Nullable(t.String()),

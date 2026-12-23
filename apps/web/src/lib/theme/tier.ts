@@ -1,18 +1,15 @@
 /*
- * Picks an effect tier for the device so full effects run on capable hardware and lighter
- * versions of the same effects run on weaker phones or slower browsers. Starts from static
- * hardware hints and steps down when the frames of a theme change run late.
+ * Picks an effect tier for the theme change, so that the full effect runs on capable hardware
+ * and a lighter version of it on weaker phones or slower browsers. Every device starts on the
+ * full effect and steps down when the frames of a theme change run late: what a device says
+ * about its cores and memory decides nothing, as in effects/quality.ts. A tier that the address
+ * holds the device to (effects/forced.ts) holds here as well, and is not judged.
  */
 
-export type EffectTier = "high" | "mid" | "low";
+import { getForced, isEffectTier, isStartingOver } from "@/lib/effects/forced";
+import type { EffectTier } from "@/lib/effects/forced";
 
 const STORAGE_KEY = "stocklist-theme-tier";
-
-const TIER_RANK: Record<EffectTier, number> = {
-  high: 2,
-  low: 0,
-  mid: 1,
-};
 
 /** The frame interval of a 60 Hz display: the shortest one the budgets are worked out from. */
 const FRAME_60HZ_MS = 1000 / 60;
@@ -44,9 +41,6 @@ const MIN_SAMPLED_MS = 300;
  */
 const LATE_RUNS = 2;
 
-export const isEffectTier = (value: unknown): value is EffectTier =>
-  value === "high" || value === "mid" || value === "low";
-
 const readSessionTier = (): EffectTier | undefined => {
   try {
     const saved = sessionStorage.getItem(STORAGE_KEY);
@@ -64,37 +58,12 @@ const saveSessionTier = (tier: EffectTier) => {
   }
 };
 
-export const readDeviceMemory = (): number | undefined => {
-  if (
-    "deviceMemory" in navigator &&
-    typeof navigator.deviceMemory === "number"
-  ) {
-    return navigator.deviceMemory;
+const forgetSessionTier = () => {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage is blocked: nothing was remembered either.
   }
-  return undefined;
-};
-
-const detectInitialTier = (): EffectTier => {
-  const cores = navigator.hardwareConcurrency || 0;
-  const memory = readDeviceMemory();
-  const dpr = window.devicePixelRatio || 1;
-
-  if (
-    (memory !== undefined && memory <= 2) ||
-    (cores > 0 && cores <= 2) ||
-    (cores > 0 && cores <= 4 && memory !== undefined && memory <= 4 && dpr >= 2)
-  ) {
-    return "low";
-  }
-
-  // A core count of four on its own decides nothing: Safari reports four on every iPhone,
-  // the fastest included, and has no `deviceMemory`. Such a device starts on the full effect
-  // and steps down if its frames run late.
-  if (memory !== undefined && memory <= 4) {
-    return "mid";
-  }
-
-  return "high";
 };
 
 let currentTier: EffectTier | undefined;
@@ -102,13 +71,16 @@ const listeners = new Set<() => void>();
 
 export const getEffectTier = (): EffectTier => {
   if (!currentTier) {
-    const detected = detectInitialTier();
-    const saved = readSessionTier();
-    currentTier =
-      saved && TIER_RANK[saved] < TIER_RANK[detected] ? saved : detected;
+    if (isStartingOver()) {
+      forgetSessionTier();
+    }
+    currentTier = getForced() ?? readSessionTier() ?? "high";
   }
   return currentTier;
 };
+
+/** Whether the frames of a theme change can still move the tier: not the lowest, nor a held one. */
+const isJudged = () => getForced() === undefined && getEffectTier() !== "low";
 
 export const subscribeEffectTier = (listener: () => void) => {
   listeners.add(listener);
@@ -155,8 +127,7 @@ const isDrawing = () =>
  * frames are the drawing's as much as their own.
  */
 export const measureRefreshInterval = () => {
-  // Nothing is judged on the lowest tier.
-  if (getEffectTier() === "low") {
+  if (!isJudged()) {
     return;
   }
   if (!watchingVisibility) {
@@ -210,7 +181,7 @@ const judgeFrames = (deltas: readonly number[]) => {
   const tier = getEffectTier();
   // Without a measurement of the display there is nothing to hold the frames against. One is
   // taken after every change, this one included, unless the page is drawing.
-  if (tier === "low" || refreshInterval === undefined) {
+  if (!isJudged() || refreshInterval === undefined) {
     return;
   }
 
@@ -259,10 +230,10 @@ export interface FrameSampler {
 
 const NOOP_SAMPLER: FrameSampler = {
   cancel: () => {
-    // Already at the lowest tier, so no frame sampling is needed.
+    // Nothing is judged, so no frames are sampled.
   },
   finish: () => {
-    // Already at the lowest tier, so no frame sampling is needed.
+    // Nothing is judged, so no frames are sampled.
   },
 };
 
@@ -272,7 +243,7 @@ const NOOP_SAMPLER: FrameSampler = {
  * pictures of the page is left out.
  */
 export const startFrameSampler = (startedAt: number): FrameSampler => {
-  if (getEffectTier() === "low") {
+  if (!isJudged()) {
     return NOOP_SAMPLER;
   }
   // A measurement of the display in flight would time this change's frames instead.

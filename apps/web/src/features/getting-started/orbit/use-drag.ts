@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { PointerEvent } from "react";
 
-import type { Way } from "./stock-card";
+import type { Way } from "./hand";
 
 /** Less than this between press and release, in pixels, is a tap. */
 const TAP = 6;
@@ -99,7 +99,8 @@ export const useDrag = ({
   };
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    if (!enabled || press.current || event.button !== 0) {
+    // A press that never became a drag gives way: if its end went elsewhere, it would stay.
+    if (!enabled || press.current?.dragging === true || event.button !== 0) {
       return;
     }
     const element = event.currentTarget;
@@ -174,7 +175,18 @@ export const useDrag = ({
     }
   };
 
+  /**
+   * The card's own capture, lost without the pointer being let go. Not what bubbles up from a
+   * part of the card: a finger is captured by what it touched, until the drag takes it over.
+   */
+  const onLostPointerCapture = (event: PointerEvent<HTMLElement>) => {
+    if (event.target === event.currentTarget) {
+      onPointerCancel(event);
+    }
+  };
+
   return {
+    onLostPointerCapture,
     onPointerCancel,
     onPointerDown,
     onPointerMove,

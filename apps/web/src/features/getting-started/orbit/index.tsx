@@ -1,18 +1,26 @@
 import "./orbit.css";
 import { PlusSignIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Ref } from "react";
 
 import type { Category } from "@/lib/api/queries";
+import { showTier } from "@/lib/effects/quality";
 import { useAppliedTheme } from "@/lib/theme/store";
 import type { Mode } from "@/lib/theme/store";
 import { getWatchlist } from "@/lib/watchlist/store";
 
-import { Classic } from "../classic";
 import type { FlowProps } from "../flow";
 import { performanceOf, previewOf } from "../model";
 import { Arrow, Dock, Next } from "./controls";
+import { markUnable } from "./drawable";
 import { Stamp, Tickers, Top, Unready } from "./frame";
 import { dress, lookOf, vars } from "./looks";
 import { useScene } from "./use-scene";
@@ -64,16 +72,7 @@ const Name = ({
 );
 
 /** The carousel, once there are categories. */
-const Carousel = ({
-  flow,
-  mode,
-  onUnable,
-}: {
-  flow: FlowProps;
-  mode: Mode;
-  /** The browser cannot draw it. */
-  onUnable: () => void;
-}) => {
+const Carousel = ({ flow, mode }: { flow: FlowProps; mode: Mode }) => {
   const {
     catalogue: { categories, prices },
     chosen,
@@ -90,6 +89,9 @@ const Carousel = ({
   /** The category that was picked a moment ago, for as long as it stays in front. */
   const [cheered, setCheered] = useState<string>();
   const nameRef = useRef<HTMLHeadingElement>(null);
+
+  // Before the first paint, and long before the scene is there: the stylesheet goes by the tier.
+  useLayoutEffect(showTier, []);
 
   const names = categories.map(({ id }) => id).join(",");
   const ids = useMemo(() => names.split(","), [names]);
@@ -128,7 +130,8 @@ const Carousel = ({
       nameRef.current?.style.setProperty("--turning", share.toFixed(2));
     },
     onTap: toggle,
-    onUnable,
+    // The classic skin takes over, for the stocks as well (picker.tsx).
+    onUnable: markUnable,
   });
 
   const onArrowKey = useEffectEvent(move);
@@ -178,7 +181,7 @@ const Carousel = ({
           ref={canvasRef}
           data-leave=""
           aria-hidden="true"
-          className="orbit-canvas absolute inset-0 size-full cursor-grab touch-pan-y"
+          className="orbit-canvas absolute inset-0 size-full cursor-grab touch-pan-y touch-pinch-zoom"
         />
         <div
           data-leave=""
@@ -255,21 +258,10 @@ const Carousel = ({
  */
 export const Orbit = (flow: FlowProps) => {
   const { mode } = useAppliedTheme();
-  const [unable, setUnable] = useState(false);
 
-  if (unable) {
-    return <Classic {...flow} />;
-  }
-  if (flow.catalogue.status === "ready") {
-    return (
-      <Carousel
-        flow={flow}
-        mode={mode}
-        onUnable={() => {
-          setUnable(true);
-        }}
-      />
-    );
-  }
-  return <Unready flow={flow} title={TITLE} />;
+  return flow.catalogue.status === "ready" ? (
+    <Carousel flow={flow} mode={mode} />
+  ) : (
+    <Unready flow={flow} title={TITLE} />
+  );
 };

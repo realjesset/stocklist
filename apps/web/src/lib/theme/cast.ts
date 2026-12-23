@@ -1,7 +1,8 @@
+import type { EffectTier } from "@/lib/effects/forced";
+
 import { reachOf } from "./effect";
 import type { Point, ThemeEffect } from "./effect";
 import { getEffectTier, subscribeEffectTier } from "./tier";
-import type { EffectTier } from "./tier";
 
 /*
  * The change of theme: the new one opens in a circle from the switcher, with

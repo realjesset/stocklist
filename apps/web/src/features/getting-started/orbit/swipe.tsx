@@ -3,16 +3,25 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { createMonitor, watchMotion } from "@/lib/effects/monitor";
 import type { Monitor } from "@/lib/effects/monitor";
-import { getTier, stepDown, subscribeTier } from "@/lib/effects/quality";
+import {
+  getTier,
+  isForced,
+  showTier,
+  stepDown,
+  subscribeTier,
+} from "@/lib/effects/quality";
 import { useAppliedTheme } from "@/lib/theme/store";
 
 import type { FlowProps } from "../flow";
 import { Answers } from "./answers";
+import { RANGES } from "./chart";
+import type { Range } from "./chart";
 import { Tickers, Top, Unready } from "./frame";
+import type { Way } from "./hand";
 import { dress, lookOf } from "./looks";
 import { More, Onward, Picks } from "./picks";
-import { RANGES, StockCard } from "./stock-card";
-import type { Place, Range, Way } from "./stock-card";
+import { StockCard } from "./stock-card";
+import type { Place } from "./stock-card";
 import { useHand } from "./use-hand";
 
 const TITLE = "Swipe right on what you like";
@@ -44,7 +53,7 @@ const placeOf = (offset: number, way: Way | undefined): Place => {
 
 const Deck = ({ flow }: { flow: FlowProps }) => {
   const {
-    catalogue: { prices },
+    catalogue: { incomplete, onRetry, prices },
     histories,
     onBack,
     onFinish,
@@ -59,10 +68,13 @@ const Deck = ({ flow }: { flow: FlowProps }) => {
   const stopMotionRef = useRef<() => void>(null);
   const reducedRef = useRef<MediaQueryList>(null);
 
+  // Before the first paint: the stylesheets go by the tier, also for someone who lands here.
+  useLayoutEffect(showTier, []);
+
   useEffect(() => {
-    // Sets `data-effects` on <html> even when landing directly on the deck.
     let cleanup: (() => void) | undefined;
-    if (getTier() !== "low") {
+    // Nothing is watched where there is nothing to find out: on the lowest tier, or a held one.
+    if (getTier() !== "low" && !isForced()) {
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
       reducedRef.current = reduced;
       const monitor = createMonitor(stepDown);
@@ -134,8 +146,7 @@ const Deck = ({ flow }: { flow: FlowProps }) => {
     picks,
     setEarly,
     undo,
-    ways,
-  } = useHand(flow, watch);
+  } = useHand(flow, { onMotion: watch, scopeRef: rootRef });
   const [range, setRange] = useState<Range>(RANGES[2]);
   const wasOver = useRef(over);
 
@@ -167,7 +178,7 @@ const Deck = ({ flow }: { flow: FlowProps }) => {
             </div>
           )}
           {!early &&
-            hand.map((item, index) => {
+            hand.cards.map((item, index) => {
               const offset = index - at;
               if (offset < -FLOWN || offset > BEHIND) {
                 return null;
@@ -175,9 +186,15 @@ const Deck = ({ flow }: { flow: FlowProps }) => {
               const { symbol } = item.stock;
               return (
                 <StockCard
-                  key={symbol}
+                  // By the deal as well: a stock that comes round again is a card of its own, not
+                  // the one that flew out and is still at the side.
+                  key={`${hand.round}:${symbol}`}
+                  bars={
+                    histories === null || histories === "failed"
+                      ? histories
+                      : histories.get(symbol)
+                  }
                   card={item}
-                  closes={histories && histories.get(symbol)}
                   onDecide={decide}
                   onDragEnd={() => {
                     draggingRef.current = false;
@@ -193,11 +210,12 @@ const Deck = ({ flow }: { flow: FlowProps }) => {
                     );
                   }}
                   onRange={setRange}
-                  place={placeOf(offset, ways[index])}
+                  onRetry={incomplete ? onRetry : undefined}
+                  place={placeOf(offset, hand.decided[index]?.way)}
                   range={range}
                   snapshot={prices.get(symbol)}
                   teaches={index === 0 && at === 0}
-                  zIndex={hand.length - index}
+                  zIndex={hand.cards.length - index}
                 />
               );
             })}
@@ -207,12 +225,12 @@ const Deck = ({ flow }: { flow: FlowProps }) => {
         <p aria-live="polite" className="sr-only">
           {card &&
             !over &&
-            `${card.stock.name}, ${card.category.name}, card ${at + 1} of ${hand.length}`}
+            `${card.stock.name}, ${card.category.name}, card ${at + 1} of ${hand.cards.length}`}
         </p>
         <div
           ref={answersRef}
           data-leave=""
-          className="swipe-info @container relative z-1 flex min-h-20 items-center justify-center px-6 [grid-area:info]"
+          className="swipe-info @container relative z-1 flex min-h-20 flex-wrap content-center items-center justify-center gap-x-3 gap-y-2 px-6 [grid-area:info]"
         >
           {over ? (
             <More

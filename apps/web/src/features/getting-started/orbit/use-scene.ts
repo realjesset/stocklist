@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import type { Mode } from "@/lib/theme/store";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 import type { OrbitScene } from "./scene";
 
@@ -38,6 +39,8 @@ export const useScene = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<OrbitScene>(null);
+  // A scene is still or it is not: when the setting changes, another one takes its place.
+  const still = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   const frontNow = useEffectEvent(onFront);
   const speedNow = useEffectEvent(onSpeed);
@@ -73,7 +76,7 @@ export const useScene = ({
           picked: now.chosen,
           stage: stageRef.current,
           start: now.front,
-          still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+          still,
         });
       } catch {
         // No WebGL, or its code could not be fetched.
@@ -88,7 +91,7 @@ export const useScene = ({
       sceneRef.current?.dispose();
       sceneRef.current = null;
     };
-  }, [ids]);
+  }, [ids, still]);
 
   useEffect(() => {
     sceneRef.current?.setMode(mode);

@@ -10,12 +10,17 @@ import {
 import type { BufferGeometry, Scene } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
+import { QUALITY } from "@/lib/effects/tuning";
+
 /*
  * The burst when a category is picked: three kinds of toy crumbs thrown out from behind the
  * object. Where each one is follows from the time since the burst alone.
  */
 
-const EACH = 22;
+/** As many of each kind as the tier with the most of them throws. */
+const EACH = Math.max(
+  ...Object.values(QUALITY).map(({ confetti }) => confetti)
+);
 const LASTS = 1.7;
 const GRAVITY = 9;
 

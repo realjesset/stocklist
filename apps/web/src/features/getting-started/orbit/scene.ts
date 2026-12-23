@@ -13,6 +13,7 @@ import {
 import { createMonitor } from "@/lib/effects/monitor";
 import {
   getQuality,
+  isForced,
   isSuspect,
   reportStart,
   stepDown,
@@ -22,7 +23,7 @@ import { QUALITY } from "@/lib/effects/tuning";
 import type { Quality } from "@/lib/effects/tuning";
 import type { Mode } from "@/lib/theme/store";
 
-import { audition, isSoftware } from "./audition";
+import { audition, isSoftware, timeDraw } from "./audition";
 import { listen } from "./gestures";
 import { makeSurroundings } from "./pieces";
 import { DISTANCE, FIELD, HEIGHT, createWheel } from "./wheel";
@@ -68,6 +69,8 @@ const build = (
   }
   let quality = getQuality();
   const monitor = createMonitor(stepDown);
+  // A tier that is held is not judged: there would be nothing to do about what is found.
+  const judged = !still && !isForced();
 
   renderer.toneMapping = NeutralToneMapping;
   const scene = new Scene();
@@ -89,6 +92,7 @@ const build = (
   let ready = false;
   let lost: number | undefined;
   let gone = false;
+  let failed = false;
   let inView = true;
   /** The tier has changed, and what is drawn has not yet. */
   let outdated = false;
@@ -121,6 +125,33 @@ const build = (
     frame = 0;
     last = undefined;
     monitor.pause();
+  };
+
+  /** It cannot be drawn, or not any more: nothing further is, and the page is told once. */
+  const fail = () => {
+    if (gone || failed) {
+      return;
+    }
+    failed = true;
+    ready = false;
+    pause();
+    onFailed();
+  };
+  // Three reports a shader that does not link here, and nowhere else: `compileAsync` resolves
+  // all the same, and what the shader was for is then missing from the picture.
+  renderer.debug.onShaderError = (gl, program) => {
+    // It takes the place of three's own report.
+    console.error("A shader did not link", gl.getProgramInfoLog(program));
+    fail();
+  };
+
+  /** Goes on after a wait. What is thrown there has nobody else to catch it. */
+  const attempt = async (work: () => Promise<void>) => {
+    try {
+      await work();
+    } catch {
+      fail();
+    }
   };
 
   /**
@@ -196,7 +227,7 @@ const build = (
       await renderer.compileAsync(scene, camera);
     } catch {
       if (isCurrent()) {
-        onFailed();
+        fail();
       }
       return false;
     }
@@ -223,14 +254,13 @@ const build = (
   const run = (now: number) => {
     frame = 0;
     if (outdated) {
-      void adapt();
+      void attempt(adapt);
       return;
     }
     const seconds = last === undefined ? FIRST_FRAME : (now - last) / 1000;
     last = now;
     // The lowest tier has nothing below it to step down to.
-    const judged = !still && !quality.rests;
-    if (judged && !monitor.frame(now, wheel.isMoving())) {
+    if (judged && !quality.rests && !monitor.frame(now, wheel.isMoving())) {
       wake();
       return;
     }
@@ -247,9 +277,11 @@ const build = (
     const { entrance } = wheel;
     fit(QUALITY.high);
     entrance.jump(1);
-    const tier = audition(renderer, () => {
-      draw(0);
-    });
+    const tier = audition(
+      timeDraw(renderer, () => {
+        draw(0);
+      })
+    );
     if (!still) {
       entrance.jump(0);
       entrance.target = 1;
@@ -300,7 +332,7 @@ const build = (
       ready = false;
       pause();
       window.clearTimeout(lost);
-      lost = window.setTimeout(onFailed, LOST_FOR);
+      lost = window.setTimeout(fail, LOST_FOR);
     },
     { signal }
   );
@@ -313,7 +345,7 @@ const build = (
       surroundings.dispose();
       surroundings = makeSurroundings(renderer);
       scene.environment = surroundings.texture;
-      void goOn();
+      void attempt(goOn);
     },
     { signal }
   );
@@ -366,7 +398,7 @@ const build = (
     }
   };
   layOut();
-  void begin();
+  void attempt(begin);
 
   return {
     dispose: () => {

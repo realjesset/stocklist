@@ -459,7 +459,9 @@ export const createWheel = (
       const awayX = x - middleX;
       const awayY = y - middleY;
       if (Math.hypot(awayX, awayY) < radius * 0.95) {
-        return true;
+        // Not while another one is still closer to the middle: the page has moved on to the
+        // one the wheel turns to, and what was tapped is the one that is seen there.
+        return Math.abs(offsetOf(front)) < 0.5;
       }
       for (const { index } of items) {
         const offset = offsetOf(index);

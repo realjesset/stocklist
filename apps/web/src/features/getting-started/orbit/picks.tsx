@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 
 import type { FlowProps } from "../flow";
 import { moveOf, stocksBy } from "../model";
+import { usePassed } from "../passed";
 import { leftIn } from "./deal";
 import { Logo } from "./stock-card";
 
@@ -85,7 +86,7 @@ export const More = ({
   /** Undefined when all of the cards were decided on. */
   onReturn: (() => void) | undefined;
 }) => {
-  const { next, turnedDown } = leftIn(sections, picked);
+  const { next, turnedDown } = leftIn(sections, picked, usePassed());
   if (!onReturn && next + turnedDown === 0) {
     return null;
   }
@@ -113,7 +114,7 @@ export const Onward = ({
   over: boolean;
   picked: readonly string[];
 }) => (
-  <div className="relative z-1 flex items-center px-4 pt-1 pb-4 [grid-area:bar] lg:justify-end lg:pr-10 lg:pb-5">
+  <div className="orbit-bar relative z-1 flex items-center px-4 pt-1 pb-4 [grid-area:bar] lg:justify-end lg:pr-10 lg:pb-5">
     <Button
       size="lg"
       onClick={onNext}

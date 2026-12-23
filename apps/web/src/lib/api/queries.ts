@@ -30,6 +30,11 @@ const MINUTE_MS = 60_000;
 export type Category = GetData<typeof client.api.categories.get>[number];
 export type Stock = GetData<typeof client.api.stocks.get>["stocks"][number];
 export type Snapshot = GetData<typeof client.api.snapshots.get>[number];
+type History = GetData<typeof client.api.history.get>;
+/** How far back a chart goes. */
+export type Range = History["range"];
+export type StockHistory = History["stocks"][number];
+export type Bar = StockHistory["bars"][number];
 
 /** Sorted, so that the same symbols in another order are the same request. */
 const joined = (symbols: readonly string[]) => symbols.toSorted().join(",");
@@ -58,13 +63,6 @@ export const stocksBySymbolsQuery = (symbols: readonly string[]) =>
     }
   );
 
-/** Three months of daily closes of up to 200 stocks. */
-export const historyQuery = (symbols: readonly string[]) =>
-  helpers.api.history.get.queryOptions(
-    { query: { symbols: joined(symbols) } },
-    { enabled: symbols.length > 0, staleTime: 60 * MINUTE_MS }
-  );
-
 /** The prices of up to 200 stocks, asked for again every minute while they are on the page. */
 export const snapshotsQuery = (symbols: readonly string[]) =>
   helpers.api.snapshots.get.queryOptions(
@@ -79,5 +77,22 @@ export const snapshotsQuery = (symbols: readonly string[]) =>
         state.data === undefined && state.status === "error"
           ? false
           : MINUTE_MS,
+    }
+  );
+
+/**
+ * The bars for the charts of up to 200 stocks. They end about 15 minutes ago. The more stocks, the
+ * slower: a long list asks for a few at a time, as `features/watchlist/holdings.ts` does.
+ */
+export const historyQuery = (symbols: readonly string[], range: Range) =>
+  helpers.api.history.get.queryOptions(
+    { query: { range, symbols: joined(symbols) } },
+    {
+      enabled: symbols.length > 0,
+      staleTime: 5 * MINUTE_MS,
+      refetchInterval: ({ state }) =>
+        state.data === undefined && state.status === "error"
+          ? false
+          : 5 * MINUTE_MS,
     }
   );

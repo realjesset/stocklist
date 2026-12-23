@@ -8,7 +8,7 @@ import {
 } from "@/lib/watchlist/store";
 
 import type { Step } from "./flow";
-import { forgetPassed } from "./orbit/deal";
+import { forgetPassed } from "./passed";
 import { Picker } from "./picker";
 
 /** Stands in for the page after getting started, which does not exist yet. */

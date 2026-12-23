@@ -1,29 +1,22 @@
 import type { TSchema } from "@sinclair/typebox";
 import type { TypeCheck } from "@sinclair/typebox/compiler";
 
-import type {
-  History,
-  NewsPage,
-  NewsQuery,
-  Snapshot,
-  Stock,
-} from "../contract";
+import type { NewsPage, NewsQuery, Snapshot, Stock } from "../contract";
 import { fetchJson } from "../fetch-json";
 import { readCredentials } from "./credentials";
 import * as schema from "./schema";
 
 // Paper keys only work on the paper host. Market data has one host for both kinds.
-const TRADING_URL = "https://paper-api.alpaca.markets";
+export const TRADING_URL = "https://paper-api.alpaca.markets";
 const DATA_URL = "https://data.alpaca.markets";
 
-const MINUTE_MS = 60_000;
+export const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const NEWS_LOOKBACK_DAYS = 7;
 // Long enough to reach the previous session across a holiday weekend.
 const CLOSE_LOOKBACK_DAYS = 10;
-const HISTORY_DAYS = 92;
 
-const get = async <T extends TSchema>(
+export const get = async <T extends TSchema>(
   shape: TypeCheck<T>,
   base: string,
   path: string,
@@ -44,7 +37,7 @@ const newYorkDate = new Intl.DateTimeFormat("en-CA", {
 /** The trading day a moment belongs to, as YYYY-MM-DD. */
 const tradingDay = (time: string) => newYorkDate.format(new Date(time));
 
-const daysAgo = (days: number) =>
+export const daysAgo = (days: number) =>
   new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10);
 
 export const listStocks = async (): Promise<Stock[]> => {
@@ -60,46 +53,50 @@ export const listStocks = async (): Promise<Stock[]> => {
   );
 };
 
+/** The newest moment the free plan has consolidated prices for. */
+export const consolidatedUntil = () => Date.now() - 16 * MINUTE_MS;
+
+interface BarsQuery {
+  /** Epoch ms. */
+  end: number;
+  /** A date, or a time in ISO format. */
+  start: string;
+  timeframe: string;
+}
+
 /**
- * Daily closes per symbol, oldest first. They come from the consolidated feed because IEX
- * alone misses the closing auction. The free plan allows that feed up to 15 minutes ago.
+ * Bars per symbol, oldest first. They come from the consolidated feed because IEX alone misses
+ * the closing auction. The free plan allows that feed up to 15 minutes ago.
  */
-const getDailyCloses = async (symbols: readonly string[], days: number) => {
+export const readBars = async (
+  symbols: readonly string[],
+  { end, start, timeframe }: BarsQuery
+) => {
   const query = {
     symbols: symbols.join(","),
-    timeframe: "1Day",
+    timeframe,
     adjustment: "split",
     feed: "sip",
-    start: daysAgo(days),
-    end: new Date(Date.now() - 16 * MINUTE_MS).toISOString(),
+    start,
+    end: new Date(end).toISOString(),
     limit: "10000",
   };
-  const closes: Record<string, schema.AlpacaBar[]> = {};
-  // A page may be cut short of the limit, and what it lacks are a symbol's newest days.
+  const read: Record<string, schema.AlpacaBar[]> = {};
+  // A page may be cut short of the limit, and what it lacks are a symbol's newest bars.
   const readFrom = async (pageToken?: string): Promise<void> => {
     const page = await get(schema.bars, DATA_URL, "/v2/stocks/bars", {
       ...query,
       ...(pageToken !== undefined && { page_token: pageToken }),
     });
     for (const [symbol, bars] of Object.entries(page.bars ?? {})) {
-      closes[symbol] = [...(closes[symbol] ?? []), ...bars];
+      (read[symbol] ??= []).push(...bars);
     }
     if (page.next_page_token !== null) {
       await readFrom(page.next_page_token);
     }
   };
   await readFrom();
-  return closes;
-};
-
-export const getHistory = async (
-  symbols: readonly string[]
-): Promise<History[]> => {
-  const closes = await getDailyCloses(symbols, HISTORY_DAYS);
-  return Object.entries(closes).map(([symbol, bars]) => ({
-    symbol,
-    closes: bars.map(({ c }) => c),
-  }));
+  return read;
 };
 
 export const getSnapshots = async (
@@ -110,7 +107,11 @@ export const getSnapshots = async (
       symbols: symbols.join(","),
       feed: "iex",
     }),
-    getDailyCloses(symbols, CLOSE_LOOKBACK_DAYS),
+    readBars(symbols, {
+      end: consolidatedUntil(),
+      start: daysAgo(CLOSE_LOOKBACK_DAYS),
+      timeframe: "1Day",
+    }),
   ]);
 
   return symbols.flatMap((symbol) => {

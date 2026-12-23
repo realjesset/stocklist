@@ -69,7 +69,7 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "nav" "title" "stage" "info" "dock" "bar";
 }
-.orbit-screen > [class*="[grid-area:bar]"] {
+.orbit-screen > .orbit-bar {
   container-type: inline-size;
 }
 @media (min-width: 64rem) {
@@ -137,20 +137,20 @@
 /* Narrow action bars trim the collected preview stack, and drop it altogether when tighter still. */
 @container (width > 17.9rem) {
   .orbit-screen
-    > [class*="[grid-area:bar]"]
+    > .orbit-bar
     > [data-slot="button"]
     > span:has(> .orbit-collected) {
     display: flex;
   }
 }
 @container (max-width: 21rem) {
-  .orbit-screen > [class*="[grid-area:bar]"] > [data-slot="button"] {
+  .orbit-screen > .orbit-bar > [data-slot="button"] {
     min-width: 0;
     flex-shrink: 1;
     padding-inline: 1rem;
   }
   .orbit-screen
-    > [class*="[grid-area:bar]"]
+    > .orbit-bar
     > [data-slot="button"]
     > span:has(> .orbit-collected)
     > .orbit-collected:nth-last-child(n + 3) {
@@ -159,7 +159,7 @@
 }
 @container (max-width: 17.9rem) {
   .orbit-screen
-    > [class*="[grid-area:bar]"]
+    > .orbit-bar
     > [data-slot="button"]
     > span:has(> .orbit-collected) {
     display: none;
@@ -167,7 +167,7 @@
 }
 /* At large text sizes on narrow screens, stack the primary action above the floating switcher. */
 @container (max-width: 15rem) {
-  .orbit-screen > [class*="[grid-area:bar]"] > [data-slot="button"] {
+  .orbit-screen > .orbit-bar > [data-slot="button"] {
     margin-right: 0;
     margin-bottom: 4.5rem;
     width: 100%;
