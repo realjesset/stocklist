@@ -233,6 +233,8 @@ const Content = ({ flow }: { flow: FlowProps }) => {
     fade?.addEventListener("finish", leave);
     return () => {
       fade?.removeEventListener("finish", leave);
+      // Loading again, the same skeleton has to be seen.
+      fade?.cancel();
     };
   }, [loading]);
 

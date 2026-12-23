@@ -5,8 +5,7 @@ import type { ReactNode, RefObject } from "react";
 import { useWatchlist } from "@/lib/watchlist/store";
 
 import type { Step } from "../flow";
-import { firstFew } from "../model";
-import { categoryGrid, sectionGrid } from "./grid";
+import { categoryGrid, firstFew, sectionGrid } from "./grid";
 import {
   categoryPick,
   companyClass,

@@ -14,6 +14,8 @@ import {
 
 /** How long the wave takes to run down a window. */
 const DOWN_MS = 1100;
+/** How long one wave is: the duration in waiting.css. */
+const WAVE_MS = 2800;
 
 export const PERFORMANCE_LABEL = "Avg change";
 
@@ -38,8 +40,10 @@ const inStep = (element: HTMLElement | null) => {
     return;
   }
   const { top } = element.getBoundingClientRect();
+  const later = ((top + window.scrollY) / window.innerHeight) * DOWN_MS;
   for (const wave of element.getAnimations()) {
-    wave.startTime = ((top + window.scrollY) / window.innerHeight) * DOWN_MS;
+    // A whole wave early: the same place in it, and none has to wait for its first.
+    wave.startTime = (later % WAVE_MS) - WAVE_MS;
   }
 };
 

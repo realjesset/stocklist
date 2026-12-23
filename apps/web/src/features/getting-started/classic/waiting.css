@@ -44,7 +44,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .waiting-wave {
+  .waiting-wave,
+  .waiting-over {
     animation: none;
+  }
+  /* It still waits for a moment, and is then there at once. */
+  .waiting-late {
+    animation-duration: 1ms;
   }
 }

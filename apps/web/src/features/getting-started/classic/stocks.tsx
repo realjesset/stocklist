@@ -7,7 +7,6 @@ import type { Category, Snapshot, Stock } from "@/lib/api/queries";
 import type { Prices } from "../catalogue";
 import type { FlowProps } from "../flow";
 import {
-  firstFew,
   isAnyIn,
   moveOf,
   orphansOf,
@@ -17,7 +16,7 @@ import {
 } from "../model";
 import { rowsIn, unfold } from "../motion";
 import { fillWindow, useStaged, windowWidth } from "../staged";
-import { sectionGrid } from "./grid";
+import { firstFew, sectionGrid } from "./grid";
 import {
   changeClass,
   companyClass,
@@ -239,7 +238,7 @@ export const Stocks = ({
 }: StocksProps) => {
   const orphansId = useId();
   const orphans = stocksBy(orphansOf(picked, sections), known);
-  const alone = sections.length === 1 && orphans.length === 0;
+  const alone = sections.length === 1;
   const first = firstFew(sections.length);
   const count = useStaged(staged, sections.length, 3, () =>
     fillWindow(
@@ -269,13 +268,16 @@ export const Stocks = ({
           )
         )}
       {count >= sections.length && orphans.length > 0 && (
-        <section aria-labelledby={orphansId} className="min-w-0">
+        <section
+          aria-labelledby={orphansId}
+          className={cn("min-w-0", alone && "col-span-full")}
+        >
           <div className={headingRow}>
             <h2 id={orphansId} className={nameClass}>
               Picked earlier
             </h2>
           </div>
-          <ul className={stockList}>
+          <ul className={cn(stockList, alone && stockColumns)}>
             {orphans.map(({ name, symbol }) => (
               <StockRow
                 key={symbol}

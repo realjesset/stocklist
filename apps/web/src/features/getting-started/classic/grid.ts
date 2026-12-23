@@ -5,3 +5,11 @@ export const categoryGrid =
 /** The chosen categories side by side, each over its stocks. */
 export const sectionGrid =
   "grid grid-cols-1 items-start gap-x-10 gap-y-6 sm:grid-cols-2 lg:-mt-3 lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-x-12 lg:gap-y-5";
+
+/** How many stocks each category opens with: more of each when fewer were chosen. */
+export const firstFew = (chosen: number) => {
+  if (chosen <= 1) {
+    return 8;
+  }
+  return chosen === 2 ? 6 : 4;
+};

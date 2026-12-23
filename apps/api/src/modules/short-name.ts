@@ -56,6 +56,8 @@ const SHARE =
 const LEGAL_FORM =
   /(?:(?<!&)[\s,]+(?:Public Limited Company|Inc|Incorporated|Corp|Corporation|Company|(?:& )?Co|Ltd|Limited|PLC|N\.?V|PBC|S\.?A)\.?)+$/iu;
 
+const INCORPORATED = /[\s,]+Inc\.?$/iu;
+
 export const shortName = ({ name, symbol }: Stock) => {
   const known = NAMES.get(symbol);
   if (known !== undefined) {
@@ -66,5 +68,8 @@ export const shortName = ({ name, symbol }: Stock) => {
   }
   const company = name.replace(SHARE, "");
   // "The Walt Disney Company" is whole, and "The Walt Disney" is not.
-  return company.startsWith("The ") ? company : company.replace(LEGAL_FORM, "");
+  return company.replace(
+    company.startsWith("The ") ? INCORPORATED : LEGAL_FORM,
+    ""
+  );
 };

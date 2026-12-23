@@ -68,21 +68,22 @@ export const warmCatalogue = async (queryClient: QueryClient) => {
 
 /** The prices of the symbols, in the same map until one of them changes. */
 const usePrices = (symbols: readonly string[]) => {
-  const { data, isError, isPlaceholderData, refetch } = useQuery(
+  const { data, isLoadingError, isPlaceholderData, refetch } = useQuery(
     snapshotsQuery(symbols)
   );
   // Whatever an answer for these symbols leaves out has no price.
-  const settled = isError || (data !== undefined && !isPlaceholderData);
+  const settled = isLoadingError || (data !== undefined && !isPlaceholderData);
   const prices = useMemo(() => {
-    const found = new Map<string, Snapshot | null>(
-      settled ? symbols.map((symbol) => [symbol, null]) : []
+    const known = new Map(data?.map((snapshot) => [snapshot.symbol, snapshot]));
+    // By what is asked for: an answer that was kept from before can hold other symbols too.
+    return new Map(
+      symbols.flatMap((symbol): [string, Snapshot | null][] => {
+        const snapshot = known.get(symbol);
+        return snapshot || settled ? [[symbol, snapshot ?? null]] : [];
+      })
     );
-    for (const snapshot of data ?? []) {
-      found.set(snapshot.symbol, snapshot);
-    }
-    return found;
   }, [data, settled, symbols]);
-  return { isError, prices, refetch };
+  return { isLoadingError, prices, refetch };
 };
 
 export const useCatalogue = (picked: readonly string[]): Catalogue => {
@@ -103,7 +104,7 @@ export const useCatalogue = (picked: readonly string[]): Catalogue => {
   const stocks = useMemo(
     () =>
       new Map(
-        [...stocksIn(categories), ...(names.data?.stocks ?? [])].map(
+        [...(names.data?.stocks ?? []), ...stocksIn(categories)].map(
           (stock) => [stock.symbol, stock]
         )
       ),
@@ -115,11 +116,14 @@ export const useCatalogue = (picked: readonly string[]): Catalogue => {
   );
 
   const parts = [names, listedPrices, otherPrices];
-  const failed = [lists, ...parts].filter(({ isError }) => isError);
+  // Failed, with nothing from before to show instead.
+  const failed = [lists, ...parts].filter(
+    ({ isLoadingError }) => isLoadingError
+  );
   const unready = lists.isPending ? "loading" : "failed";
   return {
     categories,
-    incomplete: parts.some(({ isError }) => isError),
+    incomplete: parts.some(({ isLoadingError }) => isLoadingError),
     onRetry: () => {
       for (const { refetch } of failed) {
         void refetch();

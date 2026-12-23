@@ -135,14 +135,6 @@ export const previewOf = (stocks: readonly Stock[]) => {
   return rest > 0 ? `${first.join(", ")} and ${rest} more` : first.join(", ");
 };
 
-/** How many stocks each category opens with: more of each when fewer were chosen. */
-export const firstFew = (chosen: number) => {
-  if (chosen <= 1) {
-    return 8;
-  }
-  return chosen === 2 ? 6 : 4;
-};
-
 /** One section per chosen category. On a tie, a stock goes to the category that is shown first. */
 export const sectionsOf = (chosen: readonly Category[]): Section[] => {
   const best = new Map<string, { id: string; place: number }>();

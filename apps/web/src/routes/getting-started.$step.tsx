@@ -61,8 +61,11 @@ export const Route = createFileRoute("/getting-started/$step")({
   },
   // Nothing waits for this: the page shows what has loaded. The home page preloads this route, so
   // it has mostly run by the time someone gets here.
-  loader: ({ context: { queryClient } }) => {
-    void warmCatalogue(queryClient);
+  // Between the steps there is nothing to add: the page is there and asks for itself.
+  loader: ({ cause, context: { queryClient } }) => {
+    if (cause !== "stay") {
+      void warmCatalogue(queryClient);
+    }
   },
   component: GettingStartedPage,
   pendingComponent: GettingStartedPending,
