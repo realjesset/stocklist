@@ -62,10 +62,10 @@ const inSight = (elements: Iterable<HTMLElement>) =>
 
 const APPEAR = [{ opacity: 0 }, { opacity: 1 }];
 
-export type Snapshot = ReadonlyMap<string, DOMRect>;
+export type Places = ReadonlyMap<string, DOMRect>;
 
 /** Where everything that can survive a change is, before the change. */
-export const snapshot = (root: HTMLElement): Snapshot => {
+export const placesIn = (root: HTMLElement): Places => {
   const rects = new Map<string, DOMRect>();
   if (still()) {
     return rects;
@@ -126,7 +126,7 @@ export const rowsIn = (list: HTMLElement) => [
 ];
 
 /** Carries what survived from where it was to where it is now, and brings in what is new. */
-export const settle = (root: HTMLElement, before: Snapshot) => {
+export const settle = (root: HTMLElement, before: Places) => {
   if (still()) {
     return;
   }

@@ -9,11 +9,14 @@ import { cn } from "cn";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import type { Stock } from "@/lib/api/queries";
 
-import type { Stock } from "../data";
+import { Credits } from "../credits";
+import { CatalogueFailed, PricesFailed } from "../failed";
 import type { FlowProps } from "../flow";
 import { listOf, stocksBy } from "../model";
 import { Categories } from "./categories";
+import { Loading } from "./loading";
 import { Stocks, symbolClass } from "./stocks";
 
 /** More chosen categories than this are counted in the introduction, not named. */
@@ -175,19 +178,46 @@ const Actions = ({ flow }: { flow: FlowProps }) => {
 
 const quiet = "h-11 px-2 text-base font-medium text-muted-foreground";
 
+/** The rows of the step, or what stands in for them. */
+const Content = ({ flow }: { flow: FlowProps }) => {
+  const { catalogue, chosen, onToggleCategory, picked, step } = flow;
+  const { onRetry } = catalogue;
+
+  if (catalogue.status === "loading") {
+    return <Loading step={step} />;
+  }
+  if (catalogue.status === "failed") {
+    return <CatalogueFailed onRetry={onRetry} />;
+  }
+  return step === "categories" ? (
+    <Categories
+      categories={catalogue.categories}
+      chosen={chosen}
+      picked={picked}
+      prices={catalogue.prices}
+      onToggle={onToggleCategory}
+    />
+  ) : (
+    <Stocks {...flow} />
+  );
+};
+
 /**
  * The classic skin's getting started: two pages of rows. On the first every category is one.
  * On the second the chosen ones have become headings, with their stocks listed below.
  */
 export const Classic = (flow: FlowProps) => {
-  const { chosen, onBack, onFinish, onToggleCategory, picked, sections, step } =
-    flow;
+  const { catalogue, onBack, onFinish, picked, sections, step } = flow;
+  const { onRetry } = catalogue;
   const first = step === "categories";
   const names = sections.map(({ category }) => category.name);
   const from =
     names.length > NAMED
       ? `each of your ${names.length} categories`
       : listOf(names);
+  const intro = first
+    ? "Pick a few. Next, you choose what to watch from each."
+    : `The first few from ${from}.`;
 
   return (
     <main className="min-h-svh w-full lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
@@ -219,14 +249,17 @@ export const Classic = (flow: FlowProps) => {
             {first ? "What are you interested in?" : "Pick the ones to watch"}
           </h1>
           <p className="max-w-prose text-pretty text-muted-foreground lg:text-lg">
-            {first
-              ? "Pick a few. Next, you choose what to watch from each."
-              : `The first few from ${from}.`}
+            {catalogue.pricesFailed ? (
+              <PricesFailed onRetry={onRetry} />
+            ) : (
+              // Without the names of the categories there is nothing to say yet.
+              (first || sections.length > 0) && intro
+            )}
           </p>
         </div>
         {!first && picked.length > 0 && (
           <Watchlist
-            stocks={stocksBy(picked)}
+            stocks={stocksBy(picked, catalogue.stocks)}
             onRemove={(symbol) => {
               flow.onToggleStock(symbol);
             }}
@@ -234,15 +267,16 @@ export const Classic = (flow: FlowProps) => {
         )}
       </div>
       <div className="px-4 pt-3 pb-28 lg:pt-8 lg:pr-10 lg:pb-24 lg:pl-12">
-        {first ? (
-          <Categories
-            chosen={chosen}
-            picked={picked}
-            onToggle={onToggleCategory}
-          />
-        ) : (
-          <Stocks {...flow} />
-        )}
+        <Content flow={flow} />
+        {/* On a large window it fits in the space below the categories. */}
+        <Credits
+          categories={
+            first
+              ? catalogue.categories
+              : sections.map(({ category }) => category)
+          }
+          className="mt-6 lg:mt-2 lg:-mb-16 lg:h-14 lg:pr-28"
+        />
       </div>
       <Actions flow={flow} />
     </main>

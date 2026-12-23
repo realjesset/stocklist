@@ -2,21 +2,23 @@ import { cn } from "cn";
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-import type { Stock } from "../data";
+import type { Category, Prices, Snapshot, Stock } from "@/lib/api/queries";
+
 import type { FlowProps } from "../flow";
 import {
-  categoryStocks,
   firstFew,
   isAnyIn,
   moveOf,
   orphansOf,
   priceOf,
+  snapshotIn,
+  stocksBy,
   toneOf,
 } from "../model";
-import type { Section } from "../model";
 import { rowsIn, unfold } from "../motion";
 import { fillWindow, useStaged, windowWidth } from "../staged";
 import { nameClass } from "./categories";
+import { sectionGrid } from "./grid";
 import { Performance } from "./performance";
 import { Pick } from "./pick";
 
@@ -27,14 +29,16 @@ type Toggle = FlowProps["onToggleStock"];
 const PlainStockRow = ({
   checked,
   onToggle,
+  snapshot,
   stock,
 }: {
   checked: boolean;
   onToggle: Toggle;
+  snapshot: Snapshot | null | undefined;
   stock: Stock;
 }) => {
   const symbolRef = useRef<HTMLSpanElement>(null);
-  const move = moveOf(stock);
+  const move = moveOf(snapshot);
 
   return (
     <li data-leave="" data-row="" className="flex min-w-0">
@@ -55,7 +59,7 @@ const PlainStockRow = ({
         </span>
         <span className="shrink-0 text-right tabular-nums">
           <span className="block leading-tight font-medium">
-            {priceOf(stock)}
+            {priceOf(snapshot)}
           </span>
           <span className={cn("mt-0.5 block text-sm", toneOf(move))}>
             {move.text}
@@ -66,7 +70,7 @@ const PlainStockRow = ({
   );
 };
 
-/** Drawn again only when it is picked or dropped, not with every other stock. */
+/** Drawn again only when it is picked or dropped, or its price changes. */
 const StockRow = memo(PlainStockRow);
 
 /**
@@ -78,18 +82,23 @@ const headingRow =
 
 const SectionBlock = ({
   alone,
+  category,
   first,
   onToggle,
   picked,
-  section: { category, stocks },
+  prices,
+  stocks,
 }: {
   /** The only section: it takes the full width and lists in columns. */
   alone: boolean;
+  category: Category;
   /** How many stocks it opens with. */
   first: number;
   onToggle: Toggle;
   picked: readonly string[];
-  section: Section;
+  prices: Prices | undefined;
+  /** Those listed under it: some may be under another category. */
+  stocks: readonly Stock[];
 }) => {
   const headingId = useId();
   const listRef = useRef<HTMLUListElement>(null);
@@ -124,7 +133,8 @@ const SectionBlock = ({
         </h2>
         <Performance
           flip={`performance:${category.id}`}
-          stocks={categoryStocks(category)}
+          prices={prices}
+          stocks={category.stocks ?? stocks}
         />
       </div>
       {stocks.length === 0 && (
@@ -144,6 +154,7 @@ const SectionBlock = ({
           <StockRow
             key={stock.symbol}
             stock={stock}
+            snapshot={snapshotIn(prices, stock.symbol)}
             checked={picked.includes(stock.symbol)}
             onToggle={onToggle}
           />
@@ -169,8 +180,24 @@ const SectionBlock = ({
   );
 };
 
+/** A chosen category whose stocks did not load. What was picked from it is listed at the end. */
+const MissingSection = ({ category: { id, name } }: { category: Category }) => (
+  <section className="min-w-0">
+    <div className={headingRow}>
+      <h2 data-flip={`name:${id}`} className={nameClass}>
+        {name}
+      </h2>
+    </div>
+    <p data-leave="" className="py-4 text-sm text-muted-foreground">
+      Not available right now. It comes back by itself.
+    </p>
+  </section>
+);
+
 type StocksProps = {
-  [Key in "onToggleStock" | "picked" | "sections" | "staged"]: FlowProps[Key];
+  [
+    Key in "catalogue" | "onToggleStock" | "picked" | "sections" | "staged"
+  ]: FlowProps[Key];
 };
 
 /** The least height of a section in rem: its heading, its rows, and the button for the rest. */
@@ -190,34 +217,43 @@ const columnsHere = () => {
 
 /** Step two: under each chosen category, the first few of its stocks. */
 export const Stocks = ({
+  catalogue: { prices, stocks: known },
   onToggleStock,
   picked,
   sections,
   staged,
 }: StocksProps) => {
   const orphansId = useId();
-  const orphans = orphansOf(picked, sections);
+  const orphans = stocksBy(orphansOf(picked, sections), known);
   const alone = sections.length === 1 && orphans.length === 0;
   const first = firstFew(sections.length);
   const count = useStaged(staged, sections.length, 3, () =>
     fillWindow(
-      sections.map(({ stocks }) => heightOf(stocks, first)),
+      sections.map(({ stocks }) => heightOf(stocks ?? [], first)),
       { columns: columnsHere() }
     )
   );
 
   return (
-    <div className="grid grid-cols-1 items-start gap-x-10 gap-y-6 sm:grid-cols-2 lg:-mt-3 lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-x-12 lg:gap-y-5">
-      {sections.slice(0, count).map((section) => (
-        <SectionBlock
-          key={section.category.id}
-          section={section}
-          alone={alone}
-          first={first}
-          onToggle={onToggleStock}
-          picked={picked}
-        />
-      ))}
+    <div className={sectionGrid}>
+      {sections
+        .slice(0, count)
+        .map(({ category, stocks }) =>
+          stocks ? (
+            <SectionBlock
+              key={category.id}
+              category={category}
+              stocks={stocks}
+              alone={alone}
+              first={first}
+              onToggle={onToggleStock}
+              picked={picked}
+              prices={prices}
+            />
+          ) : (
+            <MissingSection key={category.id} category={category} />
+          )
+        )}
       {count >= sections.length && orphans.length > 0 && (
         <section aria-labelledby={orphansId} className="min-w-0">
           <div className={headingRow}>
@@ -230,6 +266,7 @@ export const Stocks = ({
               <StockRow
                 key={stock.symbol}
                 stock={stock}
+                snapshot={snapshotIn(prices, stock.symbol)}
                 checked
                 onToggle={onToggleStock}
               />

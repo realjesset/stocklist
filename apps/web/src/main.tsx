@@ -1,20 +1,14 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { client, tq } from "@/lib/api";
+import { client, tq } from "@/lib/api/client";
+import { queryClient } from "@/lib/api/query-client";
 
 import { routeTree } from "./routeTree.gen";
 
 import "./styles.css";
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    // Keeps data a loader just fetched from being fetched again when its component mounts.
-    queries: { staleTime: 30_000 },
-  },
-});
 
 const router = createRouter({
   routeTree,

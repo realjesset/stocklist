@@ -1,7 +1,8 @@
 import { cn } from "cn";
 import { memo } from "react";
 
-import type { Stock } from "../data";
+import type { Prices, Stock } from "@/lib/api/queries";
+
 import { performanceOf, toneOf } from "../model";
 
 /**
@@ -10,13 +11,22 @@ import { performanceOf, toneOf } from "../model";
  */
 const PerformanceBar = ({
   flip,
+  prices,
   stocks,
 }: {
   /** The name it keeps across a step change, so that it can be carried over. */
   flip: string;
+  prices: Prices | undefined;
   stocks: readonly Stock[];
 }) => {
-  const { average, down, flat, up } = performanceOf(stocks);
+  const known = performanceOf(stocks, prices);
+  // One grey part, and room for the figures, until they are there.
+  const { average, down, flat, up } = known ?? {
+    average: null,
+    down: 0,
+    flat: 1,
+    up: 0,
+  };
   const parts = [
     { count: up, fill: "bg-chart-1", key: "up" },
     { count: flat, fill: "bg-input", key: "flat" },
@@ -33,10 +43,10 @@ const PerformanceBar = ({
         <span
           className={cn(
             "font-heading text-lg leading-none font-semibold",
-            toneOf(average)
+            average && toneOf(average)
           )}
         >
-          {average.text}
+          {average ? average.text : "\u00A0"}
         </span>
       </span>
       <span aria-hidden="true" className="flex h-1.5 gap-0.5">
@@ -49,12 +59,12 @@ const PerformanceBar = ({
         ))}
       </span>
       <span className="flex justify-between">
-        <span>{up} up</span>
-        <span>{down} down</span>
+        <span>{known ? `${up} up` : "\u00A0"}</span>
+        <span>{known && `${down} down`}</span>
       </span>
     </span>
   );
 };
 
-/** Every pick draws the stocks again, and none changes this. */
+/** Every pick draws the stocks again, and none changes this. New prices do. */
 export const Performance = memo(PerformanceBar);

@@ -20,12 +20,13 @@ import {
   useWatchlist,
 } from "@/lib/watchlist/store";
 
+import { useCatalogue } from "./catalogue";
 import { Classic } from "./classic";
 import { bare } from "./flow";
 import type { FlowProps, Step } from "./flow";
-import { knownCategories, knownSymbols, sectionsOf } from "./model";
-import { comeBack, leave, send, settle, snapshot } from "./motion";
-import type { Snapshot } from "./motion";
+import { sectionsOf } from "./model";
+import { comeBack, leave, placesIn, send, settle } from "./motion";
+import type { Places } from "./motion";
 import { Pixel } from "./pixel";
 
 /**
@@ -65,10 +66,10 @@ export const GettingStarted = ({ step }: { step: Step }) => {
   const router = useRouter();
   const navigate = useNavigate();
   const pixel = useAppliedTheme().skin === "dither";
-  const { categories, symbols } = useWatchlist();
-  // What is saved can be older than the catalogue: only what is still in it is shown.
-  const chosen = useMemo(() => knownCategories(categories), [categories]);
-  const picked = useMemo(() => knownSymbols(symbols), [symbols]);
+  // Only taps change what is saved. An answer that lacks something never takes it off.
+  const { categories: saved, symbols: picked } = useWatchlist();
+  const catalogue = useCatalogue(picked);
+  const { categories, status } = catalogue;
   // Where it was finished: going back to the other step from there goes on with that one.
   const [finishedAt, setFinishedAt] = useState<Step>();
 
@@ -76,12 +77,21 @@ export const GettingStarted = ({ step }: { step: Step }) => {
   const shownPath = useRef(bare(router.state.location.pathname));
   const changing = useRef(false);
   const staged = useRef(false);
-  const before = useRef<Snapshot>(null);
+  const before = useRef<Places>(null);
   const focused = useRef<Element>(null);
 
-  const sections = useMemo(() => sectionsOf(chosen), [chosen]);
+  const sections = useMemo(
+    () => sectionsOf(categories.filter(({ id }) => saved.includes(id))),
+    [categories, saved]
+  );
+  const chosen = useMemo(
+    () => new Set(sections.map(({ category }) => category.id)),
+    [sections]
+  );
   // The stocks come from the categories: without any, start from those.
-  const lost = step === "stocks" && chosen.size === 0;
+  const lost =
+    step === "stocks" &&
+    (saved.length === 0 || (status === "ready" && chosen.size === 0));
 
   useEffect(() => {
     if (lost) {
@@ -99,7 +109,7 @@ export const GettingStarted = ({ step }: { step: Step }) => {
       "onBeforeNavigate",
       ({ pathChanged }) => {
         if (pathChanged && rootRef.current) {
-          before.current = snapshot(rootRef.current);
+          before.current = placesIn(rootRef.current);
         }
       }
     );
@@ -196,6 +206,7 @@ export const GettingStarted = ({ step }: { step: Step }) => {
   );
 
   const flow: FlowProps = {
+    catalogue,
     chosen,
     onBack: () => {
       if (changing.current) {

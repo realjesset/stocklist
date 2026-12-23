@@ -11,22 +11,25 @@ export const Pick = ({
   checked,
   children,
   className,
+  disabled = false,
   onChange,
 }: {
   checked: boolean;
   children: ReactNode;
   className?: string;
+  disabled?: boolean;
   onChange: () => void;
 }) => (
   <label
     className={cn(
-      "group/pick relative -mx-3 flex min-h-14 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 select-none hover:bg-muted active:translate-y-px has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50 motion-reduce:transition-none dark:has-checked:[--muted-foreground:color-mix(in_oklch,var(--foreground)_80%,transparent)]",
+      "group/pick relative -mx-3 flex min-h-14 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 select-none hover:bg-muted active:translate-y-px has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-disabled:pointer-events-none has-disabled:opacity-60 motion-reduce:transition-none dark:has-checked:[--muted-foreground:color-mix(in_oklch,var(--foreground)_80%,transparent)]",
       className
     )}
   >
     <input
       type="checkbox"
       checked={checked}
+      disabled={disabled}
       onChange={onChange}
       // As large as the row, so that the browser scrolls all of it clear of the bar below.
       className="peer absolute inset-0 m-0 size-full cursor-pointer scroll-mt-24 scroll-mb-28 opacity-0 lg:scroll-mt-32"

@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { GettingStarted } from "@/features/getting-started";
+import { warmCatalogue } from "@/features/getting-started/catalogue";
 import { bare, isStep } from "@/features/getting-started/flow";
 import { getWatchlist } from "@/lib/watchlist/store";
 
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/getting-started/$step")({
   },
   beforeLoad: ({ location, params }) => {
     // The stocks come from the chosen categories: without any saved, start from those. The page
-    // checks that they still exist, so that this file does not have to load the catalogue.
+    // checks that they still exist, once it knows which there are.
     const step =
       getWatchlist().categories.length === 0 ? "categories" : params.step;
     // Any other name shows the first step: give it that address as well. A slash at the end is
@@ -41,6 +42,11 @@ export const Route = createFileRoute("/getting-started/$step")({
         to: "/getting-started/$step",
       });
     }
+  },
+  // Nothing waits for this: the page shows what has loaded. The home page preloads this route, so
+  // it has mostly run by the time someone gets here.
+  loader: ({ context: { queryClient } }) => {
+    void warmCatalogue(queryClient);
   },
   component: GettingStartedPage,
 });
