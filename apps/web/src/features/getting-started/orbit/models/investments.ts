@@ -2,12 +2,13 @@ import {
   CatmullRomCurve3,
   Group,
   Shape,
+  SphereGeometry,
   TorusGeometry,
   TubeGeometry,
   Vector3,
 } from "three";
 
-import { bevel, button, glaze, joint, place, turn } from "./parts";
+import { bevel, button, glaze, joint, mergeStatic, place, turn } from "./parts";
 
 const star = () => {
   const shape = new Shape();
@@ -31,7 +32,7 @@ export const coins = () => {
   const coin = button(0.71, 0.214, 0.066, 56);
   const groove = new TorusGeometry(0.695, 0.021, 8, 56);
   for (const [i, x] of [-0.022, 0.064, -0.047].entries()) {
-    const y = -0.76 + i * 0.217;
+    const y = -0.754 + i * 0.214;
     const size = 0.845 + 0.075 * i;
     place(group, coin, gold, x, y).scale.set(size, 1, size);
     const rim = place(group, groove, copper, x, y);
@@ -39,14 +40,16 @@ export const coins = () => {
     rim.rotation.x = Math.PI / 2;
   }
   place(group, button(0.565, 0.05, 0.021, 48), copper, -0.047, -0.224);
-  const medal = joint(group, 0.054, 0.542);
-  medal.rotation.set(-0.429, -0.137, -0.14);
+  const medal = joint(group, 0.054, 0.463);
+  // Turn around the stack's vertical axis so the rim stays seated as it spins.
+  medal.rotation.set(-0.429, -0.137, -0.14, "YXZ");
   place(medal, coin, gold).rotation.x = Math.PI / 2;
   place(medal, groove, copper);
   place(medal, button(0.552, 0.058, 0.024, 48), jade, 0, 0, 0.11).rotation.x =
     Math.PI / 2;
   place(medal, new TorusGeometry(0.56, 0.036, 12, 56), lemon, 0, 0, 0.119);
   place(medal, star(), lemon, 0, -0.019, 0.17).scale.set(1.64, 1.64, 1.22);
+  mergeStatic(group, [medal]);
   return {
     group,
     animate: (time: number, energy: number) => {
@@ -64,7 +67,8 @@ const slice = (angle: number, depth: number) => {
   shape.absarc(0, 0, 0.907, -outer, outer, false);
   shape.absarc(0, 0, 0.427, inner, -inner, true);
   shape.closePath();
-  return bevel(shape, depth, 0.08, 6).translate(-0.65, 0, 0);
+  const curveSegments = Math.max(8, Math.ceil(14 * outer));
+  return bevel(shape, depth, 0.08, 6, curveSegments).translate(-0.65, 0, 0);
 };
 
 export const fund = () => {
@@ -93,6 +97,10 @@ export const fund = () => {
     );
     return { raised, wedge };
   });
+  mergeStatic(
+    group,
+    wedges.map(({ wedge }) => wedge)
+  );
   return {
     group,
     animate: (time: number, energy: number) => {
@@ -152,9 +160,14 @@ export const certificate = () => {
     parchment
   );
   const coil = scroll();
+  const tip = new SphereGeometry(coil.parameters.radius, 12, 8);
   const trim = new TorusGeometry(0.362, 0.024, 10, 48);
   for (const side of [-1, 1]) {
-    place(group, coil, gold, 0, 0.865 * side);
+    const end = joint(group, 0, 0.865 * side);
+    place(end, coil, gold);
+    for (const t of [0, 1]) {
+      place(end, tip, gold).position.copy(coil.parameters.path.getPoint(t));
+    }
     place(group, trim, gold, 0, 0.68 * side).rotation.x = Math.PI / 2;
   }
   place(group, button(0.39, 0.407, 0.039, 48), claret);
@@ -178,6 +191,7 @@ export const certificate = () => {
     Math.PI / 2;
   place(seal, new TorusGeometry(0.247, 0.027, 10, 40), claret, 0, 0, 0.166);
   place(seal, star(), gold, 0, -0.009, 0.184).scale.setScalar(0.804);
+  mergeStatic(group, [left, right]);
   return {
     group,
     animate: (time: number, energy: number) => {

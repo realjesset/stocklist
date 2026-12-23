@@ -145,7 +145,7 @@ const ThemeSwitcher = () => {
     <fieldset
       ref={groupRef}
       data-theme-switcher=""
-      className="fixed right-4 bottom-4 z-50 grid grid-cols-2 rounded-full bg-card p-1 shadow-lg ring-1 ring-foreground/10"
+      className="fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 grid grid-cols-2 rounded-full bg-card p-1 shadow-lg ring-1 ring-foreground/10"
     >
       <legend className="sr-only">Theme</legend>
       {/* Read out when it changes: the buttons' names and pressed states can stay the same. */}

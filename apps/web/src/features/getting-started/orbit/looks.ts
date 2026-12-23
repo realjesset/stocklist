@@ -1,8 +1,10 @@
+import type { CSSProperties } from "react";
+
 import type { Mode } from "@/lib/theme/store";
 
 /** The colours of the page while a category is in front. */
 export interface Look {
-  /** The flower behind the object, and the tile of a picked category. */
+  /** The tile of a picked category. */
   disc: string;
   /** Text on the page: at least 7:1. */
   ink: string;
@@ -12,6 +14,16 @@ export interface Look {
   /** The button that picks: at least 3:1 on the page. */
   pop: string;
 }
+
+/** The tick of a picked category, on its tile and on the hero: corners around the middle, +Y up. */
+export const TICK = [
+  [-0.5, 0.02],
+  [-0.3, 0.22],
+  [-0.1, 0.02],
+  [0.32, 0.44],
+  [0.52, 0.24],
+  [-0.1, -0.38],
+] as const;
 
 /** Every tile, in both modes. */
 export const TILE = "#FFF4DC";
@@ -199,3 +211,17 @@ const OTHER: Record<Mode, Look> = {
 
 export const lookOf = (id: string, mode: Mode): Look =>
   (LOOKS[id] ?? OTHER)[mode];
+
+/** Custom properties that a stylesheet of this skin reads, as a style. */
+export const vars = (
+  properties: CSSProperties & Record<`--${string}`, number | string>
+): CSSProperties => properties;
+
+/** Dresses whatever is inside in the colours. */
+export const dress = ({ ink, onPop, page, pop }: Look) =>
+  vars({
+    "--orbit-ink": ink,
+    "--orbit-on-pop": onPop,
+    "--orbit-page": page,
+    "--orbit-pop": pop,
+  });

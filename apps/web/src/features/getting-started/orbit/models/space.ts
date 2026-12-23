@@ -1,6 +1,6 @@
 import { Group, Shape, SphereGeometry, TorusGeometry } from "three";
 
-import { bevel, button, glaze, joint, place, turn } from "./parts";
+import { bevel, button, glaze, joint, mergeStatic, place, turn } from "./parts";
 
 export const planet = () => {
   const group = new Group();
@@ -32,6 +32,7 @@ export const planet = () => {
   const moons = joint(orbit);
   place(moons, pebble, mint, 1).scale.setScalar(0.105);
   place(moons, pebble, peach, -1).scale.setScalar(0.105);
+  mergeStatic(group, [globe, moons]);
   return {
     group,
     animate: (time: number, energy: number) => {
@@ -127,6 +128,7 @@ export const rocket = () => {
   );
   place(flame, plume, amber);
   place(flame, plume, shell, 0, -0.025, 0.113).scale.set(0.49, 0.68, 0.46);
+  mergeStatic(group, [flame]);
   return {
     group,
     animate: (time: number, energy: number) => {

@@ -56,7 +56,7 @@ const BLANK = "\u00A0";
 
 const flat = (text: string): Move => ({ dir: "flat", text });
 
-const toMove = (change: number): Move => {
+export const toMove = (change: number): Move => {
   // Rounded as it is shown, so that a colour never disagrees with the figure it is on.
   const rounded = Math.round(change * HUNDREDTHS_OF_A_PERCENT);
   const text = percent

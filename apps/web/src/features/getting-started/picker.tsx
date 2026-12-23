@@ -16,7 +16,7 @@ import {
   useWatchlist,
 } from "@/lib/watchlist/store";
 
-import { useCatalogue } from "./catalogue";
+import { useCatalogue, useHistories } from "./catalogue";
 import { Classic } from "./classic";
 import { bare } from "./flow";
 import type { FlowProps, Step } from "./flow";
@@ -24,12 +24,15 @@ import { sectionsOf } from "./model";
 import { comeBack, leave, placesIn, send, settle } from "./motion";
 import type { Places } from "./motion";
 import { Orbit } from "./orbit";
+import { Swipe } from "./orbit/swipe";
 
 /**
  * A button of the new step takes the place of the one that led to it. For this long it cannot be
  * pressed: the second half of a double click is not meant for it.
  */
 const SETTLE_MS = 400;
+
+const NO_SYMBOLS: readonly string[] = [];
 
 /**
  * Choosing, in two steps. This saves what is picked and moves between the steps; how they look is
@@ -68,6 +71,16 @@ export const Picker = ({
   const chosen = useMemo(
     () => new Set(sections.map(({ category }) => category.id)),
     [sections]
+  );
+  const listed = useMemo(
+    () =>
+      sections
+        .flatMap(({ stocks }) => stocks ?? [])
+        .map(({ symbol }) => symbol),
+    [sections]
+  );
+  const histories = useHistories(
+    orbit && step === "stocks" ? listed : NO_SYMBOLS
   );
   // The stocks come from the categories: without any, start from those.
   const lost =
@@ -195,6 +208,7 @@ export const Picker = ({
       },
     },
     chosen,
+    histories,
     onBack: () => {
       if (changing.current) {
         return;
@@ -246,14 +260,10 @@ export const Picker = ({
   if (lost) {
     return <div className="min-h-svh" />;
   }
+  const OrbitStep = step === "categories" ? Orbit : Swipe;
   return (
     <div ref={rootRef}>
-      {/* The orbit skin has a first step of its own. Its second is the classic one, in its colours. */}
-      {orbit && step === "categories" ? (
-        <Orbit {...flow} />
-      ) : (
-        <Classic {...flow} />
-      )}
+      {orbit ? <OrbitStep {...flow} /> : <Classic {...flow} />}
     </div>
   );
 };

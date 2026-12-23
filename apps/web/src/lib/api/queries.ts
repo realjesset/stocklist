@@ -58,6 +58,13 @@ export const stocksBySymbolsQuery = (symbols: readonly string[]) =>
     }
   );
 
+/** Three months of daily closes of up to 200 stocks. */
+export const historyQuery = (symbols: readonly string[]) =>
+  helpers.api.history.get.queryOptions(
+    { query: { symbols: joined(symbols) } },
+    { enabled: symbols.length > 0, staleTime: 60 * MINUTE_MS }
+  );
+
 /** The prices of up to 200 stocks, asked for again every minute while they are on the page. */
 export const snapshotsQuery = (symbols: readonly string[]) =>
   helpers.api.snapshots.get.queryOptions(

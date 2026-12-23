@@ -44,7 +44,7 @@ export const Shell = ({
   side?: ReactNode;
   step: Step;
 }) => (
-  <main className="min-h-svh w-full lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
+  <main className="min-h-svh w-full pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
     <div className="flex flex-col gap-3 px-4 pt-2 lg:sticky lg:top-0 lg:col-start-1 lg:row-start-1 lg:h-svh lg:gap-6 lg:self-start lg:overflow-y-auto lg:pt-8 lg:pb-27 lg:pl-10">
       <div className="-mr-2 -ml-3.5 flex items-center justify-between">
         {nav}
@@ -62,10 +62,10 @@ export const Shell = ({
       </div>
       {side}
     </div>
-    <div className="px-4 pt-3 pb-28 lg:pt-8 lg:pr-10 lg:pb-24 lg:pl-12">
+    <div className="px-4 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pt-8 lg:pr-10 lg:pb-24 lg:pl-12">
       {children}
     </div>
-    <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col border-t bg-background px-4 pt-3 pb-4 lg:sticky lg:z-auto lg:col-start-1 lg:row-start-1 lg:self-end lg:border-t-0 lg:pt-4 lg:pb-8 lg:pl-10">
+    <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col border-t bg-background pt-3 pr-[calc(1rem+env(safe-area-inset-right))] pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] lg:sticky lg:z-auto lg:col-start-1 lg:row-start-1 lg:self-end lg:border-t-0 lg:pt-4 lg:pr-4 lg:pb-[calc(2rem+env(safe-area-inset-bottom))] lg:pl-10">
       {actions}
     </div>
   </main>

@@ -9,7 +9,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-import { button, glaze, joint, place } from "./parts";
+import { button, glaze, joint, mergeStatic, place } from "./parts";
 
 export const robot = () => {
   const group = new Group();
@@ -31,8 +31,24 @@ export const robot = () => {
       Math.PI / 2;
     place(eyes, eye, mint, side * 0.277).scale.z = 0.56;
   }
-  const smile = new TorusGeometry(0.114, 0.029, 10, 20, 2.12);
-  place(group, smile, mint, 0, -0.085, 0.599).rotation.z = -Math.PI / 2 - 1.06;
+  const smile = joint(group, 0, -0.085, 0.599);
+  const halfArc = 1.06;
+  const radius = 0.114;
+  const tip = new SphereGeometry(0.029, 12, 8);
+  place(
+    smile,
+    new TorusGeometry(radius, 0.029, 10, 20, 2 * halfArc),
+    mint
+  ).rotation.z = -Math.PI / 2 - halfArc;
+  for (const angle of [-halfArc, halfArc]) {
+    place(
+      smile,
+      tip,
+      mint,
+      radius * Math.sin(angle),
+      -radius * Math.cos(angle)
+    );
+  }
   const aerial = joint(group, 0.1, 0.55);
   aerial.rotation.z = -0.27;
   place(aerial, new CapsuleGeometry(0.048, 0.3, 4, 16, 4), ink, 0, 0.16);
@@ -44,6 +60,7 @@ export const robot = () => {
     0,
     0.339
   ).rotation.x = 1.21;
+  mergeStatic(group, [eyes, aerial]);
   return {
     group,
     animate: (time: number, energy: number) => {
@@ -95,6 +112,10 @@ export const processor = () => {
     block.scale.z = height / 0.36;
     return { block, height, phase: i * 1.3 };
   });
+  mergeStatic(
+    group,
+    blocks.map(({ block }) => block)
+  );
   return {
     group,
     animate: (time: number, energy: number) => {
@@ -164,6 +185,7 @@ export const lock = () => {
     -0.426,
     0.475
   );
+  mergeStatic(group, [arch]);
   return {
     group,
     animate: (time: number, energy: number) => {

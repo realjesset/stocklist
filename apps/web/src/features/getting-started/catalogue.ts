@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import {
   categoriesQuery,
+  historyQuery,
   snapshotsQuery,
   stocksBySymbolsQuery,
 } from "@/lib/api/queries";
@@ -84,6 +85,22 @@ const usePrices = (symbols: readonly string[]) => {
     );
   }, [data, settled, symbols]);
   return { isLoadingError, prices, refetch };
+};
+
+/** Daily closes by symbol, oldest first. Null while they load. */
+export type Histories = ReadonlyMap<string, readonly number[]> | null;
+
+const NO_HISTORIES: Histories = new Map();
+
+/** What the charts are drawn from. Whatever did not load is left out: a card goes without. */
+export const useHistories = (symbols: readonly string[]): Histories => {
+  const { data, isError } = useQuery(historyQuery(symbols));
+  return useMemo(() => {
+    if (data) {
+      return new Map(data.map(({ closes, symbol }) => [symbol, closes]));
+    }
+    return isError ? NO_HISTORIES : null;
+  }, [data, isError]);
 };
 
 export const useCatalogue = (picked: readonly string[]): Catalogue => {

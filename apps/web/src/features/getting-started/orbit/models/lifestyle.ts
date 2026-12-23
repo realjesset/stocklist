@@ -9,7 +9,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-import { bevel, button, glaze, joint, place, turn } from "./parts";
+import { bevel, button, glaze, joint, mergeStatic, place, turn } from "./parts";
 
 // Pinch the crown and taper the underside while keeping the inflated cheeks.
 const heartGeometry = () => {
@@ -62,6 +62,7 @@ export const heart = () => {
   place(pill, half, teal).rotation.x = Math.PI;
   place(pill, new TorusGeometry(0.181, 0.019, 10, 40), sun).rotation.x =
     Math.PI / 2;
+  mergeStatic(group, [pulse, pill]);
   return {
     group,
     animate: (time: number, energy: number) => {
@@ -162,6 +163,7 @@ export const cup = () => {
   const leaf = place(badge, fruit, sea, 0.057, 0.114, 0.063);
   leaf.scale.set(0.091, 0.044, 0.036);
   leaf.rotation.z = 0.58;
+  mergeStatic(group, [straw, leaf]);
   return {
     group,
     animate: (time: number, energy: number) => {
@@ -176,12 +178,12 @@ const gamepadShell = () => {
   shape.moveTo(0, 0.287);
   shape.bezierCurveTo(0.235, 0.287, 0.43, 0.382, 0.617, 0.305);
   shape.bezierCurveTo(0.805, 0.228, 0.914, -0.413, 0.773, -0.463);
-  shape.bezierCurveTo(0.652, -0.506, 0.56, -0.245, 0.42, -0.18);
-  shape.bezierCurveTo(0.286, -0.118, -0.286, -0.118, -0.42, -0.18);
-  shape.bezierCurveTo(-0.56, -0.245, -0.652, -0.506, -0.773, -0.463);
+  shape.bezierCurveTo(0.652, -0.506, 0.56, -0.298, 0.42, -0.256);
+  shape.bezierCurveTo(0.286, -0.216, -0.286, -0.216, -0.42, -0.256);
+  shape.bezierCurveTo(-0.56, -0.298, -0.652, -0.506, -0.773, -0.463);
   shape.bezierCurveTo(-0.914, -0.413, -0.805, 0.228, -0.617, 0.305);
   shape.bezierCurveTo(-0.43, 0.382, -0.235, 0.287, 0, 0.287);
-  return bevel(shape, 0.151, 0.147, 7);
+  return bevel(shape, 0.151, 0.147, 7, 24);
 };
 
 export const gamepad = () => {
@@ -193,31 +195,32 @@ export const gamepad = () => {
   const lime = glaze("#c4ff4b", 0.09, 0.16);
   place(group, gamepadShell(), lilac);
   const shoulder = new RoundedBoxGeometry(0.36, 0.17, 0.262, 3, 0.07);
-  const socket = button(0.161, 0.069, 0.031);
-  const stem = button(0.085, 0.114, 0.022, 20);
-  const stick = button(0.125, 0.09, 0.037);
+  const socket = button(0.14, 0.069, 0.031);
+  const stem = button(0.075, 0.1, 0.022, 20);
+  const stick = button(0.11, 0.084, 0.034);
   const sticks = [-1, 1].map((side) => {
     place(group, shoulder, ink, side * 0.488, 0.42, -0.038).rotation.z =
       -side * 0.09;
-    place(group, socket, ink, side * 0.236, -0.085, 0.236).rotation.x =
-      Math.PI / 2;
-    const pivot = joint(group, side * 0.236, -0.085, 0.25);
-    place(pivot, stem, lilac, 0, 0, 0.061).rotation.x = Math.PI / 2;
-    place(pivot, stick, ink, 0, 0, 0.132).rotation.x = Math.PI / 2;
+    const x = side * 0.18;
+    const y = -0.07;
+    place(group, socket, ink, x, y, 0.236).rotation.x = Math.PI / 2;
+    const pivot = joint(group, x, y, 0.25);
+    place(pivot, stem, lilac, 0, 0, 0.054).rotation.x = Math.PI / 2;
+    place(pivot, stick, ink, 0, 0, 0.114).rotation.x = Math.PI / 2;
     return { pivot, side };
   });
-  const direction = new RoundedBoxGeometry(0.378, 0.131, 0.1, 3, 0.035);
-  place(group, direction, ink, -0.517, 0.112, 0.249);
-  place(group, direction, ink, -0.517, 0.112, 0.251).rotation.z = Math.PI / 2;
-  const key = button(0.088, 0.1, 0.033, 24);
+  const direction = new RoundedBoxGeometry(0.38, 0.132, 0.1, 3, 0.035);
+  place(group, direction, ink, -0.51, 0.102, 0.249);
+  place(group, direction, ink, -0.51, 0.102, 0.251).rotation.z = Math.PI / 2;
+  const key = button(0.076, 0.1, 0.033, 24);
   for (let i = 0; i < 4; i += 1) {
-    const angle = (i * Math.PI) / 2 + 0.135;
+    const angle = (i * Math.PI) / 2;
     place(
       group,
       key,
       i % 2 === 0 ? poppy : lime,
-      0.508 + 0.144 * Math.cos(angle),
-      0.104 + 0.144 * Math.sin(angle),
+      0.518 + 0.135 * Math.cos(angle),
+      0.102 + 0.135 * Math.sin(angle),
       0.25
     ).rotation.x = Math.PI / 2;
   }
@@ -228,6 +231,10 @@ export const gamepad = () => {
     0,
     0.238,
     0.23
+  );
+  mergeStatic(
+    group,
+    sticks.map(({ pivot }) => pivot)
   );
   return {
     group,

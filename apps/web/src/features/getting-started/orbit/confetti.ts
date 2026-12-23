@@ -27,17 +27,15 @@ interface Crumb {
   z: number;
 }
 
-const throwCrumb = (index: number): Crumb => {
+const throwCrumb = (crumb: Crumb, index: number, total: number) => {
   // All the way round, more of it upwards.
-  const angle = (index / EACH) * Math.PI * 2 + Math.random() * 0.5;
+  const angle = (index / total) * Math.PI * 2 + Math.random() * 0.5;
   const speed = 3.2 + Math.random() * 3.6;
-  return {
-    size: 0.6 + Math.random() * 0.7,
-    spin: (Math.random() - 0.5) * 16,
-    x: Math.cos(angle) * speed,
-    y: Math.sin(angle) * speed + 2.6,
-    z: Math.random() * 2.4,
-  };
+  crumb.size = 0.6 + Math.random() * 0.7;
+  crumb.spin = (Math.random() - 0.5) * 16;
+  crumb.x = Math.cos(angle) * speed;
+  crumb.y = Math.sin(angle) * speed + 2.6;
+  crumb.z = Math.random() * 2.4;
 };
 
 export const createConfetti = (scene: Scene) => {
@@ -47,19 +45,32 @@ export const createConfetti = (scene: Scene) => {
     new RoundedBoxGeometry(0.12, 0.12, 0.12, 2, 0.03),
   ];
   const material = new MeshStandardMaterial({ roughness: 0.35 });
+  const color = new Color("#fff");
   const kinds = geometries.map((geometry) => {
+    geometry.deleteAttribute("uv");
     const mesh = new InstancedMesh(geometry, material, EACH);
+    // Allocate instanceColor up front so compileAsync compiles the tinted shader once.
+    for (let index = 0; index < EACH; index += 1) {
+      mesh.setColorAt(index, color);
+    }
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     mesh.frustumCulled = false;
     mesh.visible = false;
     scene.add(mesh);
     return {
-      crumbs: Array.from({ length: EACH }, (_, at) => throwCrumb(at)),
+      crumbs: Array.from({ length: EACH }, (): Crumb => ({
+        size: 0,
+        spin: 0,
+        x: 0,
+        y: 0,
+        z: 0,
+      })),
       mesh,
     };
   });
   const place = new Object3D();
-  const color = new Color();
+  let count = EACH;
+  let active = 0;
   let age = LASTS;
   let size = 1;
   let x = 0;
@@ -67,11 +78,19 @@ export const createConfetti = (scene: Scene) => {
 
   return {
     burst: (at: { size: number; x: number; y: number }, colors: string[]) => {
+      if (count === 0) {
+        return;
+      }
       ({ size, x, y } = at);
       age = 0;
+      active = count;
       for (const kind of kinds) {
-        kind.crumbs = kind.crumbs.map((_, index) => throwCrumb(index));
-        for (let index = 0; index < EACH; index += 1) {
+        kind.mesh.count = active;
+        for (let index = 0; index < active; index += 1) {
+          const crumb = kind.crumbs[index];
+          if (crumb) {
+            throwCrumb(crumb, index, active);
+          }
           kind.mesh.setColorAt(
             index,
             color.set(colors[index % colors.length] ?? "#fff")
@@ -89,18 +108,41 @@ export const createConfetti = (scene: Scene) => {
       }
       material.dispose();
     },
+    flying: () => age < LASTS && active > 0,
+    setCount: (each: number) => {
+      count = Math.max(0, Math.min(EACH, Math.floor(each)));
+      if (active > count) {
+        active = count;
+      }
+      for (const { mesh } of kinds) {
+        mesh.count = active;
+        if (active === 0) {
+          mesh.visible = false;
+        }
+      }
+    },
     step: (seconds: number) => {
+      if (age >= LASTS || active === 0) {
+        return;
+      }
       age += seconds;
-      const flying = age < LASTS;
+      if (age >= LASTS) {
+        active = 0;
+        for (const { mesh } of kinds) {
+          mesh.visible = false;
+        }
+        return;
+      }
       // Thrown hard, then held back by the air.
       const reach = (1 - Math.exp(-age * 2.6)) / 2.6;
       const left = 1 - age / LASTS;
       for (const { crumbs, mesh } of kinds) {
-        mesh.visible = flying;
-        if (!flying) {
-          continue;
-        }
-        for (const [index, crumb] of crumbs.entries()) {
+        mesh.visible = true;
+        for (let index = 0; index < active; index += 1) {
+          const crumb = crumbs[index];
+          if (!crumb) {
+            continue;
+          }
           place.position.set(
             x + crumb.x * reach * size,
             y + (crumb.y * reach - GRAVITY * 0.18 * age * age) * size,

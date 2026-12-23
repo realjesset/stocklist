@@ -28,6 +28,8 @@ const LATE_FRAME = 1.7;
 const MAX_AVG_FRAME = 1.45;
 /** An average frame longer than this steps straight down to low: the next tap is smooth. */
 const SEVERE_AVG_FRAME = 2.4;
+/** So long as this share of its frames ran late. One stall makes a long average by itself. */
+const SEVERE_LATE_RATIO = 0.5;
 /**
  * A change with this share of late frames ran late: three in twenty. A few stray ones, from
  * a garbage collection or another program, do not make it so.
@@ -42,7 +44,7 @@ const MIN_SAMPLED_MS = 300;
  */
 const LATE_RUNS = 2;
 
-const isEffectTier = (value: unknown): value is EffectTier =>
+export const isEffectTier = (value: unknown): value is EffectTier =>
   value === "high" || value === "mid" || value === "low";
 
 const readSessionTier = (): EffectTier | undefined => {
@@ -62,7 +64,7 @@ const saveSessionTier = (tier: EffectTier) => {
   }
 };
 
-const readDeviceMemory = (): number | undefined => {
+export const readDeviceMemory = (): number | undefined => {
   if (
     "deviceMemory" in navigator &&
     typeof navigator.deviceMemory === "number"
@@ -133,6 +135,13 @@ let measurement = 0;
 let watchingVisibility = false;
 
 /**
+ * Whether the page has a canvas of its own, besides the one a theme change lays over it. The
+ * carousel draws on one all the time, so the page is never idle.
+ */
+const isDrawing = () =>
+  document.querySelector("canvas:not(.theme-cast)") !== null;
+
+/**
  * Times a few frames while the page is idle to learn the display's own frame interval. Where
  * the browser caps frames to save power (Safari does, at 30 a second, in Low Power Mode),
  * every frame of a theme change is that long however light the effect is, and stepping the
@@ -140,6 +149,10 @@ let watchingVisibility = false;
  *
  * It is measured again after every theme change and whenever the page comes back into view,
  * since such a cap comes and goes. A measurement that a theme change cuts into is given up.
+ *
+ * On a page that is drawing there is none: a weak device's slow frames would pass for a slow
+ * display. The last one is dropped as well, so theme changes there are not judged. Their
+ * frames are the drawing's as much as their own.
  */
 export const measureRefreshInterval = () => {
   // Nothing is judged on the lowest tier.
@@ -156,12 +169,16 @@ export const measureRefreshInterval = () => {
   }
 
   measurement += 1;
+  if (isDrawing()) {
+    refreshInterval = undefined;
+    return;
+  }
   const run = measurement;
   const deltas: number[] = [];
   let prev = 0;
   const tick = (now: number) => {
-    // A hidden page gets no frames, or slow ones.
-    if (run !== measurement || document.hidden) {
+    // A hidden page gets no frames, or slow ones. The carousel may have come since.
+    if (run !== measurement || document.hidden || isDrawing()) {
       return;
     }
     if (prev !== 0) {
@@ -192,7 +209,7 @@ let lateRuns = 0;
 const judgeFrames = (deltas: readonly number[]) => {
   const tier = getEffectTier();
   // Without a measurement of the display there is nothing to hold the frames against. One is
-  // taken after every change, this one included.
+  // taken after every change, this one included, unless the page is drawing.
   if (tier === "low" || refreshInterval === undefined) {
     return;
   }
@@ -213,15 +230,16 @@ const judgeFrames = (deltas: readonly number[]) => {
   }
 
   const avg = total / deltas.length;
-  if (avg > refreshInterval * SEVERE_AVG_FRAME) {
+  const lateRatio = late / deltas.length;
+  if (
+    avg > refreshInterval * SEVERE_AVG_FRAME &&
+    lateRatio >= SEVERE_LATE_RATIO
+  ) {
     lateRuns = 0;
     setTier("low");
     return;
   }
-  if (
-    late / deltas.length < MAX_LATE_RATIO &&
-    avg <= refreshInterval * MAX_AVG_FRAME
-  ) {
+  if (lateRatio < MAX_LATE_RATIO && avg <= refreshInterval * MAX_AVG_FRAME) {
     lateRuns = 0;
     return;
   }
