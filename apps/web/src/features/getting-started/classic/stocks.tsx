@@ -2,8 +2,9 @@ import { cn } from "cn";
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-import type { Category, Prices, Snapshot, Stock } from "@/lib/api/queries";
+import type { Category, Snapshot, Stock } from "@/lib/api/queries";
 
+import type { Prices } from "../catalogue";
 import type { FlowProps } from "../flow";
 import {
   firstFew,
@@ -11,7 +12,6 @@ import {
   moveOf,
   orphansOf,
   priceOf,
-  snapshotIn,
   stocksBy,
   toneOf,
 } from "../model";
@@ -28,14 +28,16 @@ type Toggle = FlowProps["onToggleStock"];
 
 const PlainStockRow = ({
   checked,
+  name,
   onToggle,
   snapshot,
-  stock,
+  symbol,
 }: {
   checked: boolean;
+  name: string;
   onToggle: Toggle;
   snapshot: Snapshot | null | undefined;
-  stock: Stock;
+  symbol: string;
 }) => {
   const symbolRef = useRef<HTMLSpanElement>(null);
   const move = moveOf(snapshot);
@@ -45,16 +47,16 @@ const PlainStockRow = ({
       <Pick
         checked={checked}
         onChange={() => {
-          onToggle(stock.symbol, symbolRef.current);
+          onToggle(symbol, symbolRef.current);
         }}
         className="min-w-0 flex-1"
       >
         <span className="min-w-0 flex-1">
           <span ref={symbolRef} className={cn("block w-fit", symbolClass)}>
-            {stock.symbol}
+            {symbol}
           </span>
           <span className="mt-0.5 block truncate text-sm text-muted-foreground">
-            {stock.name}
+            {name}
           </span>
         </span>
         <span className="shrink-0 text-right tabular-nums">
@@ -96,7 +98,7 @@ const SectionBlock = ({
   first: number;
   onToggle: Toggle;
   picked: readonly string[];
-  prices: Prices | undefined;
+  prices: Prices;
   /** Those listed under it: some may be under another category. */
   stocks: readonly Stock[];
 }) => {
@@ -150,12 +152,13 @@ const SectionBlock = ({
           alone && "sm:grid-cols-2 sm:gap-x-10 lg:gap-x-12"
         )}
       >
-        {shown.map((stock) => (
+        {shown.map(({ name, symbol }) => (
           <StockRow
-            key={stock.symbol}
-            stock={stock}
-            snapshot={snapshotIn(prices, stock.symbol)}
-            checked={picked.includes(stock.symbol)}
+            key={symbol}
+            name={name}
+            symbol={symbol}
+            snapshot={prices.get(symbol)}
+            checked={picked.includes(symbol)}
             onToggle={onToggle}
           />
         ))}
@@ -181,18 +184,22 @@ const SectionBlock = ({
 };
 
 /** A chosen category whose stocks did not load. What was picked from it is listed at the end. */
-const MissingSection = ({ category: { id, name } }: { category: Category }) => (
-  <section className="min-w-0">
-    <div className={headingRow}>
-      <h2 data-flip={`name:${id}`} className={nameClass}>
-        {name}
-      </h2>
-    </div>
-    <p data-leave="" className="py-4 text-sm text-muted-foreground">
-      Not available right now. It comes back by itself.
-    </p>
-  </section>
-);
+const MissingSection = ({ category: { id, name } }: { category: Category }) => {
+  const headingId = useId();
+
+  return (
+    <section aria-labelledby={headingId} className="min-w-0">
+      <div className={headingRow}>
+        <h2 id={headingId} data-flip={`name:${id}`} className={nameClass}>
+          {name}
+        </h2>
+      </div>
+      <p data-leave="" className="py-4 text-sm text-muted-foreground">
+        Not available right now. It comes back by itself.
+      </p>
+    </section>
+  );
+};
 
 type StocksProps = {
   [
@@ -262,11 +269,12 @@ export const Stocks = ({
             </h2>
           </div>
           <ul className="mt-1 grid grid-cols-1 gap-0.5">
-            {orphans.map((stock) => (
+            {orphans.map(({ name, symbol }) => (
               <StockRow
-                key={stock.symbol}
-                stock={stock}
-                snapshot={snapshotIn(prices, stock.symbol)}
+                key={symbol}
+                name={name}
+                symbol={symbol}
+                snapshot={prices.get(symbol)}
                 checked
                 onToggle={onToggleStock}
               />

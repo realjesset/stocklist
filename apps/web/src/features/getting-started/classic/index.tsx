@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import type { Stock } from "@/lib/api/queries";
 
 import { Credits } from "../credits";
-import { CatalogueFailed, PricesFailed } from "../failed";
+import { CatalogueFailed, Incomplete } from "../failed";
 import type { FlowProps } from "../flow";
 import { listOf, stocksBy } from "../model";
 import { Categories } from "./categories";
@@ -212,8 +212,8 @@ export const Classic = (flow: FlowProps) => {
   const first = step === "categories";
   const names = sections.map(({ category }) => category.name);
   const from =
-    names.length > NAMED
-      ? `each of your ${names.length} categories`
+    names.length === 0 || names.length > NAMED
+      ? "each of your categories"
       : listOf(names);
   const intro = first
     ? "Pick a few. Next, you choose what to watch from each."
@@ -249,12 +249,7 @@ export const Classic = (flow: FlowProps) => {
             {first ? "What are you interested in?" : "Pick the ones to watch"}
           </h1>
           <p className="max-w-prose text-pretty text-muted-foreground lg:text-lg">
-            {catalogue.pricesFailed ? (
-              <PricesFailed onRetry={onRetry} />
-            ) : (
-              // Without the names of the categories there is nothing to say yet.
-              (first || sections.length > 0) && intro
-            )}
+            {catalogue.incomplete ? <Incomplete onRetry={onRetry} /> : intro}
           </p>
         </div>
         {!first && picked.length > 0 && (

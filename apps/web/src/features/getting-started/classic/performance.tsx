@@ -1,12 +1,13 @@
 import { cn } from "cn";
 import { memo } from "react";
 
-import type { Prices, Stock } from "@/lib/api/queries";
+import type { Stock } from "@/lib/api/queries";
 
+import type { Prices } from "../catalogue";
 import { performanceOf, toneOf } from "../model";
 
 /**
- * How a category did since the last close: the average change, over a bar split between the
+ * How a category did between the last close and the last trade of each stock: the average change, over a bar split between the
  * stocks that rose and the ones that fell. For large windows only.
  */
 const PerformanceBar = ({
@@ -16,7 +17,7 @@ const PerformanceBar = ({
 }: {
   /** The name it keeps across a step change, so that it can be carried over. */
   flip: string;
-  prices: Prices | undefined;
+  prices: Prices;
   stocks: readonly Stock[];
 }) => {
   const known = performanceOf(stocks, prices);
@@ -39,7 +40,7 @@ const PerformanceBar = ({
       className="hidden w-36 shrink-0 flex-col gap-1.5 text-xs text-muted-foreground tabular-nums lg:flex"
     >
       <span className="flex items-baseline justify-between">
-        Avg today
+        Avg change
         <span
           className={cn(
             "font-heading text-lg leading-none font-semibold",

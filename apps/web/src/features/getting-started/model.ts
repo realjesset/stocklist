@@ -1,4 +1,6 @@
-import type { Category, Prices, Snapshot, Stock } from "@/lib/api/queries";
+import type { Category, Snapshot, Stock } from "@/lib/api/queries";
+
+import type { Prices } from "./catalogue";
 
 /*
  * What the page works out from the API's answers. Nothing in here loads or stores anything.
@@ -66,9 +68,6 @@ const toMove = (change: number): Move => {
   return { dir: rounded > 0 ? "up" : "down", text };
 };
 
-export const snapshotIn = (prices: Prices | undefined, symbol: string) =>
-  prices && (prices.get(symbol) ?? null);
-
 /** Change since the previous close, as a fraction. Null when either price is unknown. */
 const changeOf = (snapshot: Snapshot | null | undefined) =>
   snapshot && snapshot.previousClose !== null
@@ -102,10 +101,10 @@ export const toneOf = ({ dir }: Move) => TONES[dir];
 /** Null when none of the stocks has a change to go by: still loading, or without prices. */
 export const performanceOf = (
   stocks: readonly Stock[],
-  prices: Prices | undefined
+  prices: Prices
 ): Performance | null => {
   const changes = stocks.flatMap(
-    ({ symbol }) => changeOf(prices?.get(symbol)) ?? []
+    ({ symbol }) => changeOf(prices.get(symbol)) ?? []
   );
   if (changes.length === 0) {
     return null;
@@ -169,7 +168,7 @@ export const stocksBy = (
   stocks: ReadonlyMap<string, Stock>
 ): Stock[] =>
   symbols.map(
-    (symbol) => stocks.get(symbol) ?? { exchange: "", name: "", symbol }
+    (symbol) => stocks.get(symbol) ?? { exchange: "", name: BLANK, symbol }
   );
 
 /** Picks that are in none of the sections: their category is not chosen, or did not load. */

@@ -5,90 +5,128 @@ import { useMemo } from "react";
 import {
   categoriesQuery,
   snapshotsQuery,
-  stocksQuery,
+  stocksBySymbolsQuery,
 } from "@/lib/api/queries";
-import type { Category, Prices, Stock } from "@/lib/api/queries";
+import type { Category, Snapshot, Stock } from "@/lib/api/queries";
 import { getWatchlist } from "@/lib/watchlist/store";
 
 /*
  * The one place where getting started asks the API for something. The page gets it all from
  * `useCatalogue`; the skins get it from the page and never ask themselves.
+ *
+ * Picks can be in none of the categories: the lists change overnight. Their names and prices are
+ * requests of their own, so that dropping such a pick leaves the large ones alone.
  */
+
+/** By symbol: null for a stock without a price, and nothing for one still on its way. */
+export type Prices = ReadonlyMap<string, Snapshot | null>;
 
 /** What there is to pick from, as far as it has loaded. */
 export interface Catalogue {
   /** Empty until `status` is "ready". */
   categories: readonly Category[];
-  /** Undefined while they load. Empty when that failed. */
-  prices: Prices | undefined;
-  pricesFailed: boolean;
+  /** Some prices or names did not load. The rest can still be picked from. */
+  incomplete: boolean;
   /** Asks again for whatever failed. */
   onRetry: () => void;
+  prices: Prices;
   status: "failed" | "loading" | "ready";
   /** Every stock in the categories, and the picks that are in none of them. */
   stocks: ReadonlyMap<string, Stock>;
 }
 
 const NO_CATEGORIES: readonly Category[] = [];
-const NO_PRICES: Prices = new Map();
 
 const stocksIn = (categories: readonly Category[]) =>
   categories.flatMap(({ stocks }) => stocks ?? []);
 
-/** The symbols in the categories, and the picks that are in none: lists change overnight. */
-const symbolsFor = (
-  categories: readonly Category[],
-  picked: readonly string[]
-) => {
-  const listed = new Set(stocksIn(categories).map(({ symbol }) => symbol));
-  return {
-    all: [...new Set([...listed, ...picked])],
-    unlisted: picked.filter((symbol) => !listed.has(symbol)),
-  };
-};
+const symbolsIn = (categories: readonly Category[]) => [
+  ...new Set(stocksIn(categories).map(({ symbol }) => symbol)),
+];
+
+const without = (listed: readonly string[], picked: readonly string[]) =>
+  picked.filter((symbol) => !listed.includes(symbol));
 
 /** Starts the requests before the page is there. It reads the same entries, and shows failures. */
 export const warmCatalogue = async (queryClient: QueryClient) => {
   try {
-    const categories = await queryClient.query(categoriesQuery);
-    const { all } = symbolsFor(categories, getWatchlist().symbols);
-    await queryClient.query(snapshotsQuery(all));
+    const listed = symbolsIn(await queryClient.query(categoriesQuery));
+    const others = without(listed, getWatchlist().symbols);
+    await Promise.all([
+      queryClient.query(snapshotsQuery(listed)),
+      ...(others.length > 0
+        ? [
+            queryClient.query(stocksBySymbolsQuery(others)),
+            queryClient.query(snapshotsQuery(others)),
+          ]
+        : []),
+    ]);
   } catch {
     // Left to the page.
   }
 };
 
+/** The prices of the symbols, in the same map until one of them changes. */
+const usePrices = (symbols: readonly string[]) => {
+  const { data, isError, isPlaceholderData, refetch } = useQuery(
+    snapshotsQuery(symbols)
+  );
+  // Whatever an answer for these symbols leaves out has no price.
+  const settled = isError || (data !== undefined && !isPlaceholderData);
+  const prices = useMemo(() => {
+    const found = new Map<string, Snapshot | null>(
+      settled ? symbols.map((symbol) => [symbol, null]) : []
+    );
+    for (const snapshot of data ?? []) {
+      found.set(snapshot.symbol, snapshot);
+    }
+    return found;
+  }, [data, settled, symbols]);
+  return { isError, prices, refetch };
+};
+
 export const useCatalogue = (picked: readonly string[]): Catalogue => {
   const lists = useQuery(categoriesQuery);
   const categories = lists.data ?? NO_CATEGORIES;
-  // Nothing more is asked for before the lists are there: every pick would seem to be in none.
-  const { all, unlisted } = symbolsFor(categories, lists.data ? picked : []);
-  const others = useQuery(stocksQuery(unlisted));
-  const prices = useQuery(snapshotsQuery(all));
+  const listed = useMemo(() => symbolsIn(categories), [categories]);
+  // Before the lists are there, every pick would seem to be in none.
+  const joined = lists.data ? without(listed, picked).join(",") : "";
+  // By its content, so that it is the same array however often something else is picked.
+  const unlisted = useMemo(
+    () => (joined === "" ? [] : joined.split(",")),
+    [joined]
+  );
+  const names = useQuery(stocksBySymbolsQuery(unlisted));
+  const listedPrices = usePrices(listed);
+  const otherPrices = usePrices(unlisted);
 
   const stocks = useMemo(
     () =>
       new Map(
-        [...stocksIn(categories), ...(others.data?.stocks ?? [])].map(
+        [...stocksIn(categories), ...(names.data?.stocks ?? [])].map(
           (stock) => [stock.symbol, stock]
         )
       ),
-    [categories, others.data]
+    [categories, names.data]
+  );
+  const prices = useMemo(
+    () => new Map([...listedPrices.prices, ...otherPrices.prices]),
+    [listedPrices.prices, otherPrices.prices]
   );
 
-  const loading = lists.isPending ? "loading" : "failed";
+  const parts = [names, listedPrices, otherPrices];
+  const failed = [lists, ...parts].filter(({ isError }) => isError);
+  const unready = lists.isPending ? "loading" : "failed";
   return {
     categories,
-    prices: prices.data ?? (prices.isError ? NO_PRICES : undefined),
-    pricesFailed: prices.isError,
+    incomplete: parts.some(({ isError }) => isError),
     onRetry: () => {
-      for (const query of [lists, others, prices]) {
-        if (query.isError) {
-          void query.refetch();
-        }
+      for (const { refetch } of failed) {
+        void refetch();
       }
     },
-    status: lists.data ? "ready" : loading,
+    prices,
+    status: lists.data ? "ready" : unready,
     stocks,
   };
 };

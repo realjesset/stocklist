@@ -13,10 +13,10 @@ export const CatalogueFailed = ({ onRetry }: { onRetry: () => void }) => (
   </div>
 );
 
-/** In place of the introduction when only the prices are missing: picking goes on without. */
-export const PricesFailed = ({ onRetry }: { onRetry: () => void }) => (
+/** In place of the introduction when some prices or names are missing: picking goes on. */
+export const Incomplete = ({ onRetry }: { onRetry: () => void }) => (
   <output>
-    The latest prices did not load. You can pick without them, or{" "}
+    Some prices or names did not load. You can pick without them, or{" "}
     <button
       type="button"
       onClick={onRetry}
