@@ -1,7 +1,6 @@
 import { cn } from "cn";
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { flushSync } from "react-dom";
 
 import type { Category, Snapshot, Stock } from "@/lib/api/queries";
 
@@ -119,12 +118,21 @@ const SectionBlock = ({
   const shown = expanded ? stocks : stocks.slice(0, first);
   const rest = stocks.length - shown.length;
   const unfolded = useRef(shown.length);
+  const onButton = useRef(false);
 
-  // Rows that were not there before come out from under the heading.
   useLayoutEffect(() => {
-    if (listRef.current && shown.length > unfolded.current) {
-      unfold(rowsIn(listRef.current).slice(unfolded.current));
-      unfolded.current = shown.length;
+    const list = listRef.current;
+    const before = unfolded.current;
+    unfolded.current = shown.length;
+    if (!list || shown.length <= before) {
+      return;
+    }
+    // Rows that were not there before come out from under the heading.
+    unfold(rowsIn(list).slice(before));
+    // The button they were behind is gone: its focus moves on to the first of them.
+    if (onButton.current) {
+      onButton.current = false;
+      list.querySelectorAll("input")[before]?.focus();
     }
   }, [shown.length]);
 
@@ -172,10 +180,16 @@ const SectionBlock = ({
         <button
           type="button"
           data-leave=""
+          onBlur={() => {
+            onButton.current = false;
+          }}
           onClick={() => {
-            // This button goes: the focus moves on to the first of what it brought.
-            flushSync(onExpand);
-            listRef.current?.querySelectorAll("input")[first]?.focus();
+            // Safari does not focus a button that is clicked.
+            onButton.current = true;
+            onExpand();
+          }}
+          onFocus={() => {
+            onButton.current = true;
           }}
           className={cn(
             moreRow,
@@ -256,11 +270,11 @@ const useColumns = (gridRef: RefObject<HTMLElement | null>) => {
 };
 
 /**
- * The categories that list all of their stocks. Those side by side open together: with one that
- * was opened, or that has a pick which would be out of sight. None closes again, so nothing goes
- * away under the pointer when a pick is dropped or the window changes.
+ * Which categories list all of their stocks: those side by side open together. One opens its line
+ * when its button is pressed, or when a pick in it would be out of sight, and keeps doing so once
+ * that pick is dropped. The others only follow, so they change with the columns.
  */
-const useOpened = (
+const useOpenLines = (
   sections: FlowProps["sections"],
   {
     columns,
@@ -268,30 +282,29 @@ const useOpened = (
     picked,
   }: { columns: number; first: number; picked: readonly string[] }
 ) => {
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const lineOf = (index: number) => Math.floor(index / columns);
-  const openLines = new Set(
-    sections.flatMap(({ category, stocks }, index) =>
-      opened.has(category.id) || isAnyIn(stocks?.slice(first) ?? [], picked)
-        ? [lineOf(index)]
-        : []
-    )
+  const [openers, setOpeners] = useState<ReadonlySet<string>>(() => new Set());
+  const hiding = sections.filter(
+    ({ category, stocks }) =>
+      !openers.has(category.id) && isAnyIn(stocks?.slice(first) ?? [], picked)
   );
-  const joining = sections
-    .filter(
-      ({ category }, index) =>
-        openLines.has(lineOf(index)) && !opened.has(category.id)
-    )
-    .map(({ category }) => category.id);
-  if (joining.length > 0) {
-    setOpened(new Set([...opened, ...joining]));
+  if (hiding.length > 0) {
+    setOpeners(
+      new Set([...openers, ...hiding.map(({ category }) => category.id)])
+    );
   }
 
+  const lineOf = (index: number) => Math.floor(index / columns);
+  const openLines = new Set(
+    sections.flatMap(({ category }, index) =>
+      openers.has(category.id) ? [lineOf(index)] : []
+    )
+  );
+
   return {
+    isOpen: (index: number) => openLines.has(lineOf(index)),
     open: (id: string) => {
-      setOpened((before) => new Set([...before, id]));
+      setOpeners((before) => new Set([...before, id]));
     },
-    opened,
   };
 };
 
@@ -309,24 +322,24 @@ export const Stocks = ({
   const first = firstFew(sections.length);
   const gridRef = useRef<HTMLDivElement>(null);
   const columns = useColumns(gridRef);
-  const { open, opened } = useOpened(sections, { columns, first, picked });
+  const { isOpen, open } = useOpenLines(sections, { columns, first, picked });
   const count = useStaged(staged, sections.length, 3, () =>
     fillWindow(
       sections.map(({ stocks }) => heightOf(stocks ?? [], first)),
-      { columns: columnsHere() }
+      { columns }
     )
   );
 
   return (
     <div ref={gridRef} className={sectionGrid}>
-      {sections.slice(0, count).map(({ category, stocks }) =>
+      {sections.slice(0, count).map(({ category, stocks }, index) =>
         stocks ? (
           <SectionBlock
             key={category.id}
             category={category}
             stocks={stocks}
             alone={alone}
-            expanded={opened.has(category.id)}
+            expanded={isOpen(index)}
             first={first}
             onExpand={() => {
               open(category.id);
