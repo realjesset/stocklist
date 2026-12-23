@@ -8,7 +8,7 @@ import { t } from "elysia";
 
 export const StockSchema = t.Object({
   symbol: t.String({ examples: ["AAPL"] }),
-  name: t.String({ examples: ["Apple Inc. Common Stock"] }),
+  name: t.String({ examples: ["Apple"] }),
   exchange: t.String({ examples: ["NASDAQ"] }),
 });
 export type Stock = typeof StockSchema.static;

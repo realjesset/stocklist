@@ -49,26 +49,33 @@ export const categories = (
     .get(
       "/categories",
       async () => {
-        const all = await listStocks();
-        const listed = new Map(all.map((stock) => [stock.symbol, stock]));
-        return await Promise.all(
-          readers.map(async ({ id, name, read }) => {
-            try {
-              const { source, symbols } = await read();
-              // Symbols that are not listed here, such as those from abroad, take no place.
-              const stocks = symbols
-                .flatMap((symbol) => listed.get(symbol) ?? [])
-                .slice(0, CATEGORY_SIZE)
-                .map(toStock);
-              return { id, name, source, stocks };
-            } catch (error) {
-              if (!(error instanceof ProviderError)) {
-                throw error;
+        const [stocks, lists] = await Promise.all([
+          listStocks(),
+          Promise.all(
+            readers.map(async ({ id, name, read }) => {
+              try {
+                return { id, name, ...(await read()) };
+              } catch (error) {
+                if (!(error instanceof ProviderError)) {
+                  throw error;
+                }
+                return { id, name, source: null, symbols: null };
               }
-              return { id, name, source: null, stocks: null };
-            }
-          })
-        );
+            })
+          ),
+        ]);
+        const listed = new Map(stocks.map((stock) => [stock.symbol, stock]));
+        return lists.map(({ id, name, source, symbols }) => ({
+          id,
+          name,
+          source,
+          // Symbols that are not listed here, such as those from abroad, take no place.
+          stocks:
+            symbols
+              ?.flatMap((symbol) => listed.get(symbol) ?? [])
+              .slice(0, CATEGORY_SIZE)
+              .map(toStock) ?? null,
+        }));
       },
       {
         response: withProviderFailures("Categories"),

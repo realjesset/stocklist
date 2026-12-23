@@ -49,16 +49,22 @@ const OTHER_SECURITY = /\b(?:Notes?|Preferred|Rights?|Units?|Warrants?)\b/iu;
 const SHARE =
   /[\s,]+(?:(?:Class|Series) [A-Z]\b.*|(?:Common|Ordinary|Capital) (?:Stock|Shares?)\b.*|American Deposit[ao]ry Shares?\b.*|New York Registry Shares\b.*)$/iu;
 
-/** The legal form of the company, or several in a row: "& Co., Inc." */
+/**
+ * The legal form of the company, or several in a row: "& Co., Inc." In "Deere & Company" the last
+ * word is part of the name.
+ */
 const LEGAL_FORM =
-  /(?:[\s,]+(?:Inc|Incorporated|Corp|Corporation|Company|(?:& )?Co|Ltd|Limited|PLC|N\.?V|PBC|S\.?A)\.?)+$/iu;
+  /(?:(?<!&)[\s,]+(?:Inc|Incorporated|Corp|Corporation|Company|(?:& )?Co|Ltd|Limited|PLC|N\.?V|PBC|S\.?A)\.?)+$/iu;
 
 export const shortName = ({ name, symbol }: Stock) => {
   const known = NAMES.get(symbol);
   if (known !== undefined) {
     return known;
   }
-  return OTHER_SECURITY.test(name)
-    ? name
-    : name.replace(SHARE, "").replace(LEGAL_FORM, "");
+  if (OTHER_SECURITY.test(name)) {
+    return name;
+  }
+  const company = name.replace(SHARE, "");
+  // "The Walt Disney Company" is whole, and "The Walt Disney" is not.
+  return company.startsWith("The ") ? company : company.replace(LEGAL_FORM, "");
 };
