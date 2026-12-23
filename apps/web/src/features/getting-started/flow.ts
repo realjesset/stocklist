@@ -8,6 +8,9 @@ export type Step = (typeof STEPS)[number];
 export const isStep = (value: string): value is Step =>
   STEPS.some((step) => step === value);
 
+/** To the router, an address with a slash at the end is the same one. */
+export const bare = (pathname: string) => pathname.replace(/\/+$/u, "");
+
 /** What the page hands to the skin that is on. The picks outlive a change of skin. */
 export interface FlowProps {
   /** Ids of the chosen categories. */

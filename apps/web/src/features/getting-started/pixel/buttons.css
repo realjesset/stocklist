@@ -96,11 +96,11 @@
 }
 
 @media (hover: hover) {
-  .pb-key:hover .pb-cap {
+  .pb-key:hover:not(:has(:checked)) .pb-cap {
     background: var(--muted);
   }
 
-  .dark .pb-key:hover .pb-cap {
+  .dark .pb-key:hover:not(:has(:checked)) .pb-cap {
     background: color-mix(in oklch, var(--secondary), var(--border) 25%);
   }
 }
