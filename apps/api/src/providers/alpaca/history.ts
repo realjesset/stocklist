@@ -97,9 +97,12 @@ const readSessions = async (
   if (!first || !last) {
     return { bars: {}, until: now };
   }
-  const until = Math.min(now, last.close);
+  // Whole bars only, so that it is known what is in them. Sessions open and close on their marks.
+  const step = minutes * MINUTE_MS;
+  const until = Math.min(Math.floor(now / step) * step, last.close);
   const read = await readBars(symbols, {
-    end: until,
+    // A bar goes by when it starts: the one that starts at `until` is not whole yet.
+    end: until - 1,
     start: new Date(first.open).toISOString(),
     timeframe: `${minutes}Min`,
   });
@@ -116,18 +119,30 @@ const readSessions = async (
   return { bars, until };
 };
 
+/** The last close before a moment, or the moment itself: in a session, or without a calendar. */
+const lastCloseBy = async (moment: number) => {
+  try {
+    const opened = await sessionsBy(moment);
+    return Math.min(moment, opened.at(-1)?.close ?? moment);
+  } catch (error) {
+    // The bars are fine without it. Only a trade from after the close is then left out of them.
+    console.error("Could not load the trading calendar", error);
+    return moment;
+  }
+};
+
 const readDays = async (
   symbols: readonly string[],
   range: keyof typeof LONG_RANGES
 ): Promise<Reading> => {
   const { days, timeframe } = LONG_RANGES[range];
   const now = consolidatedUntil();
-  const [bars, opened] = await Promise.all([
-    readBars(symbols, { end: now, start: daysAgo(days), timeframe }),
-    sessionsBy(now),
-  ]);
   // They hold regular trading only: nothing after a close is in them.
-  return { bars, until: Math.min(now, opened.at(-1)?.close ?? now) };
+  const [bars, until] = await Promise.all([
+    readBars(symbols, { end: now, start: daysAgo(days), timeframe }),
+    lastCloseBy(now),
+  ]);
+  return { bars, until };
 };
 
 const isWithinSessions = (range: Range): range is keyof typeof SESSION_RANGES =>

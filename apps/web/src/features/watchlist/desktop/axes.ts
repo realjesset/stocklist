@@ -22,6 +22,8 @@ const ROUND_STEPS = [1, 2, 5, 10];
 const LINES = 4;
 /** Closer together than a cent, two lines would have the same price beside them. */
 const LEAST_STEP = 0.01;
+/** In steps: a price that is on a line in dollars can be just off it as a fraction. */
+const ROUNDING = 1e-6;
 
 /** Round prices between the lowest and the highest, each with the text to write beside it. */
 export const priceLines = (low: number, high: number) => {
@@ -34,11 +36,12 @@ export const priceLines = (low: number, high: number) => {
     ROUND_STEPS.map((times) => times * power).find((round) => round >= rough) ??
     power * 10;
   const format = step < 1 ? dollars : wholeDollars;
-  const lines: { price: number; text: string }[] = [];
-  for (let price = Math.ceil(low / step) * step; price <= high; price += step) {
-    lines.push({ price, text: format.format(price) });
-  }
-  return lines;
+  const first = Math.ceil(low / step - ROUNDING);
+  const last = Math.floor(high / step + ROUNDING);
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, index) => {
+    const price = (first + index) * step;
+    return { price, text: format.format(price) };
+  });
 };
 
 /** Market times are New York's, wherever the page is read. */
