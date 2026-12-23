@@ -129,12 +129,12 @@ const SectionBlock = ({
     }
     // Rows that were not there before come out from under the heading.
     unfold(rowsIn(list).slice(before));
-    // The button they were behind is gone: its focus moves on to the first of them.
-    if (onButton.current) {
+    // With the button they were behind gone, its focus moves on to the first of them.
+    if (onButton.current && rest === 0) {
       onButton.current = false;
       list.querySelectorAll("input")[before]?.focus();
     }
-  }, [shown.length]);
+  }, [rest, shown.length]);
 
   return (
     <section
@@ -183,9 +183,9 @@ const SectionBlock = ({
           onBlur={() => {
             onButton.current = false;
           }}
-          onClick={() => {
-            // Safari does not focus a button that is clicked.
-            onButton.current = true;
+          onClick={(event) => {
+            // Safari does not focus a button that is clicked, nor does every other kind of press.
+            event.currentTarget.focus();
             onExpand();
           }}
           onFocus={() => {
