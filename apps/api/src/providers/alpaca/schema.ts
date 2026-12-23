@@ -31,7 +31,13 @@ export const snapshots = TypeCompiler.Compile(
   )
 );
 
-const BarSchema = t.Object({ c: t.Number(), t: t.String() });
+const BarSchema = t.Object({
+  o: t.Number(),
+  h: t.Number(),
+  l: t.Number(),
+  c: t.Number(),
+  t: t.String(),
+});
 export type AlpacaBar = typeof BarSchema.static;
 
 export const bars = TypeCompiler.Compile(
@@ -39,6 +45,11 @@ export const bars = TypeCompiler.Compile(
     bars: t.Nullable(t.Record(t.String(), t.Array(BarSchema))),
     next_page_token: t.Nullable(t.String()),
   })
+);
+
+/** Trading days. The times are New York's, as in "09:30". */
+export const calendar = TypeCompiler.Compile(
+  t.Array(t.Object({ date: t.String(), open: t.String(), close: t.String() }))
 );
 
 export const news = TypeCompiler.Compile(

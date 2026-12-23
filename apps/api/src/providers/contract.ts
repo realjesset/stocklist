@@ -26,6 +26,25 @@ export const SnapshotSchema = t.Object({
 });
 export type Snapshot = typeof SnapshotSchema.static;
 
+/** How far back a stock's history goes. "1D" is the latest trading session, also at a weekend. */
+export const RANGES = ["1D", "1W", "1M", "3M", "1Y", "5Y"] as const;
+export type Range = (typeof RANGES)[number];
+
+export const BarSchema = t.Object({
+  time: t.Number({ description: "When the bar starts, epoch ms." }),
+  open: t.Number(),
+  high: t.Number(),
+  low: t.Number(),
+  close: t.Number(),
+});
+export type Bar = typeof BarSchema.static;
+
+export const StockHistorySchema = t.Object({
+  symbol: t.String({ examples: ["AAPL"] }),
+  bars: t.Array(BarSchema, { description: "Split-adjusted, oldest first." }),
+});
+export type StockHistory = typeof StockHistorySchema.static;
+
 export const TradeSchema = t.Object({
   symbol: t.String(),
   price: t.Number(),
@@ -80,6 +99,11 @@ export interface TradeStream {
 }
 
 export interface MarketDataProvider {
+  /** Regular trading hours only. Leaves out symbols the provider has no bars for. */
+  getHistory: (
+    symbols: readonly string[],
+    range: Range
+  ) => Promise<StockHistory[]>;
   getNews: (query: NewsQuery) => Promise<NewsPage>;
   /** Leaves out symbols the provider has no trade for. */
   getSnapshots: (symbols: readonly string[]) => Promise<Snapshot[]>;
