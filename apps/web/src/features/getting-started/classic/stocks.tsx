@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { flushSync } from "react-dom";
 
 import type { Category, Snapshot, Stock } from "@/lib/api/queries";
@@ -91,7 +92,9 @@ const StockRow = memo(PlainStockRow);
 const SectionBlock = ({
   alone,
   category,
+  expanded,
   first,
+  onExpand,
   onToggle,
   picked,
   prices,
@@ -100,8 +103,11 @@ const SectionBlock = ({
   /** The only section: it takes the full width and lists in columns. */
   alone: boolean;
   category: Category;
-  /** How many stocks it opens with. */
+  /** Whether it lists all of its stocks. */
+  expanded: boolean;
+  /** How many stocks it lists until then. */
   first: number;
+  onExpand: () => void;
   onToggle: Toggle;
   picked: readonly string[];
   prices: Prices;
@@ -110,10 +116,6 @@ const SectionBlock = ({
 }) => {
   const headingId = useId();
   const listRef = useRef<HTMLUListElement>(null);
-  // Open from the start when something picked before would be out of sight.
-  const [expanded, setExpanded] = useState(() =>
-    isAnyIn(stocks.slice(first), picked)
-  );
   const shown = expanded ? stocks : stocks.slice(0, first);
   const rest = stocks.length - shown.length;
   const unfolded = useRef(shown.length);
@@ -172,9 +174,7 @@ const SectionBlock = ({
           data-leave=""
           onClick={() => {
             // This button goes: the focus moves on to the first of what it brought.
-            flushSync(() => {
-              setExpanded(true);
-            });
+            flushSync(onExpand);
             listRef.current?.querySelectorAll("input")[first]?.focus();
           }}
           className={cn(
@@ -228,6 +228,73 @@ const columnsHere = () => {
   return window.matchMedia("(min-width: 40rem)").matches ? 2 : 1;
 };
 
+/** How many columns the grid has now. */
+const useColumns = (gridRef: RefObject<HTMLElement | null>) => {
+  const [columns, setColumns] = useState(columnsHere);
+
+  // What the window allows is a guess, and a scrollbar can take a column: the grid knows.
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    const measure = () => {
+      if (grid) {
+        setColumns(
+          getComputedStyle(grid).gridTemplateColumns.split(" ").length
+        );
+      }
+    };
+    const observer = new ResizeObserver(measure);
+    measure();
+    if (grid) {
+      observer.observe(grid);
+    }
+    return () => {
+      observer.disconnect();
+    };
+  }, [gridRef]);
+
+  return columns;
+};
+
+/**
+ * The categories that list all of their stocks. Those side by side open together: with one that
+ * was opened, or that has a pick which would be out of sight. None closes again, so nothing goes
+ * away under the pointer when a pick is dropped or the window changes.
+ */
+const useOpened = (
+  sections: FlowProps["sections"],
+  {
+    columns,
+    first,
+    picked,
+  }: { columns: number; first: number; picked: readonly string[] }
+) => {
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const lineOf = (index: number) => Math.floor(index / columns);
+  const openLines = new Set(
+    sections.flatMap(({ category, stocks }, index) =>
+      opened.has(category.id) || isAnyIn(stocks?.slice(first) ?? [], picked)
+        ? [lineOf(index)]
+        : []
+    )
+  );
+  const joining = sections
+    .filter(
+      ({ category }, index) =>
+        openLines.has(lineOf(index)) && !opened.has(category.id)
+    )
+    .map(({ category }) => category.id);
+  if (joining.length > 0) {
+    setOpened(new Set([...opened, ...joining]));
+  }
+
+  return {
+    open: (id: string) => {
+      setOpened((before) => new Set([...before, id]));
+    },
+    opened,
+  };
+};
+
 /** Step two: under each chosen category, the first few of its stocks. */
 export const Stocks = ({
   catalogue: { prices, stocks: known },
@@ -240,6 +307,9 @@ export const Stocks = ({
   const orphans = stocksBy(orphansOf(picked, sections), known);
   const alone = sections.length === 1;
   const first = firstFew(sections.length);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const columns = useColumns(gridRef);
+  const { open, opened } = useOpened(sections, { columns, first, picked });
   const count = useStaged(staged, sections.length, 3, () =>
     fillWindow(
       sections.map(({ stocks }) => heightOf(stocks ?? [], first)),
@@ -248,25 +318,27 @@ export const Stocks = ({
   );
 
   return (
-    <div className={sectionGrid}>
-      {sections
-        .slice(0, count)
-        .map(({ category, stocks }) =>
-          stocks ? (
-            <SectionBlock
-              key={category.id}
-              category={category}
-              stocks={stocks}
-              alone={alone}
-              first={first}
-              onToggle={onToggleStock}
-              picked={picked}
-              prices={prices}
-            />
-          ) : (
-            <MissingSection key={category.id} category={category} />
-          )
-        )}
+    <div ref={gridRef} className={sectionGrid}>
+      {sections.slice(0, count).map(({ category, stocks }) =>
+        stocks ? (
+          <SectionBlock
+            key={category.id}
+            category={category}
+            stocks={stocks}
+            alone={alone}
+            expanded={opened.has(category.id)}
+            first={first}
+            onExpand={() => {
+              open(category.id);
+            }}
+            onToggle={onToggleStock}
+            picked={picked}
+            prices={prices}
+          />
+        ) : (
+          <MissingSection key={category.id} category={category} />
+        )
+      )}
       {count >= sections.length && orphans.length > 0 && (
         <section
           aria-labelledby={orphansId}
