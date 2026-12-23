@@ -19,6 +19,15 @@ import { comeBack, leave, send, settle, snapshot } from "./motion";
 import type { Snapshot } from "./motion";
 import { Pixel } from "./pixel";
 
+/**
+ * A button of the new step takes the place of the one that led to it. For this long it cannot be
+ * pressed: the second half of a double click is not meant for it.
+ */
+const SETTLE_MS = 400;
+
+/** To the router, an address with a slash at the end is the same one. */
+const bare = (pathname: string) => pathname.replace(/\/+$/u, "");
+
 /** Stands in for the page after getting started, which does not exist yet. */
 const Finished = ({
   onRestart,
@@ -136,35 +145,33 @@ export const GettingStarted = ({ step }: { step: Step }) => {
     changing.current = true;
     // On to the other step again, also after it was finished there.
     setFinishedAt(undefined);
-    const { pathname } = router.state.location;
+    const from = bare(router.state.location.pathname);
     const fades = await leave(root);
     await Promise.allSettled([move()]);
-    // Sent back to the same step: what faded out stays after all.
-    if (router.state.location.pathname === pathname) {
-      for (const fade of fades) {
-        fade.cancel();
+    window.setTimeout(() => {
+      // Sent back to the same step: what faded out stays after all.
+      if (bare(router.state.location.pathname) === from) {
+        for (const fade of fades) {
+          fade.cancel();
+        }
       }
-    }
-    changing.current = false;
+      changing.current = false;
+    }, SETTLE_MS);
   };
 
   const flow: FlowProps = {
     chosen,
     onBack: () => {
+      if (changing.current) {
+        return;
+      }
       if (step === "categories") {
         void navigate({ to: "/" });
         return;
       }
       void change(async () => {
         if (router.history.canGoBack()) {
-          // Until it is there: pressed again before that, it would go back twice.
-          const { promise, resolve } = Promise.withResolvers<true>();
-          const stop = router.subscribe("onResolved", () => {
-            stop();
-            resolve(true);
-          });
           router.history.back();
-          await promise;
           return;
         }
         // Opened at the stocks: there is no first step to go back to.
@@ -176,6 +183,9 @@ export const GettingStarted = ({ step }: { step: Step }) => {
       });
     },
     onFinish: () => {
+      if (changing.current) {
+        return;
+      }
       finishWatchlist();
       setFinishedAt(step);
     },
