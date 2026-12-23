@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import type { RefObject } from "react";
 
 import type { Category, Snapshot, Stock } from "@/lib/api/queries";
 
@@ -91,7 +91,9 @@ const StockRow = memo(PlainStockRow);
 const SectionBlock = ({
   alone,
   category,
+  expanded,
   first,
+  onExpand,
   onToggle,
   picked,
   prices,
@@ -100,8 +102,11 @@ const SectionBlock = ({
   /** The only section: it takes the full width and lists in columns. */
   alone: boolean;
   category: Category;
-  /** How many stocks it opens with. */
+  /** Whether it lists all of its stocks. */
+  expanded: boolean;
+  /** How many stocks it lists until then. */
   first: number;
+  onExpand: () => void;
   onToggle: Toggle;
   picked: readonly string[];
   prices: Prices;
@@ -110,21 +115,26 @@ const SectionBlock = ({
 }) => {
   const headingId = useId();
   const listRef = useRef<HTMLUListElement>(null);
-  // Open from the start when something picked before would be out of sight.
-  const [expanded, setExpanded] = useState(() =>
-    isAnyIn(stocks.slice(first), picked)
-  );
   const shown = expanded ? stocks : stocks.slice(0, first);
   const rest = stocks.length - shown.length;
   const unfolded = useRef(shown.length);
+  const onButton = useRef(false);
 
-  // Rows that were not there before come out from under the heading.
   useLayoutEffect(() => {
-    if (listRef.current && shown.length > unfolded.current) {
-      unfold(rowsIn(listRef.current).slice(unfolded.current));
-      unfolded.current = shown.length;
+    const list = listRef.current;
+    const before = unfolded.current;
+    unfolded.current = shown.length;
+    if (!list || shown.length <= before) {
+      return;
     }
-  }, [shown.length]);
+    // Rows that were not there before come out from under the heading.
+    unfold(rowsIn(list).slice(before));
+    // With the button they were behind gone, its focus moves on to the first of them.
+    if (onButton.current && rest === 0) {
+      onButton.current = false;
+      list.querySelectorAll("input")[before]?.focus();
+    }
+  }, [rest, shown.length]);
 
   return (
     <section
@@ -170,12 +180,16 @@ const SectionBlock = ({
         <button
           type="button"
           data-leave=""
-          onClick={() => {
-            // This button goes: the focus moves on to the first of what it brought.
-            flushSync(() => {
-              setExpanded(true);
-            });
-            listRef.current?.querySelectorAll("input")[first]?.focus();
+          onBlur={() => {
+            onButton.current = false;
+          }}
+          onClick={(event) => {
+            // Safari does not focus a button that is clicked, nor does every other kind of press.
+            event.currentTarget.focus();
+            onExpand();
+          }}
+          onFocus={() => {
+            onButton.current = true;
           }}
           className={cn(
             moreRow,
@@ -228,6 +242,72 @@ const columnsHere = () => {
   return window.matchMedia("(min-width: 40rem)").matches ? 2 : 1;
 };
 
+/** How many columns the grid has now. */
+const useColumns = (gridRef: RefObject<HTMLElement | null>) => {
+  const [columns, setColumns] = useState(columnsHere);
+
+  // What the window allows is a guess, and a scrollbar can take a column: the grid knows.
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    const measure = () => {
+      if (grid) {
+        setColumns(
+          getComputedStyle(grid).gridTemplateColumns.split(" ").length
+        );
+      }
+    };
+    const observer = new ResizeObserver(measure);
+    measure();
+    if (grid) {
+      observer.observe(grid);
+    }
+    return () => {
+      observer.disconnect();
+    };
+  }, [gridRef]);
+
+  return columns;
+};
+
+/**
+ * Which categories list all of their stocks: those side by side open together. One opens its line
+ * when its button is pressed, or when a pick in it would be out of sight, and keeps doing so once
+ * that pick is dropped. The others only follow, so they change with the columns.
+ */
+const useOpenLines = (
+  sections: FlowProps["sections"],
+  {
+    columns,
+    first,
+    picked,
+  }: { columns: number; first: number; picked: readonly string[] }
+) => {
+  const [openers, setOpeners] = useState<ReadonlySet<string>>(() => new Set());
+  const hiding = sections.filter(
+    ({ category, stocks }) =>
+      !openers.has(category.id) && isAnyIn(stocks?.slice(first) ?? [], picked)
+  );
+  if (hiding.length > 0) {
+    setOpeners(
+      new Set([...openers, ...hiding.map(({ category }) => category.id)])
+    );
+  }
+
+  const lineOf = (index: number) => Math.floor(index / columns);
+  const openLines = new Set(
+    sections.flatMap(({ category }, index) =>
+      openers.has(category.id) ? [lineOf(index)] : []
+    )
+  );
+
+  return {
+    isOpen: (index: number) => openLines.has(lineOf(index)),
+    open: (id: string) => {
+      setOpeners((before) => new Set([...before, id]));
+    },
+  };
+};
+
 /** Step two: under each chosen category, the first few of its stocks. */
 export const Stocks = ({
   catalogue: { prices, stocks: known },
@@ -240,33 +320,38 @@ export const Stocks = ({
   const orphans = stocksBy(orphansOf(picked, sections), known);
   const alone = sections.length === 1;
   const first = firstFew(sections.length);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const columns = useColumns(gridRef);
+  const { isOpen, open } = useOpenLines(sections, { columns, first, picked });
   const count = useStaged(staged, sections.length, 3, () =>
     fillWindow(
       sections.map(({ stocks }) => heightOf(stocks ?? [], first)),
-      { columns: columnsHere() }
+      { columns }
     )
   );
 
   return (
-    <div className={sectionGrid}>
-      {sections
-        .slice(0, count)
-        .map(({ category, stocks }) =>
-          stocks ? (
-            <SectionBlock
-              key={category.id}
-              category={category}
-              stocks={stocks}
-              alone={alone}
-              first={first}
-              onToggle={onToggleStock}
-              picked={picked}
-              prices={prices}
-            />
-          ) : (
-            <MissingSection key={category.id} category={category} />
-          )
-        )}
+    <div ref={gridRef} className={sectionGrid}>
+      {sections.slice(0, count).map(({ category, stocks }, index) =>
+        stocks ? (
+          <SectionBlock
+            key={category.id}
+            category={category}
+            stocks={stocks}
+            alone={alone}
+            expanded={isOpen(index)}
+            first={first}
+            onExpand={() => {
+              open(category.id);
+            }}
+            onToggle={onToggleStock}
+            picked={picked}
+            prices={prices}
+          />
+        ) : (
+          <MissingSection key={category.id} category={category} />
+        )
+      )}
       {count >= sections.length && orphans.length > 0 && (
         <section
           aria-labelledby={orphansId}
