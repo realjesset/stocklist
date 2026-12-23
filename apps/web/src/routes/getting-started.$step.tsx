@@ -1,9 +1,9 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { GettingStarted } from "@/features/getting-started";
+import { isStep } from "@/features/getting-started/flow";
 import { getWatchlist } from "@/lib/watchlist/store";
-import { GettingStarted } from "@/prototypes/getting-started";
-import { isStep } from "@/prototypes/getting-started/flow";
 
 /**
  * Both steps are this one route, `/getting-started/categories` and `/getting-started/stocks`:
@@ -31,8 +31,9 @@ export const Route = createFileRoute("/getting-started/$step")({
     // checks that they still exist, so that this file does not have to load the catalogue.
     const step =
       getWatchlist().categories.length === 0 ? "categories" : params.step;
-    // Any other name shows the first step: give it that address as well.
-    if (!location.pathname.endsWith(`/${step}`)) {
+    // Any other name shows the first step: give it that address as well. A slash at the end is
+    // left alone: to the router both are one address, and it would redirect without end.
+    if (!location.pathname.replace(/\/+$/u, "").endsWith(`/${step}`)) {
       redirect({
         params: { step },
         replace: true,

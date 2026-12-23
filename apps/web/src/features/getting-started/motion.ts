@@ -64,20 +64,22 @@ export const snapshot = (root: HTMLElement): Snapshot => {
   return rects;
 };
 
-/** Fades out whatever a step change removes, and resolves when it is gone. */
-export const leave = async (root: HTMLElement) => {
+/**
+ * Fades out whatever a step change removes, and resolves when it is gone. It stays gone until
+ * the animations this returns are cancelled.
+ */
+export const leave = async (root: HTMLElement): Promise<Animation[]> => {
   if (still()) {
-    return;
+    return [];
   }
-  await Promise.allSettled(
-    [...root.querySelectorAll("[data-leave]")].map(
-      async (element) =>
-        await element.animate([{ opacity: 1 }, { opacity: 0 }], {
-          ...fading(LEAVE_MS),
-          fill: "forwards",
-        }).finished
-    )
+  const fades = [...root.querySelectorAll("[data-leave]")].map((element) =>
+    element.animate([{ opacity: 1 }, { opacity: 0 }], {
+      ...fading(LEAVE_MS),
+      fill: "forwards",
+    })
   );
+  await Promise.allSettled(fades.map(async (fade) => await fade.finished));
+  return fades;
 };
 
 /** Carries what survived from where it was to where it is now. */
@@ -156,14 +158,16 @@ export const send = (
   source: HTMLElement,
   symbol: string
 ) => {
-  if (still()) {
-    return;
-  }
   // Only the classic skin draws a watchlist, and only on a large window.
   const target = [
     ...root.querySelectorAll<HTMLElement>(`[data-token="${symbol}"]`),
   ].find((element) => element.getClientRects().length > 0);
   if (!target) {
+    return;
+  }
+  // Its place is the first: a list that was scrolled down would not show it.
+  target.scrollIntoView({ behavior: "instant", block: "nearest" });
+  if (still()) {
     return;
   }
   const from = source.getBoundingClientRect();

@@ -6,7 +6,8 @@ import { useSyncExternalStore } from "react";
  *
  * Anything that asks the API for these symbols reads them here: `getWatchlist().symbols` and
  * `subscribeWatchlist` outside React, `useWatchlist` inside it. One request to the API takes at
- * most 100 symbols. The store holds however many were picked, and never drops one because the
+ * most 100 symbols, and its provider streams 30 live at once, for everyone together: the first
+ * ones asked for. The store holds however many were picked, and never drops one because the
  * catalogue does not list it: a failed answer would otherwise delete picks.
  */
 
@@ -22,7 +23,8 @@ export interface Watchlist {
 // The version is in the key: another shape gets another key, and leaves this one alone.
 const STORAGE_KEY = "stocklist-watchlist:v1";
 
-// The API's own pattern (market/model.ts): one symbol outside it fails a whole request.
+// The API's own pattern (apps/api/src/modules/market/model.ts): one symbol outside it fails a
+// whole request.
 const SYMBOL = /^[A-Z0-9][A-Z0-9./-]{0,14}$/u;
 
 const EMPTY: Watchlist = { categories: [], done: false, symbols: [] };
@@ -143,6 +145,8 @@ export const useWatchlist = () =>
   useSyncExternalStore(subscribeWatchlist, getWatchlist);
 
 export const toggleCategory = (id: string) => {
+  // On top of what another tab may have saved a moment ago.
+  refresh();
   const { categories } = state;
   save({
     ...state,
@@ -154,6 +158,7 @@ export const toggleCategory = (id: string) => {
 
 /** Puts the symbol first, or takes it off. */
 export const toggleSymbol = (symbol: string) => {
+  refresh();
   const { symbols } = state;
   save({
     ...state,
@@ -163,16 +168,11 @@ export const toggleSymbol = (symbol: string) => {
   });
 };
 
+/** Finished or skipped: either way, what was picked stays. */
 export const finishWatchlist = () => {
+  refresh();
   if (!state.done) {
     save({ ...state, done: true });
-  }
-};
-
-/** Leaves nothing on the watchlist the first time. After that, it leaves it as it is. */
-export const skipWatchlist = () => {
-  if (!state.done) {
-    save({ ...state, done: true, symbols: [] });
   }
 };
 

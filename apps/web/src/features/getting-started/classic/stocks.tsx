@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { stocksIn } from "../data";
 import type { Stock } from "../data";
@@ -157,7 +158,11 @@ const SectionBlock = ({
           type="button"
           data-leave=""
           onClick={() => {
-            setExpanded(true);
+            // This button goes: the focus moves on to the first of what it brought.
+            flushSync(() => {
+              setExpanded(true);
+            });
+            listRef.current?.querySelectorAll("input")[first]?.focus();
           }}
           className="-mx-3 mt-0.5 flex min-h-11 items-center rounded-lg px-3 pl-12 text-sm font-medium text-muted-foreground underline-offset-4 outline-hidden hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >

@@ -7,7 +7,6 @@ import { useAppliedTheme } from "@/lib/theme/store";
 import {
   finishWatchlist,
   resetWatchlist,
-  skipWatchlist,
   toggleCategory,
   toggleSymbol,
   useWatchlist,
@@ -30,11 +29,11 @@ const Finished = ({
 }) => (
   <main className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-6 px-6 text-center">
     <h1 className="font-heading text-2xl font-semibold dither:font-normal">
-      End of the prototype
+      The end, for now
     </h1>
     <p className="text-muted-foreground">
       {symbols.length === 0
-        ? "Skipped, with nothing on the watchlist."
+        ? "Nothing on the watchlist."
         : `On the watchlist: ${symbols.join(", ")}`}
     </p>
     <Button variant="outline" onClick={onRestart}>
@@ -55,12 +54,14 @@ export const GettingStarted = ({ step }: { step: Step }) => {
   // What is saved can be older than the catalogue: only what is still in it is shown.
   const chosen = useMemo(() => knownCategories(categories), [categories]);
   const picked = useMemo(() => knownSymbols(symbols), [symbols]);
-  const [finished, setFinished] = useState(false);
+  // Where it was finished: going back to the other step from there goes on with that one.
+  const [finishedAt, setFinishedAt] = useState<Step>();
 
   const rootRef = useRef<HTMLDivElement>(null);
   const shownStep = useRef(step);
   const changing = useRef(false);
   const before = useRef<Snapshot>(null);
+  const focused = useRef<Element>(null);
 
   const sections = useMemo(() => sectionsOf(chosen), [chosen]);
   // The stocks come from the categories: without any, start from those.
@@ -108,13 +109,42 @@ export const GettingStarted = ({ step }: { step: Step }) => {
     }
   }, [step]);
 
-  const change = async (move: () => Promise<void> | void) => {
-    if (changing.current || !rootRef.current) {
+  // Coming from the home page, the link that was pressed is gone and nothing has the focus.
+  useEffect(() => {
+    if (
+      document.activeElement === document.body &&
+      router.history.canGoBack()
+    ) {
+      rootRef.current?.querySelector("h1")?.focus({ preventScroll: true });
+    }
+  }, [router]);
+
+  // A pick can be gone from the page once it is dropped, and the focus that was on it too.
+  useLayoutEffect(() => {
+    const was = focused.current;
+    focused.current = null;
+    if (was && !was.isConnected && document.activeElement === document.body) {
+      rootRef.current?.querySelector("h1")?.focus({ preventScroll: true });
+    }
+  });
+
+  const change = async (move: () => Promise<void>) => {
+    const root = rootRef.current;
+    if (changing.current || !root) {
       return;
     }
     changing.current = true;
-    await leave(rootRef.current);
-    await move();
+    // On to the other step again, also after it was finished there.
+    setFinishedAt(undefined);
+    const { pathname } = router.state.location;
+    const fades = await leave(root);
+    await Promise.allSettled([move()]);
+    // Sent back to the same step: what faded out stays after all.
+    if (router.state.location.pathname === pathname) {
+      for (const fade of fades) {
+        fade.cancel();
+      }
+    }
     changing.current = false;
   };
 
@@ -127,7 +157,14 @@ export const GettingStarted = ({ step }: { step: Step }) => {
       }
       void change(async () => {
         if (router.history.canGoBack()) {
+          // Until it is there: pressed again before that, it would go back twice.
+          const { promise, resolve } = Promise.withResolvers<true>();
+          const stop = router.subscribe("onResolved", () => {
+            stop();
+            resolve(true);
+          });
           router.history.back();
+          await promise;
           return;
         }
         // Opened at the stocks: there is no first step to go back to.
@@ -140,7 +177,7 @@ export const GettingStarted = ({ step }: { step: Step }) => {
     },
     onFinish: () => {
       finishWatchlist();
-      setFinished(true);
+      setFinishedAt(step);
     },
     onNext: () => {
       if (chosen.size > 0) {
@@ -152,12 +189,9 @@ export const GettingStarted = ({ step }: { step: Step }) => {
         });
       }
     },
-    onSkip: () => {
-      skipWatchlist();
-      setFinished(true);
-    },
     onToggleCategory: toggleCategory,
     onToggleStock: (symbol, source) => {
+      focused.current = document.activeElement;
       if (picked.includes(symbol)) {
         toggleSymbol(symbol);
         return;
@@ -176,12 +210,12 @@ export const GettingStarted = ({ step }: { step: Step }) => {
     step,
   };
 
-  if (finished) {
+  if (finishedAt === step) {
     return (
       <Finished
         symbols={picked}
         onRestart={() => {
-          setFinished(false);
+          setFinishedAt(undefined);
           resetWatchlist();
         }}
       />

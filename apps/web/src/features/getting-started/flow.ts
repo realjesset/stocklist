@@ -8,14 +8,14 @@ export type Step = (typeof STEPS)[number];
 export const isStep = (value: string): value is Step =>
   STEPS.some((step) => step === value);
 
-/** What the page hands to the design that is showing. The picks outlive a change of design. */
+/** What the page hands to the skin that is on. The picks outlive a change of skin. */
 export interface FlowProps {
   /** Ids of the chosen categories. */
   chosen: ReadonlySet<string>;
   onBack: () => void;
+  /** Leaves getting started, with something picked or without. */
   onFinish: () => void;
   onNext: () => void;
-  onSkip: () => void;
   onToggleCategory: (id: string) => void;
   /** With a `source`, a copy of it travels to the symbol's place on the watchlist. */
   onToggleStock: (symbol: string, source?: HTMLElement | null) => void;

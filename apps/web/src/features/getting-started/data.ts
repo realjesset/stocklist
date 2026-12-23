@@ -1,5 +1,5 @@
 /*
- * Fixture for the getting-started prototypes: a copy of what the categories, collections and
+ * Fixture for getting started: a copy of what the categories, collections and
  * snapshots endpoints answered on 2026-12-22, with names shortened for display. The API has no
  * categories for ETFs and bonds yet: those two lists are chosen by hand, and only their prices
  * come from it.

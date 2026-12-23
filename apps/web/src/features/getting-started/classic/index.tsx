@@ -51,7 +51,7 @@ const Watchlist = ({
   return (
     <section
       aria-labelledby={headingId}
-      className="relative hidden min-h-0 flex-1 flex-col lg:flex"
+      className="relative hidden min-h-40 flex-1 flex-col lg:flex"
     >
       <h2
         id={headingId}
@@ -64,7 +64,7 @@ const Watchlist = ({
       </h2>
       <ul
         ref={listRef}
-        className="-mr-2 min-h-0 overflow-y-auto overscroll-contain"
+        className="-mr-2 min-h-0 overflow-y-auto overscroll-contain motion-safe:scroll-smooth"
       >
         {stocks.map(({ name, symbol }) => (
           <li key={symbol} className="flex h-11 items-center gap-3">
@@ -78,7 +78,13 @@ const Watchlist = ({
               variant="ghost"
               size="icon"
               aria-label={`Remove ${symbol}`}
-              onClick={() => {
+              onClick={({ currentTarget }) => {
+                // The button goes with its row: the next one takes the focus, or the one before.
+                const row = currentTarget.closest("li");
+                const next =
+                  row?.nextElementSibling?.querySelector("button") ??
+                  row?.previousElementSibling?.querySelector("button");
+                next?.focus();
                 onRemove(symbol);
               }}
               className="size-11 text-muted-foreground"
@@ -99,7 +105,6 @@ const Watchlist = ({
             aria-hidden="true"
             onClick={() => {
               listRef.current?.scrollBy({
-                behavior: "smooth",
                 top: listRef.current.clientHeight / 2,
               });
             }}
@@ -136,16 +141,10 @@ const Status = ({
 };
 
 /**
- * The way on. It is drawn twice: in the side column of a large window, and on a small one as a
- * bar along the bottom that stops short of the theme switcher.
+ * The way on, along the bottom: of the side column on a large window, and of the whole of a
+ * small one, where it stops short of the theme switcher. It comes after the choices.
  */
-const Actions = ({
-  className,
-  flow,
-}: {
-  className?: string;
-  flow: FlowProps;
-}) => {
+const Actions = ({ flow }: { flow: FlowProps }) => {
   const statusId = useId();
   const { chosen, onFinish, onNext, picked, step } = flow;
   const first = step === "categories";
@@ -153,7 +152,7 @@ const Actions = ({
   const finish = empty ? "Skip for now" : `Finish with ${picked.length}`;
 
   return (
-    <div className={className}>
+    <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col border-t bg-background px-4 pt-3 pb-4 lg:sticky lg:z-auto lg:col-start-1 lg:row-start-1 lg:self-end lg:border-t-0 lg:pt-4 lg:pb-8 lg:pl-10">
       <Status id={statusId} flow={flow} />
       <Button
         size="lg"
@@ -181,7 +180,7 @@ const quiet = "h-11 px-2 text-base font-medium text-muted-foreground";
  * On the second the chosen ones have become headings, with their stocks listed below.
  */
 export const Classic = (flow: FlowProps) => {
-  const { chosen, onBack, onSkip, onToggleCategory, picked, sections, step } =
+  const { chosen, onBack, onFinish, onToggleCategory, picked, sections, step } =
     flow;
   const first = step === "categories";
   const names = sections.map(({ category }) => category.name);
@@ -192,7 +191,7 @@ export const Classic = (flow: FlowProps) => {
 
   return (
     <main className="min-h-svh w-full lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
-      <div className="flex flex-col gap-3 px-4 pt-2 lg:sticky lg:top-0 lg:h-svh lg:gap-6 lg:self-start lg:py-8 lg:pr-4 lg:pl-10">
+      <div className="flex flex-col gap-3 px-4 pt-2 lg:sticky lg:top-0 lg:col-start-1 lg:row-start-1 lg:h-svh lg:gap-6 lg:self-start lg:overflow-y-auto lg:pt-8 lg:pb-27 lg:pl-10">
         <div className="-mr-2 -ml-3.5 flex items-center justify-between">
           <Button variant="ghost" className={quiet} onClick={onBack}>
             <HugeiconsIcon
@@ -206,7 +205,7 @@ export const Classic = (flow: FlowProps) => {
             <Button
               variant="ghost"
               className={cn(quiet, "text-foreground")}
-              onClick={onSkip}
+              onClick={onFinish}
             >
               Skip
             </Button>
@@ -233,7 +232,6 @@ export const Classic = (flow: FlowProps) => {
             }}
           />
         )}
-        <Actions flow={flow} className="mt-auto hidden flex-col lg:flex" />
       </div>
       <div className="px-4 pt-3 pb-28 lg:pt-8 lg:pr-10 lg:pb-24 lg:pl-12">
         {first ? (
@@ -246,10 +244,7 @@ export const Classic = (flow: FlowProps) => {
           <Stocks {...flow} />
         )}
       </div>
-      <Actions
-        flow={flow}
-        className="fixed inset-x-0 bottom-0 z-40 flex flex-col border-t bg-background px-4 pt-3 pb-4 lg:hidden"
-      />
+      <Actions flow={flow} />
     </main>
   );
 };

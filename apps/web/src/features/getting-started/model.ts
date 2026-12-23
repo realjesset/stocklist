@@ -11,7 +11,7 @@ export interface Move {
 /** A chosen category with the stocks listed under it, most important first. */
 export interface Section {
   category: Category;
-  /** A stock in several chosen categories is listed once, under the first. */
+  /** A stock in several chosen categories is listed once, under the one that ranks it highest. */
   stocks: CollectedStock[];
 }
 

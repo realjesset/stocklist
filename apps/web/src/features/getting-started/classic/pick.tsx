@@ -20,7 +20,7 @@ export const Pick = ({
 }) => (
   <label
     className={cn(
-      "group/pick relative -mx-3 flex min-h-14 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 select-none hover:bg-muted active:translate-y-px has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50 motion-reduce:transition-none",
+      "group/pick relative -mx-3 flex min-h-14 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 select-none hover:bg-muted active:translate-y-px has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50 motion-reduce:transition-none dark:has-checked:[--muted-foreground:color-mix(in_oklch,var(--foreground)_80%,transparent)]",
       className
     )}
   >
@@ -28,7 +28,8 @@ export const Pick = ({
       type="checkbox"
       checked={checked}
       onChange={onChange}
-      className="peer sr-only scroll-mt-24 scroll-mb-28 lg:scroll-mt-32"
+      // As large as the row, so that the browser scrolls all of it clear of the bar below.
+      className="peer absolute inset-0 m-0 size-full cursor-pointer scroll-mt-24 scroll-mb-28 opacity-0 lg:scroll-mt-32"
     />
     <span
       aria-hidden="true"

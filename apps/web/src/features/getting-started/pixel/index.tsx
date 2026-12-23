@@ -1,7 +1,8 @@
 import "./buttons.css";
 import { cn } from "cn";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { CATEGORIES } from "../data";
 import type { Category, Stock } from "../data";
@@ -62,7 +63,8 @@ const Key = ({
       type="checkbox"
       checked={checked}
       onChange={onToggle}
-      className="sr-only"
+      // As large as the key, so that the browser scrolls all of it clear of the bar below.
+      className="absolute inset-0 m-0 size-full scroll-mt-4 scroll-mb-28 opacity-0"
     />
     <span className="pb-well absolute inset-0" />
     <span className="pb-cap absolute flex flex-col items-center justify-center">
@@ -152,6 +154,7 @@ const Row = ({
   stocks: readonly Stock[];
 }) => {
   const headingId = useId();
+  const listRef = useRef<HTMLUListElement>(null);
   // Open from the start when something picked before would be out of sight.
   const [expanded, setExpanded] = useState(() =>
     isAnyIn(stocks.slice(firstHere()), picked)
@@ -159,9 +162,25 @@ const Row = ({
   const flip = id === undefined ? undefined : `category:${id}`;
   const shown = expanded ? stocks : stocks.slice(0, FIRST);
 
+  // The button moves by all that comes or goes above it: the focus goes to the first of what
+  // came, and the button stays in sight when they go.
+  const toggle = (button: HTMLElement) => {
+    flushSync(() => {
+      setExpanded(!expanded);
+    });
+    if (expanded) {
+      button.scrollIntoView({ block: "nearest" });
+    } else {
+      listRef.current?.querySelectorAll("input")[firstHere()]?.focus();
+    }
+  };
+
   return (
     <section aria-labelledby={headingId} className="flex flex-col">
-      <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-9 lg:gap-3.5">
+      <ul
+        ref={listRef}
+        className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-9 lg:gap-3.5"
+      >
         <li className="min-w-0">
           <h2
             id={headingId}
@@ -198,11 +217,11 @@ const Row = ({
         <button
           type="button"
           aria-expanded={expanded}
-          onClick={() => {
-            setExpanded(!expanded);
+          onClick={({ currentTarget }) => {
+            toggle(currentTarget);
           }}
           className={cn(
-            "min-h-11 self-start rounded-sm text-sm text-muted-foreground underline underline-offset-4 outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+            "min-h-11 scroll-mt-4 scroll-mb-28 self-start rounded-sm text-sm text-muted-foreground underline underline-offset-4 outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
             moreWhenWide(stocks.length)
           )}
         >
@@ -214,9 +233,9 @@ const Row = ({
 };
 
 /**
- * The pixel skin's getting started: a board of square buttons. Each category is a key, and pressing it pushes it in, where it
- * stays, lit. The chosen ones then become the plates at the head of a row of their stocks,
- * which are keys of the same kind.
+ * The pixel skin's getting started: a board of square buttons. Each category is a key, and
+ * pressing it pushes it in, where it stays, lit. The chosen ones then become the plates at the
+ * head of a row of their stocks, which are keys of the same kind.
  */
 export const Pixel = (flow: FlowProps) => {
   const { chosen, onToggleCategory, onToggleStock, picked, sections, step } =

@@ -68,7 +68,7 @@ const GetStarted = () => (
           </Link>
         </CardContent>
       </Card>
-      {/* Blank until the screens behind "Get started" exist; they render inside this frame.
+      {/* Blank until there is a screen of the app to show in it.
           On a window too narrow to leave room beside it for the switcher, it stops above it. */}
       <PhoneFrame
         label="Preview of Stocklist on a phone"

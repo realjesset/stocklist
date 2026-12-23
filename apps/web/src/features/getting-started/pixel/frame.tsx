@@ -30,7 +30,7 @@ export const Heading = ({ intro, title }: { intro: string; title: string }) => (
  */
 export const Frame = ({
   children,
-  flow: { chosen, onBack, onFinish, onNext, onSkip, picked, sections, step },
+  flow: { chosen, onBack, onFinish, onNext, picked, sections, step },
 }: {
   children: ReactNode;
   flow: FlowProps;
@@ -56,7 +56,7 @@ export const Frame = ({
           <Button
             variant="ghost"
             className={cn(quiet, "text-foreground")}
-            onClick={onSkip}
+            onClick={onFinish}
           >
             Skip
           </Button>
