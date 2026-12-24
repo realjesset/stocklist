@@ -28,13 +28,6 @@
     var(--shadow-lg);
 }
 
-/* The dither skin outlines in ink and casts no shadow, as its cards do. */
-[data-skin="dither"] .driver-popover.switcher-tutorial {
-  --tutorial-arrow: var(--border);
-  border: 2px solid var(--border);
-  box-shadow: none;
-}
-
 .driver-popover.switcher-tutorial .driver-popover-title {
   /* Room for the close button beside it. */
   padding-inline-end: 1.75rem;
@@ -42,11 +35,6 @@
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.4;
-}
-
-[data-skin="dither"] .driver-popover.switcher-tutorial .driver-popover-title {
-  /* The pixel face has one weight; a heavier one would be faked. */
-  font-weight: 400;
 }
 
 .driver-popover.switcher-tutorial .driver-popover-instruction {

@@ -38,17 +38,14 @@ const Choice = <Value extends string>({
 
   return (
     <fieldset
-      className={cn(
-        "flex min-w-0 rounded-xl bg-muted p-0.5 dither:border-2 dither:p-0",
-        className
-      )}
+      className={cn("flex min-w-0 rounded-xl bg-muted p-0.5", className)}
     >
       <legend className="sr-only">{legend}</legend>
       {options.map(({ className: ownClass, content, name, value: own }) => (
         <label
           key={own}
           className={cn(
-            "relative grid h-10 min-w-0 flex-1 cursor-pointer place-items-center rounded-[calc(var(--radius-xl)-2px)] text-sm font-medium text-muted-foreground transition-colors duration-150 select-none hover:text-foreground has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 motion-reduce:transition-none dither:rounded-xs",
+            "relative grid h-10 min-w-0 flex-1 cursor-pointer place-items-center rounded-[calc(var(--radius-xl)-2px)] text-sm font-medium text-muted-foreground transition-colors duration-150 select-none hover:text-foreground has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 motion-reduce:transition-none",
             ownClass
           )}
         >

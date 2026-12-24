@@ -56,7 +56,7 @@ export const Desktop = ({
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="mt-1 font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance outline-hidden dither:text-3xl dither:font-normal dither:tracking-normal"
+          className="mt-1 font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance outline-hidden"
         >
           {headlineOf(overall)}
         </h1>

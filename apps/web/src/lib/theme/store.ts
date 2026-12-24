@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export type Skin = "classic" | "dither";
+export type Skin = "classic" | "orbit";
 export type Mode = "light" | "dark";
 
 export interface Theme {
@@ -22,7 +22,7 @@ const readDocumentTheme = (): Theme => {
   const root = document.documentElement;
   return {
     mode: root.classList.contains("dark") ? "dark" : "light",
-    skin: root.dataset.skin === "dither" ? "dither" : "classic",
+    skin: root.dataset.skin === "orbit" ? "orbit" : "classic",
   };
 };
 

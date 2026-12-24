@@ -15,13 +15,14 @@ const BlankButton = ({ className }: { className: string }) => (
 /**
  * The classic page until its code has loaded: its frame with the words that are known by then,
  * and bars for the rest, where the page will have them. The route shows it, so it is in the
- * main bundle and takes nothing from the page. In the pixel skin there is only the background.
+ * main bundle and takes nothing from the page. The orbit skin looks nothing like it: there is
+ * only the background there.
  */
 export const Pending = ({ step }: { step: Step }) => {
   const first = step === "categories";
 
   return (
-    <div className="dither:hidden">
+    <div className="orbit:hidden">
       <Shell
         step={step}
         intro={first ? FIRST_INTRO : NO_INTRO}

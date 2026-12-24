@@ -166,7 +166,7 @@ const Reading = ({
     <p
       // Moved by as much of its own width as it is across: it ends where the chart does.
       style={{ left: `${left}%`, transform: `translateX(-${left}%)` }}
-      className="pointer-events-none absolute bottom-1 flex gap-3 rounded-md bg-foreground px-2.5 py-1 text-sm whitespace-nowrap text-background tabular-nums dither:rounded-xs"
+      className="pointer-events-none absolute bottom-1 flex gap-3 rounded-md bg-foreground px-2.5 py-1 text-sm whitespace-nowrap text-background tabular-nums"
     >
       <span className="opacity-70">{when}</span>
       {figures.map(({ name, text }) => (
@@ -273,7 +273,7 @@ export const LargeChart = ({
                 top: `${y(shown.close)}%`,
               }}
               className={cn(
-                "absolute size-2.5 -translate-1/2 rounded-full bg-current ring-3 ring-card dither:rounded-none",
+                "absolute size-2.5 -translate-1/2 rounded-full bg-current ring-3 ring-card",
                 toneOf(move)
               )}
             />

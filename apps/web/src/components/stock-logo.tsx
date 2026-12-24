@@ -1,11 +1,8 @@
 import { cn } from "cn";
 import { useState } from "react";
 
-import { StockIcon } from "@/components/pixel-icon";
-import { useAppliedTheme } from "@/lib/theme/store";
-
 /** Company logos by symbol, from Elbstream. */
-const logoOf = (symbol: string) =>
+export const logoOf = (symbol: string) =>
   `https://api.elbstream.com/logos/symbol/${encodeURIComponent(symbol)}?size=128`;
 
 /** A company's own logo, or the start of its symbol where there is none. */
@@ -49,18 +46,11 @@ const CompanyLogo = ({
   );
 };
 
-/** The logo in the classic skin, and our own drawing in the pixel one. */
+/** A company's logo. Another symbol starts over: that one may have a logo. */
 export const StockLogo = ({
   className,
   symbol,
 }: {
   className?: string;
   symbol: string;
-}) =>
-  useAppliedTheme().skin === "dither" ? (
-    <span className={cn("@container shrink-0 p-1", className)}>
-      <StockIcon symbol={symbol} className="w-full" />
-    </span>
-  ) : (
-    <CompanyLogo key={symbol} symbol={symbol} className={className} />
-  );
+}) => <CompanyLogo key={symbol} symbol={symbol} className={className} />;

@@ -23,7 +23,9 @@ import type { FlowProps, Step } from "./flow";
 import { sectionsOf } from "./model";
 import { comeBack, leave, placesIn, send, settle } from "./motion";
 import type { Places } from "./motion";
-import { Pixel } from "./pixel";
+import { Orbit } from "./orbit";
+import { useUnable } from "./orbit/drawable";
+import { Swipe } from "./orbit/swipe";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -52,7 +54,10 @@ export const Picker = ({
 }) => {
   const router = useRouter();
   const navigate = useNavigate();
-  const pixel = useAppliedTheme().skin === "dither";
+  // Where the carousel cannot be drawn, the classic skin stands in for both steps.
+  const wantsOrbit = useAppliedTheme().skin === "orbit";
+  const unable = useUnable(wantsOrbit);
+  const orbit = wantsOrbit && !unable;
   // Only taps change what is saved. An answer that lacks something never takes it off.
   const { categories: saved, symbols: picked } = useWatchlist();
   const loaded = useCatalogue(picked);
@@ -250,9 +255,10 @@ export const Picker = ({
   if (lost) {
     return <div className="min-h-svh" />;
   }
+  const OrbitStep = step === "categories" ? Orbit : Swipe;
   return (
     <div ref={rootRef}>
-      {pixel ? <Pixel {...flow} /> : <Classic {...flow} />}
+      {orbit ? <OrbitStep {...flow} /> : <Classic {...flow} />}
     </div>
   );
 };

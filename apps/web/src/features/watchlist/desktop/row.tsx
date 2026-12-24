@@ -55,11 +55,11 @@ const RowContent = ({
         onChoose(symbol);
       }}
       onKeyDown={onArrows}
-      className="flex min-h-16 w-full items-center gap-3 rounded-lg px-3 py-2 text-left outline-hidden transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset aria-pressed:bg-accent motion-reduce:transition-none dark:aria-pressed:[--muted-foreground:color-mix(in_oklch,var(--foreground)_80%,transparent)] dither:rounded-xs"
+      className="flex min-h-16 w-full items-center gap-3 rounded-lg px-3 py-2 text-left outline-hidden transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset aria-pressed:bg-accent motion-reduce:transition-none dark:aria-pressed:[--muted-foreground:color-mix(in_oklch,var(--foreground)_80%,transparent)]"
     >
       <StockLogo symbol={symbol} className="size-10" />
       <span className="min-w-0 flex-1">
-        <span className="block font-heading text-lg leading-tight font-semibold dither:font-normal">
+        <span className="block font-heading text-lg leading-tight font-semibold">
           {symbol}
         </span>
         <span className="block truncate text-sm text-muted-foreground">

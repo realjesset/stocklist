@@ -26,7 +26,7 @@ const StoryRow = ({
           </span>
           <span className="shrink-0 tabular-nums">{time}</span>
         </p>
-        <h3 className="mt-0.5 font-heading text-lg leading-snug font-medium text-pretty dither:text-base dither:font-normal">
+        <h3 className="mt-0.5 font-heading text-lg leading-snug font-medium text-pretty">
           {link ? (
             <a
               href={link.url}
@@ -62,7 +62,7 @@ const DayBlock = ({ day: { name, stories } }: { day: Day }) => {
       {/* It stays at the top until the last of its stories has gone by. */}
       <h2
         id={headingId}
-        className="sticky top-0 z-10 bg-background py-2 font-heading font-semibold dither:font-normal"
+        className="sticky top-[env(safe-area-inset-top)] z-10 bg-background py-2 font-heading font-semibold"
       >
         {name}
       </h2>
@@ -173,8 +173,8 @@ export const News = () => {
     return <EmptyWatchlist />;
   }
   return (
-    <main className="mx-auto min-h-svh w-full max-w-3xl px-4 pt-3 pb-28 lg:pt-8">
-      <h1 className="font-heading text-[min(1.75rem,8vw)] leading-tight font-semibold tracking-tight dither:text-[min(1.5rem,6vw)] dither:font-normal dither:tracking-normal">
+    <main className="mx-auto min-h-svh w-full max-w-3xl px-4 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pt-8">
+      <h1 className="font-heading text-[min(1.75rem,8vw)] leading-tight font-semibold tracking-tight">
         News
       </h1>
       <p className="pb-2 text-sm text-muted-foreground">

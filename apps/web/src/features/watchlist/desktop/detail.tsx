@@ -37,11 +37,11 @@ export const Detail = ({
     >
       {/* Beside the choices of range and chart, which are as wide as what is kept free here. */}
       <div className="mr-112 flex h-14 items-center gap-4 max-xl:mr-96">
-        <StockLogo symbol={symbol} className="size-14 dither:size-16" />
+        <StockLogo symbol={symbol} className="size-14" />
         <div className="min-w-0">
           <h2
             id={heading}
-            className="font-heading text-3xl leading-tight font-semibold tracking-tight dither:text-2xl dither:font-normal dither:tracking-normal"
+            className="font-heading text-3xl leading-tight font-semibold tracking-tight"
           >
             {symbol}
           </h2>
@@ -49,7 +49,7 @@ export const Detail = ({
         </div>
       </div>
       <p className="mt-5 flex flex-wrap items-baseline gap-x-4 tabular-nums">
-        <span className="font-heading text-6xl leading-none font-semibold tracking-tight dither:text-5xl dither:font-normal dither:tracking-normal">
+        <span className="font-heading text-6xl leading-none font-semibold tracking-tight">
           {snapshot === undefined ? (
             <Wave>
               <Bar late className="w-52" />

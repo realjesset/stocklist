@@ -18,7 +18,7 @@ interface PhoneFrameProps {
 /**
  * A phone, drawn in CSS, that shows the app the way it looks on a handset. Its height comes
  * from `className`; the width follows from the aspect ratio. The frame looks the same in
- * both skins: a phone stays a phone, round corners included, when the app turns to pixels.
+ * both skins.
  * With nothing on its screen it is decoration, and is kept from screen readers.
  */
 const PhoneFrame = ({ children, className, label }: PhoneFrameProps) => (

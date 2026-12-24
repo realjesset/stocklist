@@ -33,7 +33,7 @@ const CardContent = ({
     <>
       <StockLogo symbol={symbol} className="size-10" />
       <div className="min-w-0 flex-1">
-        <h2 className="truncate font-heading leading-tight font-semibold dither:font-normal">
+        <h2 className="truncate font-heading leading-tight font-semibold">
           {symbol}
         </h2>
         <p className="truncate text-xs text-muted-foreground">{name}</p>
@@ -72,7 +72,7 @@ const Card = memo(
         data-row={content.symbol}
         className={cn(
           // Far outside the window, cards are not laid out: a long list stays light.
-          "flex min-h-15.5 items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 transition-opacity duration-200 [contain-intrinsic-size:auto_3.875rem] [content-visibility:auto] motion-reduce:transition-none dither:rounded-lg dither:border-2",
+          "flex min-h-15.5 items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 transition-opacity duration-200 [contain-intrinsic-size:auto_3.875rem] [content-visibility:auto] motion-reduce:transition-none",
           stale && "opacity-50"
         )}
       >
@@ -91,7 +91,7 @@ export const Phone = ({
   onView,
   view,
 }: PageProps) => (
-  <main className="mx-auto min-h-svh w-full max-w-3xl px-4 pt-3 pb-28">
+  <main className="mx-auto min-h-svh w-full max-w-3xl px-4 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))]">
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0">
         <p className="flex gap-x-2 text-sm text-muted-foreground">
@@ -106,7 +106,7 @@ export const Phone = ({
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="font-heading text-[min(1.75rem,8vw)] leading-tight font-semibold tracking-tight outline-hidden dither:text-[min(1.5rem,6vw)] dither:font-normal dither:tracking-normal"
+          className="font-heading text-[min(1.75rem,8vw)] leading-tight font-semibold tracking-tight outline-hidden"
         >
           {headlineOf(overall)}
         </h1>
@@ -124,7 +124,7 @@ export const Phone = ({
     </header>
     <div
       ref={coverRef}
-      className="sticky top-0 z-10 -mx-4 bg-background px-4 py-2"
+      className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 bg-background px-4 py-2"
     >
       <div className="flex gap-2">
         <RangeChoice

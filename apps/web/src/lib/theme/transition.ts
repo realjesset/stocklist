@@ -1,23 +1,15 @@
-import { pauseBackdrop } from "./backdrop";
 import { createCast, warmCast } from "./cast";
-import { createDissolve } from "./dissolve";
 import type { Point, ThemeEffect } from "./effect";
-import { ditherColors } from "./palette";
 import { applyTheme, getThemeState, isSameTheme, selectTheme } from "./store";
 import type { Theme } from "./store";
-import {
-  getEffectTier,
-  measureRefreshInterval,
-  startFrameSampler,
-} from "./tier";
+import { measureRefreshInterval, startFrameSampler } from "./tier";
 import type { FrameSampler } from "./tier";
 
 /*
- * Both theme changes are view transitions: the browser keeps a picture of the page in the old
- * theme and lays the live page, in the new theme, over it. An effect decides how the new one
- * is uncovered: a cast shadow into the classic skin (cast.ts), a wave of dither dots into the
- * dither skin (dissolve.ts). `data-theme-fx` is on <html> for as long as a change is being
- * made; styles.css goes by it.
+ * A theme change is a view transition: the browser keeps a picture of the page in the old
+ * theme and lays the live page, in the new theme, over it. The new one is uncovered by a
+ * circle with a cast shadow (cast.ts). `data-theme-fx` is on <html> for as long as a change
+ * is being made; styles.css goes by it.
  */
 
 /** Stops the change that is playing, if any. */
@@ -183,25 +175,6 @@ const runTransition = (effect: ThemeEffect) => {
   };
 };
 
-/** The dissolve into a dither theme, from `origin`. Nothing where it cannot be drawn. */
-const dissolveInto = (next: Theme, origin: Point): ThemeEffect | undefined => {
-  const colors = ditherColors(next.mode);
-  const dissolve = colors && createDissolve({ colors, origin });
-  // The backdrop keeps moving under the dissolve, except on the lightest tier, where every
-  // frame it drew would be one taken from the dissolve.
-  if (!dissolve || getEffectTier() !== "low") {
-    return dissolve;
-  }
-  const resumeBackdrop = pauseBackdrop();
-  return {
-    ...dissolve,
-    stop: () => {
-      dissolve.stop();
-      resumeBackdrop();
-    },
-  };
-};
-
 let warmed = false;
 let cancelPendingWarmup: (() => void) | undefined;
 
@@ -218,9 +191,6 @@ const runWarmup = () => {
   }
   warmed = true;
   measureRefreshInterval();
-  // Read now, so that the first tap does not stop to work out styles for them.
-  ditherColors("light");
-  ditherColors("dark");
   warmCast();
 };
 
@@ -242,10 +212,7 @@ export const warmTransitions = () => {
   }
 };
 
-/**
- * Switches theme with the transition that belongs to the skin being entered: a wave of
- * dither dots for dither, a cast shadow for classic. `origin` is where it starts from.
- */
+/** Switches theme with a circle that opens from `origin`. */
 export const changeTheme = (next: Theme, origin: Point) => {
   cancelWarmup();
   stopRunning?.();
@@ -260,12 +227,5 @@ export const changeTheme = (next: Theme, origin: Point) => {
     return;
   }
 
-  const effect =
-    next.skin === "dither" ? dissolveInto(next, origin) : createCast(origin);
-  if (!effect) {
-    // The effect is decoration: where it cannot be drawn, the theme changes without it.
-    applyAtOnce();
-    return;
-  }
-  stopRunning = runTransition(effect);
+  stopRunning = runTransition(createCast(origin));
 };

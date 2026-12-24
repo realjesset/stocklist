@@ -15,7 +15,8 @@ const PLACES = [
 /**
  * The way between the app's pages. It floats at the bottom, in the middle of the window, and is
  * as wide as the theme switcher in the corner leaves room for. On a phone too narrow even for
- * its least width, it moves left until it is clear of the switcher.
+ * its least width, it moves left until it is clear of the switcher. The switcher keeps out of
+ * the screen's safe areas, and this goes by where that puts it.
  */
 export const AppNav = () => {
   const here = useLocation({
@@ -26,7 +27,7 @@ export const AppNav = () => {
   return (
     <nav
       aria-label="Pages"
-      className="fixed bottom-2.5 left-[min(50%,calc(100%-12.1875rem))] z-50 w-[clamp(9.375rem,calc(100%-15rem),15rem)] -translate-x-1/2 rounded-full bg-primary p-1.5 text-primary-foreground shadow-lg dither:border-2 dither:border-border dither:p-1 dither:shadow-none"
+      className="fixed bottom-[calc(0.625rem+env(safe-area-inset-bottom))] left-[min(50%,calc(100%-12.1875rem-env(safe-area-inset-right)))] z-50 w-[clamp(9.375rem,calc(100%-15rem-2*env(safe-area-inset-right)),15rem)] -translate-x-1/2 rounded-full bg-primary p-1.5 text-primary-foreground shadow-lg"
     >
       <div className="relative grid grid-cols-3">
         {PLACES.map(({ icon, name, to }) => (
@@ -49,9 +50,9 @@ export const AppNav = () => {
         <span
           aria-hidden="true"
           style={{ translate: `${here * 100}%` }}
-          className="pointer-events-none absolute bottom-1 left-0 grid w-1/3 place-items-center transition-[translate] duration-350 ease-[cubic-bezier(0.3,1.3,0.5,1)] motion-reduce:transition-none dither:ease-[steps(6)]"
+          className="pointer-events-none absolute bottom-1 left-0 grid w-1/3 place-items-center transition-[translate] duration-350 ease-[cubic-bezier(0.3,1.3,0.5,1)] motion-reduce:transition-none"
         >
-          <span className="size-1.5 rounded-full bg-current dither:rounded-none" />
+          <span className="size-1.5 rounded-full bg-current" />
         </span>
       </div>
     </nav>
