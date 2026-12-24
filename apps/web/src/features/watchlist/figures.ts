@@ -85,13 +85,16 @@ const upToNow = (
 export const NO_CHANGE: Move = { dir: "flat", text: "No change known" };
 
 /** From the first of the bars to the last. */
-const moveAlong = (bars: readonly Bar[] | null | undefined) => {
+const changeAlong = (bars: readonly Bar[] | null) => {
   const first = bars?.at(0);
   const last = bars?.at(-1);
-  return first && last ? toMove(last.close / first.open - 1) : undefined;
+  return first && last ? last.close / first.open - 1 : null;
 };
 
-const figuresOf = ({
+const moveOver = (change: number | null) =>
+  change === null ? NO_CHANGE : toMove(change);
+
+export const figuresOf = ({
   history,
   range,
   snapshot: asked,
@@ -101,25 +104,27 @@ const figuresOf = ({
   const snapshot = withTrade(symbol, asked, trade);
   const bars = upToNow(range, history, snapshot);
   const last = bars?.at(-1);
-  const along = moveAlong(bars) ?? (bars === undefined ? undefined : NO_CHANGE);
+  const changed = bars === undefined ? undefined : changeAlong(bars);
+  const along = changed === undefined ? undefined : moveOver(changed);
   if (range !== "1D") {
     return {
       bars,
       base: bars?.at(0)?.open ?? null,
+      change: changed,
       drawn: along,
       move: along,
       snapshot,
     };
   }
   // A day is measured from the close before it, as everywhere.
-  const change = changeOf(snapshot);
-  const known = change === null ? NO_CHANGE : toMove(change);
-  const move = asked === undefined ? undefined : known;
+  const change = asked === undefined ? undefined : changeOf(snapshot);
+  const move = change === undefined ? undefined : moveOver(change);
   return last && snapshot && isOfAnotherDay(range, last, snapshot)
-    ? { bars, base: null, drawn: along, move, snapshot }
+    ? { bars, base: null, change, drawn: along, move, snapshot }
     : {
         bars,
         base: snapshot?.previousClose ?? null,
+        change,
         drawn: move,
         move,
         snapshot,
@@ -130,6 +135,8 @@ export interface Figures {
   bars: readonly Point[] | null | undefined;
   /** The price the change is counted from, when the chart has a place for it. */
   base: number | null;
+  /** The move as a fraction: null when it is not known, undefined while it loads. */
+  change: number | null | undefined;
   /** Which way the chart goes: the move, unless the chart is still of the day before. */
   drawn: Move | undefined;
   /** Over the range, up to the last trade. */

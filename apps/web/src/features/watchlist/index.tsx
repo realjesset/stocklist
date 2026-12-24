@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef } from "react";
 
 import { EmptyWatchlist } from "@/components/empty-watchlist";
+import { useAppliedTheme } from "@/lib/theme/store";
 import { useHeight } from "@/lib/use-height";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useWatchlist } from "@/lib/watchlist/store";
@@ -11,6 +12,7 @@ import { Desktop } from "./desktop";
 import { inOrder, useHoldings } from "./holdings";
 import type { PageProps } from "./page";
 import { Phone } from "./phone";
+import { Tide } from "./tide";
 
 /** The home page of someone who has picked: how their stocks are doing. */
 export const Watchlist = ({
@@ -21,11 +23,13 @@ export const Watchlist = ({
   const { symbols: picked } = useWatchlist();
   const symbols = useMemo(() => inOrder(picked), [picked]);
   const wide = useMediaQuery("(min-width: 64rem)");
-  const Layout = wide ? Desktop : Phone;
-  // The first again when the one in the address is not on the list, or no longer.
-  const large =
-    symbols.find((symbol) => symbol === view.stock) ?? symbols.at(0);
-  const chosen = wide ? large : undefined;
+  const floats = useAppliedTheme().skin === "orbit";
+  const List = wide ? Desktop : Phone;
+  const Layout = floats ? Tide : List;
+  const asked = symbols.find((symbol) => symbol === view.stock);
+  // The list on a large window always has one open: the first, unless the address has another.
+  const large = wide ? (asked ?? symbols.at(0)) : undefined;
+  const chosen = floats ? asked : large;
   const cover = useHeight();
   const holdings = useHoldings({
     chosen,

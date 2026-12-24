@@ -176,6 +176,19 @@
  */
 [data-skin="orbit"] {
   --skin-font-heading: "Bricolage Grotesque Variable", var(--skin-font-sans);
+  /* A spring that swings past twice. */
+  --spring: linear(
+    0,
+    0.22 6%,
+    0.86 16%,
+    1.17 25%,
+    1.18 30%,
+    1.04 41%,
+    0.96 50%,
+    0.97 58%,
+    1.01 70%,
+    1
+  );
   --radius: 1rem;
   --background: #f6f1e7;
   --foreground: #1b1712;
