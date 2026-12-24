@@ -19,6 +19,8 @@ const dayOf = (time: number) => newYorkDate.format(time);
 /** A bar, or the last trade at the end of them. */
 export interface Point extends Bar {
   isLastTrade?: boolean;
+  /** For several bars put together: when the last of them begins. */
+  until?: number;
 }
 
 type Asked = Pick<

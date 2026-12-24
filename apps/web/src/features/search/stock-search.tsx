@@ -7,7 +7,15 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
-import { useEffect, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ComponentProps } from "react";
 
 import { StockLogo } from "@/components/stock-logo";
@@ -18,7 +26,7 @@ import { isFull, toggleSymbol, useWatchlist } from "@/lib/watchlist/store";
 
 import { Key } from "./key";
 import { useResults } from "./results";
-import { MOD } from "./shortcut";
+import { MOD, SEARCH_FIELD_ID } from "./shortcut";
 import { remember, useSuggestions } from "./suggestions";
 import type { Group } from "./suggestions";
 
@@ -39,72 +47,91 @@ const Waiting = () =>
  * One stock that was found. An option of a list cannot have a button in it, so the one that adds
  * the stock lies over it, for pointers only. Others have the key for it, or the open stock's own.
  */
-const Result = ({
-  isOn,
-  noRoom,
-  onChoose,
-  stock,
-}: {
-  isOn: boolean;
-  noRoom: boolean;
-  onChoose: (stock: Stock) => void;
-  stock: Stock;
-}) => (
-  <div role="presentation" className="relative">
-    <Autocomplete.Item
-      value={stock}
-      onClick={() => {
-        onChoose(stock);
-      }}
-      className="flex h-16 cursor-pointer scroll-my-2 items-center gap-3 rounded-lg pr-15 pl-3 outline-hidden select-none active:bg-muted lg:h-14 pointer-fine:data-highlighted:bg-accent"
-    >
-      <StockLogo symbol={stock.symbol} className="size-10 lg:size-9" />
-      <span className="min-w-0 flex-1">
-        <span className="block font-heading leading-tight font-semibold">
-          {stock.symbol}
-        </span>
-        <span className="block truncate text-sm text-muted-foreground">
-          {stock.name}
-        </span>
-      </span>
-      {isOn && <span className="sr-only">On your watchlist</span>}
-    </Autocomplete.Item>
-    <button
-      type="button"
-      aria-hidden="true"
-      tabIndex={-1}
-      disabled={noRoom && !isOn}
-      title={isOn ? "Take it off your watchlist" : "Add to watchlist"}
-      // The text field keeps the focus, and a phone its keyboard.
-      onMouseDown={(event) => {
-        event.preventDefault();
-      }}
-      onClick={() => {
-        toggleSymbol(stock.symbol);
-      }}
-      className="group absolute inset-y-0 right-1 grid w-12 place-items-center disabled:opacity-40"
-    >
-      <span
-        className={cn(
-          "grid size-8 place-items-center rounded-full border transition-colors duration-150 motion-reduce:transition-none",
-          isOn
-            ? "border-transparent bg-primary text-primary-foreground"
-            : "border-input bg-card group-hover:border-foreground/50"
-        )}
+const Result = memo(
+  ({
+    isOn,
+    noRoom,
+    onChoose,
+    onToggle,
+    stock,
+  }: {
+    isOn: boolean;
+    noRoom: boolean;
+    onChoose: (stock: Stock) => void;
+    onToggle: (stock: Stock) => void;
+    stock: Stock;
+  }) => (
+    <div role="presentation" className="relative">
+      <Autocomplete.Item
+        value={stock}
+        onClick={() => {
+          onChoose(stock);
+        }}
+        className="flex h-16 cursor-pointer scroll-mt-(--clear-top) scroll-mb-(--clear-bottom) items-center gap-3 rounded-lg pr-15 pl-3 outline-hidden select-none active:bg-muted lg:h-14 pointer-fine:data-highlighted:bg-accent"
       >
-        <HugeiconsIcon
-          key={String(isOn)}
-          icon={isOn ? Tick02Icon : Add01Icon}
-          strokeWidth={2}
-          className="size-4.5 animate-in duration-200 zoom-in-50 motion-reduce:animate-none"
-        />
-      </span>
-    </button>
-  </div>
+        <StockLogo symbol={stock.symbol} className="size-10 lg:size-9" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-heading leading-tight font-semibold">
+            {stock.symbol}
+          </span>
+          <span className="block truncate text-sm text-muted-foreground">
+            {stock.name}
+          </span>
+        </span>
+        {isOn && <span className="sr-only">On your watchlist</span>}
+      </Autocomplete.Item>
+      <button
+        type="button"
+        aria-hidden="true"
+        tabIndex={-1}
+        disabled={noRoom && !isOn}
+        title={isOn ? "Take it off your watchlist" : "Add to watchlist"}
+        // The text field keeps the focus, and a phone its keyboard.
+        onMouseDown={(event) => {
+          event.preventDefault();
+        }}
+        onClick={() => {
+          onToggle(stock);
+        }}
+        className="group absolute inset-y-0 right-1 grid w-12 place-items-center disabled:opacity-40"
+      >
+        <span
+          className={cn(
+            "grid size-8 place-items-center rounded-full border transition-colors duration-150 motion-reduce:transition-none",
+            isOn
+              ? "border-transparent bg-primary text-primary-foreground"
+              : "border-input bg-card group-hover:border-foreground/50"
+          )}
+        >
+          <HugeiconsIcon
+            key={String(isOn)}
+            icon={isOn ? Tick02Icon : Add01Icon}
+            strokeWidth={2}
+            className="size-4.5 animate-in duration-200 zoom-in-50 motion-reduce:animate-none"
+          />
+        </span>
+      </button>
+    </div>
+  )
 );
+Result.displayName = "Result";
 
-/** What the keys do. The search works without knowing them. */
-const Hints = ({ isOn }: { isOn: boolean }) => (
+const hintFor = (isOn: boolean, noRoom: boolean) => {
+  if (isOn) {
+    return "Take off your watchlist";
+  }
+  return noRoom ? "Your watchlist is full" : "Add to watchlist";
+};
+
+/* How much of a list's own box is covered: the arrow keys keep a stock clear of that. On a page
+ * it is the field above and what floats below, and in a dialog nothing. */
+const CLEAR = {
+  dialog: "[--clear-bottom:0.5rem] [--clear-top:0.5rem]",
+  page: "[--clear-bottom:calc(7rem+env(safe-area-inset-bottom))] [--clear-top:calc(4.5rem+env(safe-area-inset-top))]",
+};
+
+/** What the keys do. The text field says the same to those who cannot see it. */
+const Hints = ({ isOn, noRoom }: { isOn: boolean; noRoom: boolean }) => (
   <p
     aria-hidden="true"
     className="flex h-11 shrink-0 items-center gap-5 border-t px-4 text-xs text-muted-foreground"
@@ -119,7 +146,7 @@ const Hints = ({ isOn }: { isOn: boolean }) => (
     <span className="ml-auto flex items-center gap-1.5">
       <Key>{MOD}</Key>
       <Key>↵</Key>
-      {isOn ? "Take off your watchlist" : "Add to watchlist"}
+      {hintFor(isOn, noRoom)}
     </span>
   </p>
 );
@@ -166,6 +193,8 @@ const Said = ({
 
 type InputProps = ComponentProps<typeof Autocomplete.Input>;
 
+const NONE: readonly Stock[] = [];
+
 const Field = ({
   inDialog,
   inputRef,
@@ -176,56 +205,67 @@ const Field = ({
   inputRef: InputProps["ref"];
   isBlank: boolean;
   onKeyDown: InputProps["onKeyDown"];
-}) => (
-  <div
-    className={cn(
-      "flex shrink-0 items-center gap-3",
-      inDialog
-        ? "h-14 border-b pr-3 pl-4"
-        : "sticky top-[env(safe-area-inset-top)] z-10 bg-background py-2"
-    )}
-  >
+}) => {
+  const hint = useId();
+
+  return (
     <div
       className={cn(
-        "flex min-w-0 flex-1 items-center gap-3",
-        !inDialog &&
-          "h-12 rounded-xl bg-muted pr-1 pl-3.5 focus-within:ring-3 focus-within:ring-ring/50"
+        "flex shrink-0 items-center gap-3",
+        inDialog
+          ? "h-14 border-b pr-3 pl-4"
+          : "sticky top-[env(safe-area-inset-top)] z-10 -mx-4 bg-background px-4 py-2"
       )}
     >
-      <HugeiconsIcon
-        icon={Search01Icon}
-        strokeWidth={2}
-        className="size-5 shrink-0 text-muted-foreground"
-      />
-      <Autocomplete.Input
-        ref={inputRef}
-        aria-label="Search stocks"
-        placeholder="A company or its symbol"
-        inputMode="search"
-        enterKeyHint="go"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        onKeyDown={onKeyDown}
-        // No smaller than 1rem: iOS would zoom in.
-        className="h-full min-w-0 flex-1 bg-transparent text-base outline-hidden placeholder:text-muted-foreground lg:text-lg"
-      />
-      {!isBlank && (
-        <Autocomplete.Clear
-          aria-label="Clear"
-          className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <HugeiconsIcon
-            icon={Cancel01Icon}
-            strokeWidth={2}
-            className="size-5"
-          />
-        </Autocomplete.Clear>
-      )}
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-3",
+          !inDialog &&
+            "h-12 rounded-xl bg-muted pr-1 pl-3.5 focus-within:ring-3 focus-within:ring-ring/50"
+        )}
+      >
+        <HugeiconsIcon
+          icon={Search01Icon}
+          strokeWidth={2}
+          className="size-5 shrink-0 text-muted-foreground"
+        />
+        <Autocomplete.Input
+          ref={inputRef}
+          id={inDialog ? undefined : SEARCH_FIELD_ID}
+          aria-label="Search stocks"
+          aria-describedby={hint}
+          aria-keyshortcuts="Meta+Enter Control+Enter"
+          placeholder="A company or its symbol"
+          inputMode="search"
+          enterKeyHint="go"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          onKeyDown={onKeyDown}
+          // No smaller than 1rem: iOS would zoom in.
+          className="h-full min-w-0 flex-1 bg-transparent text-base outline-hidden placeholder:text-muted-foreground lg:text-lg"
+        />
+        {!isBlank && (
+          <Autocomplete.Clear
+            aria-label="Clear"
+            className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <HugeiconsIcon
+              icon={Cancel01Icon}
+              strokeWidth={2}
+              className="size-5"
+            />
+          </Autocomplete.Clear>
+        )}
+      </div>
+      <span id={hint} hidden>
+        Enter opens a stock. {MOD === "⌘" ? "Command" : "Control"} and Enter
+        adds it to your watchlist, or takes it off.
+      </span>
+      {inDialog && <Key>esc</Key>}
     </div>
-    {inDialog && <Key>esc</Key>}
-  </div>
-);
+  );
+};
 
 /**
  * Finds any stock by its symbol or name. It is the same in the dialog of a large window, where it
@@ -246,45 +286,67 @@ export const StockSearch = ({
   const suggestions = useSuggestions();
   const results = useResults(text);
   const { asked, failed, isFresh, isOffline, stocks, total } = results;
+  /** The list is for another text than the one in the field: it is there to see, not to press. */
   const isStale = asked !== "" && !isFresh;
   const isShown = !failed && !isOffline;
-  const found = isShown ? (stocks ?? []) : [];
-  const groups: readonly Group[] =
-    asked === "" ? suggestions : [{ items: found, name: "Results" }];
+  const found = (isShown ? stocks : undefined) ?? NONE;
+  const groups: readonly Group[] = useMemo(
+    () => (asked === "" ? suggestions : [{ items: found, name: "Results" }]),
+    [asked, found, suggestions]
+  );
   const on = new Set(watchlist.symbols);
-  const noRoom = isFull(watchlist);
+  const noRoom = isFull(watchlist.symbols);
 
-  const onChoose = (stock: Stock) => {
-    remember(stock);
-    onOpen(stock.symbol);
-  };
+  const onChoose = useCallback(
+    (stock: Stock) => {
+      if (!isStale) {
+        remember(stock);
+        onOpen(stock.symbol);
+      }
+    },
+    [isStale, onOpen]
+  );
+  const [said, setSaid] = useState("");
+  const onToggle = useCallback(
+    ({ symbol }: Stock) => {
+      if (!isStale) {
+        const isOn = toggleSymbol(symbol);
+        setSaid(`${symbol} is ${isOn ? "on" : "not on"} your watchlist`);
+      }
+    },
+    [isStale]
+  );
 
   const enteredRef = useRef(false);
   const onKeyDown: InputProps["onKeyDown"] = (event) => {
-    if (event.key !== "Enter" || event.nativeEvent.isComposing) {
+    if (event.nativeEvent.isComposing) {
       return;
     }
-    if (event.metaKey || event.ctrlKey) {
+    if (event.key === " " && text === "") {
+      // In a blank field it would open the first stock.
+      event.preventBaseUIHandler();
+    } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
       if (highlighted) {
-        toggleSymbol(highlighted.symbol);
+        onToggle(highlighted);
       }
-    } else if (isStale) {
+    } else if (event.key === "Enter" && isStale) {
       event.preventDefault();
       event.preventBaseUIHandler();
-      enteredRef.current = true;
+      enteredRef.current = isShown;
     }
   };
 
   // Enter came before the results for what was typed did: it is meant for the first of those.
   const first = isFresh ? stocks?.at(0) : undefined;
   useEffect(() => {
-    if (enteredRef.current && first) {
+    if (!isShown) {
       enteredRef.current = false;
-      remember(first);
-      onOpen(first.symbol);
+    } else if (enteredRef.current && first) {
+      enteredRef.current = false;
+      onChoose(first);
     }
-  }, [first, onOpen]);
+  }, [first, isShown, onChoose]);
 
   return (
     <Autocomplete.Root
@@ -315,13 +377,23 @@ export const StockSearch = ({
       <div
         className={
           inDialog
-            ? "min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
-            : "-mx-3"
+            ? cn(
+                "min-h-0 flex-1 overflow-y-auto overscroll-contain p-2",
+                CLEAR.dialog
+              )
+            : cn("-mx-3", CLEAR.page)
         }
       >
         <Said {...results} />
+        <output className="sr-only">{said}</output>
         {asked !== "" && isShown && stocks === undefined && <Waiting />}
-        <Autocomplete.List>
+        <Autocomplete.List
+          className={cn(
+            "transition-opacity duration-150 motion-reduce:transition-none",
+            // Most answers are here before it dims.
+            isStale && "pointer-events-none opacity-50 delay-200"
+          )}
+        >
           {(group: Group) =>
             group.items.length > 0 && (
               <Autocomplete.Group key={group.name} items={group.items}>
@@ -341,6 +413,7 @@ export const StockSearch = ({
                       isOn={on.has(stock.symbol)}
                       noRoom={noRoom}
                       onChoose={onChoose}
+                      onToggle={onToggle}
                       stock={stock}
                     />
                   )}
@@ -356,7 +429,10 @@ export const StockSearch = ({
         )}
       </div>
       {inDialog && (
-        <Hints isOn={highlighted !== undefined && on.has(highlighted.symbol)} />
+        <Hints
+          isOn={highlighted !== undefined && on.has(highlighted.symbol)}
+          noRoom={noRoom}
+        />
       )}
     </Autocomplete.Root>
   );

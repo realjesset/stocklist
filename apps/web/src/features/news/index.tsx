@@ -1,8 +1,8 @@
 import { useId } from "react";
 
-import { EmptyWatchlist } from "@/components/empty-watchlist";
 import { StockLogo } from "@/components/stock-logo";
 import { ToWatchlist } from "@/components/to-watchlist";
+import { EmptyWatchlist } from "@/features/watchlist/empty";
 import { useWatchlist } from "@/lib/watchlist/store";
 
 import type { Day, Story } from "./feed";

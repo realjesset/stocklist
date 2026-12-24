@@ -1,5 +1,10 @@
-import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
-import { useCallback } from "react";
+import {
+  useLocation,
+  useNavigate,
+  useRouter,
+  useSearch,
+} from "@tanstack/react-router";
+import { useCallback, useEffect, useRef } from "react";
 
 import { isWide } from "@/lib/wide";
 
@@ -65,9 +70,21 @@ export const useOpenStock = () => {
     [router]
   );
 
+  // Going back takes a moment, and a second press in it would go back twice.
+  const leavingRef = useRef(false);
   const close = useCallback(() => {
     if (router.state.location.state.openedStock === true) {
-      router.history.back();
+      if (!leavingRef.current) {
+        leavingRef.current = true;
+        window.addEventListener(
+          "popstate",
+          () => {
+            leavingRef.current = false;
+          },
+          { once: true }
+        );
+        router.history.back();
+      }
       return;
     }
     // Come in by a link: one step back is another site.
@@ -80,4 +97,21 @@ export const useOpenStock = () => {
   }, [router]);
 
   return { close, open };
+};
+
+/**
+ * On a large window, only the watchlist has a place for the open stock. When the window grows
+ * while a drawer is open over another page, or a link leads to such a page, it goes there.
+ */
+export const useStockInPlace = (wide: boolean) => {
+  const navigate = useNavigate();
+  const { stock } = useSearch({ from: "/_app" });
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const isMisplaced = wide && stock !== undefined && pathname !== "/watchlist";
+
+  useEffect(() => {
+    if (isMisplaced) {
+      void navigate({ replace: true, search: true, to: "/watchlist" });
+    }
+  }, [isMisplaced, navigate]);
 };

@@ -105,6 +105,18 @@ export const timeLabels = (
   return whole.filter((_, index) => index % every === 0);
 };
 
+/** When a bar was, or the first and the last of several put together. */
+const whenOf = ({ time, until }: Point, range: Range) => {
+  const moment =
+    until === undefined
+      ? MOMENTS[range].format(time)
+      : MOMENTS[range].formatRange(time, until);
+  if (range !== "1Y") {
+    return moment;
+  }
+  return `${until === undefined ? "Week" : "Weeks"} of ${moment}`;
+};
+
 /** One bar in words: when it was, and what the price did. */
 export const readingOf = (bar: Point, kind: ChartKind, range: Range) => {
   if (bar.isLastTrade === true) {
@@ -113,8 +125,6 @@ export const readingOf = (bar: Point, kind: ChartKind, range: Range) => {
       when: `Last trade, ${LAST_TRADE.format(bar.time)}`,
     };
   }
-  const moment = MOMENTS[range].format(bar.time);
-  const when = range === "1Y" ? `Week of ${moment}` : moment;
   return {
     figures:
       kind === "candles"
@@ -125,6 +135,6 @@ export const readingOf = (bar: Point, kind: ChartKind, range: Range) => {
             { name: "Close", text: dollarsOf(bar.close) },
           ]
         : [{ name: "", text: dollarsOf(bar.close) }],
-    when,
+    when: whenOf(bar, range),
   };
 };

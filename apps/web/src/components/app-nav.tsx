@@ -13,8 +13,9 @@ const PLACES = [
 ] as const;
 
 /**
- * The way between the app's pages, up to the size where all of them fit on one. It floats at the bottom, in the middle of the window, and is
- * as wide as the theme switcher in the corner leaves room for. On a phone too narrow even for
+ * The way between the app's pages on a small window. A large one has the search and a stock's
+ * news on the watchlist itself. It floats at the bottom, in the middle of the window, and is as
+ * wide as the theme switcher in the corner leaves room for. On a phone too narrow even for
  * its least width, it moves left until it is clear of the switcher. The switcher keeps out of
  * the screen's safe areas, and this goes by where that puts it.
  */

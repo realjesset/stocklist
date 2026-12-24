@@ -92,9 +92,9 @@ const Content = ({
     () => getWatchlist().symbols.includes(symbol),
     [symbol]
   );
-  const isKnown = stock?.isKnown ?? true;
-  const canWatch = isKnown || wasOn;
-  const isPinned = useMediaQuery(TALL) && !wasOn;
+  const isKnown = stock?.isKnown;
+  const isTall = useMediaQuery(TALL);
+  const isPinned = isTall && !wasOn && isKnown !== false;
 
   return (
     <>
@@ -110,7 +110,7 @@ const Content = ({
             </div>
           }
         />
-        {isKnown && <ShareButton symbol={symbol} />}
+        {isKnown !== false && <ShareButton symbol={symbol} />}
         <Drawer.Close
           aria-label="Close"
           className="grid size-11 shrink-0 place-items-center rounded-full bg-muted outline-hidden transition-colors duration-150 hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
@@ -124,17 +124,25 @@ const Content = ({
       </header>
       <Drawer.Content className="min-h-0 flex-1 touch-auto overflow-y-auto overscroll-contain px-5 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         {incomplete && <Incomplete onRetry={onRetry} />}
-        {stock && isKnown && (
+        {stock && isKnown !== false && (
           <Body holding={stock} onView={onView} view={view} />
         )}
-        {!isKnown && <UnknownStock symbol={symbol} />}
-        {canWatch && !isPinned && (
-          <WatchButton symbol={symbol} className="mt-6 w-full" />
+        {isKnown === false && <UnknownStock symbol={symbol} />}
+        {!isPinned && (
+          <WatchButton
+            isKnown={isKnown}
+            symbol={symbol}
+            className="mt-6 w-full"
+          />
         )}
       </Drawer.Content>
-      {canWatch && isPinned && (
+      {isPinned && (
         <footer className="border-t px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-          <WatchButton symbol={symbol} className="h-12.5 w-full text-lg" />
+          <WatchButton
+            isKnown={isKnown}
+            symbol={symbol}
+            className="h-12.5 w-full text-lg"
+          />
         </footer>
       )}
     </>

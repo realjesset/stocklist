@@ -11,6 +11,7 @@ import { AppNav } from "@/components/app-nav";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { useSearchShortcut } from "@/features/search/shortcut";
 import { ChartDefs } from "@/features/stock/chart";
+import { useStockInPlace } from "@/features/stock/use-view";
 import { DEFAULT_VIEW, readView } from "@/features/stock/view";
 import { useWide } from "@/lib/wide";
 
@@ -34,6 +35,7 @@ const StockDrawer = lazyRouteComponent(
 const AppLayout = () => {
   const wide = useWide();
   useSearchShortcut();
+  useStockInPlace(wide);
 
   return (
     <div

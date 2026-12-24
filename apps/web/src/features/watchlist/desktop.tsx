@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import { useRef } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { SearchButton } from "@/features/search/button";
@@ -23,95 +24,113 @@ export const Desktop = ({
   onChoose,
   onView,
   view,
-}: PageProps) => (
-  <main className="grid min-h-svh w-full grid-cols-[clamp(24rem,31vw,29rem)_minmax(0,1fr)] grid-rows-[auto_1fr]">
-    {/* Over both rows, so that it can stay at the top for as long as there is a list. */}
-    <div
-      ref={coverRef}
-      className="sticky top-0 z-10 col-start-1 row-span-2 row-start-1 self-start bg-background pt-6 pr-6 pb-3 pl-10 max-xl:pl-6"
-    >
-      <SearchButton />
-    </div>
-    <header className="col-start-1 row-start-1 pt-24 pr-3 pb-5 pl-10 max-xl:pl-6">
-      {stocks.length > 0 && (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-muted-foreground">{RANGE_NAMES["1D"]}</p>
+}: PageProps) => {
+  const listRef = useRef<HTMLElement>(null);
+
+  return (
+    <main className="grid min-h-svh w-full grid-cols-[clamp(24rem,31vw,29rem)_minmax(0,1fr)] grid-rows-[auto_1fr]">
+      {/* Over both rows, so that it can stay at the top for as long as there is a list. */}
+      <div
+        ref={coverRef}
+        className="sticky top-0 z-10 col-start-1 row-span-2 row-start-1 self-start bg-background pt-6 pr-6 pb-3 pl-10 max-xl:pl-6"
+      >
+        <SearchButton />
+      </div>
+      <header className="col-start-1 row-start-1 pt-24 pr-3 pb-5 pl-10 max-xl:pl-6">
+        {stocks.length > 0 && (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-muted-foreground">{RANGE_NAMES["1D"]}</p>
+            <Link
+              to="/getting-started/$step"
+              params={{ step: "stocks" }}
+              className={cn(
+                buttonVariants({ variant: "ghost" }),
+                "-my-2 h-11 px-2 text-base font-medium"
+              )}
+            >
+              Edit
+            </Link>
+          </div>
+        )}
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="mt-1 font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance outline-hidden"
+        >
+          {stocks.length === 0
+            ? "Nothing on your watchlist yet"
+            : headlineOf(overall)}
+        </h1>
+        {overall && (
+          <p className="mt-2 text-muted-foreground">
+            <span
+              className={cn(
+                "mr-2 text-2xl font-medium tabular-nums",
+                toneOf(overall)
+              )}
+            >
+              {overall.text}
+            </span>
+            {stocks.length > 1 && "on average"}
+          </p>
+        )}
+      </header>
+
+      {/* The stock comes before the list, so that the keyboard reaches its chart without going
+        through every row. This goes past it, and past its news. */}
+      {detail && stocks.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            listRef.current?.focus();
+          }}
+          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-20 focus-visible:left-10 focus-visible:z-20 focus-visible:rounded-lg focus-visible:bg-foreground focus-visible:px-4 focus-visible:py-2 focus-visible:text-background"
+        >
+          Skip to your stocks
+        </button>
+      )}
+      {detail && (
+        <StockPane
+          holding={detail}
+          incomplete={incomplete}
+          onRetry={onRetry}
+          onView={onView}
+          view={view}
+          className="sticky top-0 col-start-2 row-span-2 row-start-1 self-start border-l bg-card"
+        />
+      )}
+
+      <section
+        ref={listRef}
+        tabIndex={-1}
+        aria-label="Your stocks"
+        className="col-start-1 row-start-2 min-w-0 pr-3 pb-10 pl-7 outline-hidden max-xl:pl-3"
+      >
+        <ul className="flex flex-col gap-0.5">
+          {stocks.map((holding) => (
+            <Row
+              key={holding.symbol}
+              {...holding}
+              kind={view.chart}
+              chosen={holding.symbol === chosen}
+              near={near.has(holding.symbol)}
+              observe={observe}
+              onChoose={onChoose}
+              stale={holding.range !== view.range}
+            />
+          ))}
+        </ul>
+        {stocks.length < 2 && (
           <Link
             to="/getting-started/$step"
-            params={{ step: "stocks" }}
-            className={cn(
-              buttonVariants({ variant: "ghost" }),
-              "-my-2 h-11 px-2 text-base font-medium"
-            )}
+            // The stocks come from the categories, and there may be none yet.
+            params={{ step: stocks.length === 0 ? "categories" : "stocks" }}
+            className="mt-3 ml-3 inline-block rounded-sm text-muted-foreground underline underline-offset-4 outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            Edit
+            {stocks.length === 0 ? "Pick some stocks" : "Add more stocks"}
           </Link>
-        </div>
-      )}
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="mt-1 font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance outline-hidden"
-      >
-        {stocks.length === 0
-          ? "Nothing on your watchlist yet"
-          : headlineOf(overall)}
-      </h1>
-      {overall && (
-        <p className="mt-2 text-muted-foreground">
-          <span
-            className={cn(
-              "mr-2 text-2xl font-medium tabular-nums",
-              toneOf(overall)
-            )}
-          >
-            {overall.text}
-          </span>
-          {stocks.length > 1 && "on average"}
-        </p>
-      )}
-    </header>
-
-    {/* Before the list, so that the keyboard reaches the range without going through every row. */}
-    {detail && (
-      <StockPane
-        holding={detail}
-        incomplete={incomplete}
-        onRetry={onRetry}
-        onView={onView}
-        view={view}
-        className="sticky top-0 col-start-2 row-span-2 row-start-1 self-start border-l bg-card"
-      />
-    )}
-
-    <section
-      aria-label="Your stocks"
-      className="col-start-1 row-start-2 min-w-0 pr-3 pb-10 pl-7 max-xl:pl-3"
-    >
-      <ul className="flex flex-col gap-0.5">
-        {stocks.map((holding) => (
-          <Row
-            key={holding.symbol}
-            {...holding}
-            kind={view.chart}
-            chosen={holding.symbol === chosen}
-            near={near.has(holding.symbol)}
-            observe={observe}
-            onChoose={onChoose}
-            stale={holding.range !== view.range}
-          />
-        ))}
-      </ul>
-      {stocks.length < 2 && (
-        <Link
-          to="/getting-started/$step"
-          // The stocks come from the categories, and there may be none yet.
-          params={{ step: stocks.length === 0 ? "categories" : "stocks" }}
-          className="mt-3 ml-3 inline-block rounded-sm text-muted-foreground underline underline-offset-4 outline-hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          {stocks.length === 0 ? "Pick some stocks" : "Add more stocks"}
-        </Link>
-      )}
-    </section>
-  </main>
-);
+        )}
+      </section>
+    </main>
+  );
+};

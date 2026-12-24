@@ -156,16 +156,20 @@ export const toggleCategory = (id: string) => {
   });
 };
 
-export const isFull = ({ symbols }: Watchlist) =>
+/** No more can be put on it. */
+export const isFull = (symbols: readonly string[]) =>
   symbols.length >= MOST_SYMBOLS;
 
-/** Puts the symbol first, unless the watchlist is full, or takes it off. */
+/**
+ * Puts the symbol first, unless the watchlist is full, or takes it off. Returns whether it is on
+ * the watchlist now.
+ */
 export const toggleSymbol = (symbol: string) => {
   refresh();
   const { symbols } = state;
   const isOn = symbols.includes(symbol);
-  if (!isOn && isFull(state)) {
-    return;
+  if (!isOn && isFull(symbols)) {
+    return false;
   }
   save({
     ...state,
@@ -173,6 +177,7 @@ export const toggleSymbol = (symbol: string) => {
       ? symbols.filter((held) => held !== symbol)
       : [symbol, ...symbols],
   });
+  return !isOn;
 };
 
 /** Finished or skipped: either way, what was picked stays. */

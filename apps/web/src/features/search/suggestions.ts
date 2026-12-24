@@ -26,25 +26,33 @@ export const remember = (stock: Stock) => {
 
 /**
  * The stocks opened before, and some others of a category that was picked and is not all on the
- * watchlist. It goes by the watchlist as it was at first: a stock that is added stays in its place.
+ * watchlist. Both are as they were when the search came up: nothing moves while it is there.
  */
 export const useSuggestions = (): readonly Group[] => {
-  const { categories: picked, symbols } = useMemo(() => getWatchlist(), []);
-  const { data: categories = [] } = useQuery(categoriesQuery);
-  const known = new Set([...symbols, ...recent.map(({ symbol }) => symbol)]);
+  const before = useMemo(() => ({ ...getWatchlist(), recent }), []);
+  const { data: categories } = useQuery(categoriesQuery);
 
-  const groups = categories.map(({ id, name, stocks }) => ({
-    isPicked: picked.includes(id),
-    items: (stocks ?? [])
-      .filter(({ symbol }) => !known.has(symbol))
-      .slice(0, MOST),
-    name: `More in ${name}`,
-  }));
-  const offered = groups.filter(({ items }) => items.length > 0);
-  const more = offered.find(({ isPicked }) => isPicked) ?? offered.at(0);
+  return useMemo(() => {
+    const known = new Set([
+      ...before.symbols,
+      ...before.recent.map(({ symbol }) => symbol),
+    ]);
+    const offered = (categories ?? [])
+      .map(({ id, name, stocks }) => ({
+        isPicked: before.categories.includes(id),
+        items: (stocks ?? [])
+          .filter(({ symbol }) => !known.has(symbol))
+          .slice(0, MOST),
+        name: `More in ${name}`,
+      }))
+      .filter(({ items }) => items.length > 0);
+    const more = offered.find(({ isPicked }) => isPicked) ?? offered.at(0);
 
-  return [
-    ...(recent.length > 0 ? [{ items: recent, name: "Recent" }] : []),
-    ...(more ? [{ items: more.items, name: more.name }] : []),
-  ];
+    return [
+      ...(before.recent.length > 0
+        ? [{ items: before.recent, name: "Recent" }]
+        : []),
+      ...(more ? [{ items: more.items, name: more.name }] : []),
+    ];
+  }, [before, categories]);
 };

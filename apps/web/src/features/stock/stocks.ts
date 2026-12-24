@@ -24,8 +24,8 @@ export const BLOCK = 20;
 export interface Holding {
   /** The bars as they were asked for. Undefined while they load, null when there are none. */
   history: StockHistory | null | undefined;
-  /** False once the API has said that there is no such stock. */
-  isKnown: boolean;
+  /** Whether there is such a stock. Undefined until the API has said. */
+  isKnown: boolean | undefined;
   /** Blank until it has loaded. */
   name: string;
   /** What the bars cover: the range before the one asked for, for as long as that one loads. */
@@ -47,6 +47,21 @@ const blocksOf = (symbols: readonly string[]) =>
     symbols.slice(index * BLOCK, (index + 1) * BLOCK)
   );
 
+/** The range that the page has the most bars of already, the latest of those that are equal. */
+const standInFor = (block: readonly string[], ranges: readonly Range[]) => {
+  let best: ReturnType<typeof knownHistory>;
+  for (const range of ranges) {
+    const known = knownHistory(block, range);
+    if (known && known.stocks.length > (best?.stocks.length ?? 0)) {
+      best = known;
+    }
+    if (best?.stocks.length === block.length) {
+      break;
+    }
+  }
+  return best;
+};
+
 /** The bars of the blocks that are needed. What has loaded stays when a block no longer is. */
 const useBars = (
   symbols: readonly string[],
@@ -59,17 +74,24 @@ const useBars = (
     setRanges([asked, ...ranges.filter((range) => range !== asked)]);
   }
   const blocks = useMemo(() => blocksOf(symbols), [symbols]);
-  const answers = useQueries({
-    queries: blocks.map((block) => ({
-      ...historyQuery(block, asked),
-      enabled: block.some((symbol) => needed.has(symbol)),
-      // Until the range asked for is here, the charts stay on the one before it.
-      placeholderData: () =>
-        ranges
-          .map((range) => knownHistory(block, range))
-          .find((history) => history !== undefined),
-    })),
-  });
+  // The same objects for as long as they ask for the same: what stands in is not looked up again
+  // for every trade.
+  const queries = useMemo(
+    () =>
+      blocks.map((block) => {
+        const enabled = block.some((symbol) => needed.has(symbol));
+        return {
+          ...historyQuery(block, asked),
+          enabled,
+          // Until the range asked for is here, the charts stay on the one before it.
+          placeholderData: enabled
+            ? () => standInFor(block, ranges)
+            : undefined,
+        };
+      }),
+    [asked, blocks, needed, ranges]
+  );
+  const answers = useQueries({ queries });
 
   const bars = new Map<string, Pick<Holding, "history" | "range">>();
   for (const [index, block] of blocks.entries()) {
@@ -114,14 +136,13 @@ export const useStocks = ({
     () => new Map(names.data?.stocks.map(({ name, symbol }) => [symbol, name])),
     [names.data]
   );
+  // What stands in for the answer can lack a stock that there is.
+  const isAnswered = names.data !== undefined && !names.isPlaceholderData;
   return {
     requests: [names, prices, ...answers],
     stocks: symbols.map((symbol) => ({
       history: bars.get(symbol)?.history,
-      isKnown:
-        names.data === undefined ||
-        names.isPlaceholderData ||
-        nameOf.has(symbol),
+      isKnown: nameOf.has(symbol) || (isAnswered ? false : undefined),
       name: nameOf.get(symbol) ?? BLANK,
       range: bars.get(symbol)?.range ?? asked,
       snapshot: prices.prices.get(symbol),

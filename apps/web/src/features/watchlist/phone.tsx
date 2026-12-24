@@ -41,7 +41,9 @@ const CardContent = ({
     <button
       type="button"
       aria-haspopup="dialog"
-      onClick={() => {
+      onClick={(event) => {
+        // Safari does not focus a button that is pressed, and the drawer gives the focus back.
+        event.currentTarget.focus();
         onChoose(symbol);
       }}
       className="flex min-h-15.5 w-full items-center gap-3 rounded-[inherit] px-3 py-2.5 text-left outline-hidden transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted motion-reduce:transition-none"

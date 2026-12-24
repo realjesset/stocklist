@@ -1,6 +1,7 @@
 import { cn } from "cn";
 
 import { StockNews } from "@/features/news/stock-news";
+import { useSettled } from "@/lib/use-settled";
 
 import { ShareButton, WatchButton } from "./actions";
 import { ChartChoice, RangeChoice } from "./controls";
@@ -11,6 +12,9 @@ import { Incomplete } from "./parts";
 import type { Holding } from "./stocks";
 import { OPEN_STOCK_ID } from "./view";
 import type { View } from "./view";
+
+/** The arrow keys go through the list. A stock that is only passed is not worth its news. */
+const REST_MS = 250;
 
 /** Another stock starts at its chart. The pane itself stays, with the focus that is in it. */
 const toTop = (content: HTMLElement | null) => {
@@ -38,6 +42,7 @@ export const StockPane = ({
 }) => {
   const { isKnown, name, range, symbol } = holding;
   const figures = useFigures(holding);
+  const isPassed = useSettled(symbol, REST_MS) !== symbol;
 
   return (
     <section
@@ -46,24 +51,31 @@ export const StockPane = ({
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-6 bg-card px-10 pt-6 pb-2 max-xl:px-6">
         <StockName id={OPEN_STOCK_ID} name={name} symbol={symbol} />
-        <div className="flex shrink-0 gap-2">
-          <RangeChoice
-            value={view.range}
-            onChange={(next) => {
-              onView({ range: next });
-            }}
-            className="w-88 max-xl:w-72"
-          />
-          <ChartChoice
-            value={view.chart}
-            onChange={(next) => {
-              onView({ chart: next });
-            }}
-            className="w-21 shrink-0"
-          />
-        </div>
+        {isKnown !== false && (
+          <div className="flex shrink-0 gap-2">
+            <RangeChoice
+              value={view.range}
+              onChange={(next) => {
+                onView({ range: next });
+              }}
+              className="w-88 max-xl:w-72"
+            />
+            <ChartChoice
+              value={view.chart}
+              onChange={(next) => {
+                onView({ chart: next });
+              }}
+              className="w-21 shrink-0"
+            />
+          </div>
+        )}
       </div>
-      {isKnown ? (
+      {isKnown === false ? (
+        <div className="px-10 max-xl:px-6">
+          <UnknownStock symbol={symbol} />
+          <WatchButton isKnown={isKnown} symbol={symbol} />
+        </div>
+      ) : (
         <div
           key={symbol}
           ref={toTop}
@@ -75,7 +87,7 @@ export const StockPane = ({
               <StockPrice figures={figures} range={range} />
               <div className="flex shrink-0 gap-2">
                 <ShareButton symbol={symbol} />
-                <WatchButton symbol={symbol} />
+                <WatchButton isKnown={isKnown} symbol={symbol} />
               </div>
             </div>
             <div
@@ -99,12 +111,9 @@ export const StockPane = ({
           {/* As wide as reads well, and clear of the theme switcher in the corner. */}
           <StockNews
             symbol={symbol}
+            waits={isPassed}
             className="max-w-[min(45rem,calc(100%-6rem))] pt-8"
           />
-        </div>
-      ) : (
-        <div className="px-10 max-xl:px-6">
-          <UnknownStock symbol={symbol} />
         </div>
       )}
     </section>

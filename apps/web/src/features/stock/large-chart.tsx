@@ -21,15 +21,15 @@ const SIZE = 100;
 /** Kept free above and below the prices. */
 const EDGE = 6;
 
-/** What there is room for in a pane beside the list, and in a drawer on a phone. */
+/**
+ * What there is room for in a pane beside the list, and in a drawer on a phone. `candles` and
+ * `labels` are the most of each. A label that starts further along than `lastLabel` would run out
+ * of the chart, or into the place of the times where that is named beside them.
+ */
 const ROOM = {
   narrow: { candles: 48, labels: 4, lastLabel: 86, lastLabelBeforePlace: 74 },
   wide: { candles: 96, labels: 7, lastLabel: 93, lastLabelBeforePlace: 88 },
 };
-/*
- * `candles` and `labels` are the most of each. A label that starts further along than `lastLabel`
- * would run out of the chart, or into the place of the times where that is named beside them.
- */
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -236,7 +236,7 @@ export const LargeChart = ({
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
-      <div className="relative mr-16 h-11 shrink-0 lg:h-9">
+      <div className="relative h-11 shrink-0 max-[22.5rem]:h-15 lg:mr-16 lg:h-9">
         {at !== null && shown && (
           <Reading bar={shown} kind={kind} left={x(at)} range={range} />
         )}
@@ -287,10 +287,9 @@ export const LargeChart = ({
             />
           )}
           {/* Unseen, over all of it: the pointer reads a point by being there, the keyboard by the arrow keys. */}
-          {/* A finger reads along the chart, and still scrolls or drags what the chart is in up and down. */}
+          {/* A finger reads along the chart, and still scrolls the page or the drawer up and down. */}
           <input
             type="range"
-            data-base-ui-swipe-ignore="x"
             min={0}
             max={last}
             value={at ?? last}

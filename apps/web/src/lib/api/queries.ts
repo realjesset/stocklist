@@ -42,8 +42,8 @@ export type Bar = StockHistory["bars"][number];
 /** Sorted, so that the same symbols in another order are the same request. */
 const joined = (symbols: readonly string[]) => symbols.toSorted().join(",");
 
-/** The start of the key that every answer of a route has, whatever it was asked for. */
-const routeOf = ({ queryKey }: { queryKey: QueryKey }) => queryKey.slice(0, 2);
+/** The key that every answer of a route starts with: the last part is what was asked for. */
+const routeOf = ({ queryKey }: { queryKey: QueryKey }) => queryKey.slice(0, -1);
 
 const ROUTES = {
   history: routeOf(
@@ -156,7 +156,7 @@ export const snapshotsQuery = (symbols: readonly string[]) =>
 
 /**
  * The bars for the charts of up to 200 stocks. They end about 15 minutes ago. The more stocks, the
- * slower: a long list asks for a few at a time, as `features/watchlist/holdings.ts` does.
+ * slower: a long list asks for a few at a time, as `features/stock/stocks.ts` does.
  */
 export const historyQuery = (symbols: readonly string[], range: Range) =>
   helpers.api.history.get.queryOptions(

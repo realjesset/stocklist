@@ -1,10 +1,10 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { useOpenStock } from "@/features/stock/use-view";
 import { OPEN_STOCK_ID } from "@/features/stock/view";
 
-import { setSearchOpen, useSearchOpen } from "./open";
+import { isSearchOpen, setSearchOpen, useSearchOpen } from "./open";
 import { StockSearch } from "./stock-search";
 
 /** The search over whatever page is on, for a large window. A smaller one has a page for it. */
@@ -13,8 +13,20 @@ export const SearchDialog = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const chosenRef = useRef(false);
 
+  // Gone with the size of the window, or with the page: it does not come up again by itself.
+  useEffect(
+    () => () => {
+      setSearchOpen(false);
+    },
+    []
+  );
+
   const onOpen = useCallback(
     (symbol: string) => {
+      // While it fades out, results can still come in for an Enter from before.
+      if (!isSearchOpen()) {
+        return;
+      }
       chosenRef.current = true;
       setSearchOpen(false);
       open(symbol);

@@ -9,23 +9,31 @@ import { isFull, toggleSymbol, useWatchlist } from "@/lib/watchlist/store";
 
 /* What can be done with the open stock. */
 
-/** Puts the stock on the watchlist, or takes it off. It stays open either way. */
+/**
+ * Puts the stock on the watchlist, or takes it off. It stays open either way. Only what is known
+ * to be a stock can be added; anything can be taken off.
+ */
 export const WatchButton = ({
   className,
+  isKnown,
   symbol,
 }: {
   className?: string;
+  isKnown: boolean | undefined;
   symbol: string;
 }) => {
   const watchlist = useWatchlist();
   const isOn = watchlist.symbols.includes(symbol);
-  const noRoom = !isOn && isFull(watchlist);
+  const noRoom = !isOn && isFull(watchlist.symbols);
   const toAdd = noRoom ? "Your watchlist is full" : "Add to watchlist";
 
+  if (isKnown === false && !isOn) {
+    return null;
+  }
   return (
     <Button
       variant={isOn ? "secondary" : "default"}
-      disabled={noRoom}
+      disabled={!isOn && (noRoom || isKnown !== true)}
       onClick={() => {
         toggleSymbol(symbol);
       }}
@@ -57,15 +65,15 @@ export const ShareButton = ({
   symbol: string;
 }) => {
   const router = useRouter();
-  const [said, setSaid] = useState("");
+  // Another object for every press, so that each is seen for as long.
+  const [said, setSaid] = useState<{ text: string }>();
 
   useEffect(() => {
     const timer =
-      said === ""
-        ? undefined
-        : window.setTimeout(() => {
-            setSaid("");
-          }, SAID_MS);
+      said &&
+      window.setTimeout(() => {
+        setSaid(undefined);
+      }, SAID_MS);
     return () => {
       window.clearTimeout(timer);
     };
@@ -73,17 +81,18 @@ export const ShareButton = ({
 
   const onShare = async () => {
     const { href } = router.buildLocation({
-      search: (before) => ({ ...before, stock: symbol }),
+      // Nothing else that the address may have come with.
+      search: ({ chart, range }) => ({ chart, range, stock: symbol }),
       to: "/watchlist",
     });
     try {
       await navigator.clipboard.writeText(
         new URL(href, window.location.origin).href
       );
-      setSaid("Link copied");
+      setSaid({ text: "Link copied" });
     } catch {
       // Not allowed, or not there: browsers only have it on secure pages.
-      setSaid("The link could not be copied");
+      setSaid({ text: "The link could not be copied" });
     }
   };
 
@@ -103,7 +112,7 @@ export const ShareButton = ({
       <output className="pointer-events-none absolute top-full right-0 z-20 mt-2">
         {said && (
           <span className="block animate-in rounded-md bg-foreground px-2.5 py-1 text-sm whitespace-nowrap text-background duration-150 fade-in slide-in-from-top-1 motion-reduce:animate-none">
-            {said}
+            {said.text}
           </span>
         )}
       </output>
