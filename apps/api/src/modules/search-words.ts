@@ -1,5 +1,4 @@
 import type { Stock } from "../providers/contract";
-import { isOtherSecurity } from "./short-name";
 
 /** What people call a company whose listed name does not say so. */
 const ALSO_KNOWN_AS = new Map([
@@ -8,8 +7,15 @@ const ALSO_KNOWN_AS = new Map([
   ["META", "Facebook"],
 ]);
 
-/** Some funds only show it by their brand: "ProShares Ultra Silver". */
-const FUND = /\b(?:ETFs?|ETNs?|Funds?|iShares|ProShares)\b/iu;
+/**
+ * Words in a listed name that say it is a fund or another security than the company's shares.
+ * A partnership's shares are its "Common Units". Some funds only show it by their brand.
+ */
+const NOT_A_COMPANY =
+  /\b(?:ETFs?|ETNs?|Funds?|iShares|ProShares|Bonds|Debentures?|Notes?|Preference|Preferred|Rights?|Warrants?|(?<!Common )Units?)\b/iu;
+
+/** Preferred shares, rights, units and warrants: "F.PRB". One letter is a share class: "BRK.B". */
+const NOT_A_SHARE = /\.(?:PR|RT|U$|WS)/u;
 
 /** Lists funds and next to nothing else. */
 const FUND_EXCHANGE = "ARCA";
@@ -26,11 +32,35 @@ export const words = (text: string) =>
 /** Takes `words`. "The Walt Disney Company" starts with "Walt" to those who look for it. */
 export const withoutThe = (text: string) => text.replace(/^THE (?=.)/u, "");
 
+export const withoutSpaces = (text: string) => text.replaceAll(" ", "");
+
+/** One name of a stock, as search compares it. */
+export interface SearchableName {
+  /** The words run together: "JPMORGANCHASE". */
+  joined: string;
+  /** How long `joined` is after each word: 8 and 13. */
+  wordEnds: readonly number[];
+  /** With a space on both sides of every word: " JPMORGAN CHASE ". */
+  words: string;
+}
+
+const toName = (text: string): SearchableName => {
+  let length = 0;
+  return {
+    joined: withoutSpaces(text),
+    wordEnds: text.split(" ").map((word) => {
+      length += word.length;
+      return length;
+    }),
+    words: ` ${text} `,
+  };
+};
+
 /** What search compares with, made once per stock and not on every search. */
 export interface Searchable {
   /** False for funds, preferred shares, warrants and the like. */
   isCompany: boolean;
-  names: readonly string[];
+  names: readonly SearchableName[];
   symbol: string;
 }
 
@@ -41,16 +71,17 @@ export const toSearchable = (
 ): Searchable => ({
   isCompany: !(
     exchange === FUND_EXCHANGE ||
-    FUND.test(name) ||
-    isOtherSecurity(name)
+    NOT_A_SHARE.test(symbol) ||
+    NOT_A_COMPANY.test(name)
   ),
-  // "TSMC" and "Taiwan Semiconductor" both find it.
+  // "TSMC" and "Taiwan Semiconductor" both find it, and so do "Walt Disney" and "The Walt Disney".
   names: [
     ...new Set(
       [shortName, name, ALSO_KNOWN_AS.get(symbol) ?? ""]
+        .map(words)
         .filter(Boolean)
-        .map((text) => withoutThe(words(text)))
+        .flatMap((text) => [text, withoutThe(text)])
     ),
-  ],
+  ].map(toName),
   symbol: words(symbol),
 });
