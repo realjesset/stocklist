@@ -1,7 +1,7 @@
 import type { Range } from "@/lib/api/queries";
 
-import type { Point } from "../figures";
-import type { ChartKind } from "../view";
+import type { Point } from "./figures";
+import type { ChartKind } from "./view";
 
 /* What the large chart writes beside its lines: round prices up the side, times along the bottom. */
 
@@ -81,10 +81,12 @@ const LAST_TRADE = newYork({
 /** Ranges whose bars are shorter than a day: their times of day need a place. */
 export const WITHIN_A_DAY: readonly Range[] = ["1D", "1W"];
 
-const MOST_LABELS = 7;
-
-/** Labels for the bottom of the chart, each at the bar it starts with. */
-export const timeLabels = (bars: readonly Point[], range: Range) => {
+/** At most so many labels for the bottom of the chart, each at the bar it starts with. */
+export const timeLabels = (
+  bars: readonly Point[],
+  range: Range,
+  most: number
+) => {
   const groups: { start: number; text: string }[] = [];
   for (const [index, { time }] of bars.entries()) {
     const text = MARKS[range].format(time);
@@ -99,7 +101,7 @@ export const timeLabels = (bars: readonly Point[], range: Range) => {
     third !== undefined &&
     second.start < third.start - second.start;
   const whole = cut ? groups.slice(1) : groups;
-  const every = Math.ceil(whole.length / MOST_LABELS);
+  const every = Math.ceil(whole.length / most);
   return whole.filter((_, index) => index % every === 0);
 };
 

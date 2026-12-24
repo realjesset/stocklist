@@ -6,7 +6,7 @@ import { changeOf, toMove } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 import { useEver } from "@/lib/use-ever";
 
-import type { Holding } from "./holdings";
+import type { Holding } from "./stocks";
 
 /* What a stock's row and its large chart show, up to the last trade. */
 

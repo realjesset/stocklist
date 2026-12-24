@@ -13,7 +13,7 @@ const PLACES = [
 ] as const;
 
 /**
- * The way between the app's pages. It floats at the bottom, in the middle of the window, and is
+ * The way between the app's pages, up to the size where all of them fit on one. It floats at the bottom, in the middle of the window, and is
  * as wide as the theme switcher in the corner leaves room for. On a phone too narrow even for
  * its least width, it moves left until it is clear of the switcher. The switcher keeps out of
  * the screen's safe areas, and this goes by where that puts it.
@@ -27,7 +27,7 @@ export const AppNav = () => {
   return (
     <nav
       aria-label="Pages"
-      className="fixed bottom-[calc(0.625rem+env(safe-area-inset-bottom))] left-[min(50%,calc(100%-12.1875rem-env(safe-area-inset-right)))] z-50 w-[clamp(9.375rem,calc(100%-15rem-2*env(safe-area-inset-right)),15rem)] -translate-x-1/2 rounded-full bg-primary p-1.5 text-primary-foreground shadow-lg"
+      className="fixed bottom-[calc(0.625rem+env(safe-area-inset-bottom))] left-[min(50%,calc(100%-12.1875rem-env(safe-area-inset-right)))] z-50 w-[clamp(9.375rem,calc(100%-15rem-2*env(safe-area-inset-right)),15rem)] -translate-x-1/2 rounded-full bg-primary p-1.5 text-primary-foreground shadow-lg lg:hidden"
     >
       <div className="relative grid grid-cols-3">
         {PLACES.map(({ icon, name, to }) => (

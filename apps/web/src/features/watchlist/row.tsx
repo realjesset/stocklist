@@ -3,12 +3,13 @@ import { memo } from "react";
 import type { ComponentProps, KeyboardEvent } from "react";
 
 import { StockLogo } from "@/components/stock-logo";
+import { useFigures } from "@/features/stock/figures";
+import type { Holding } from "@/features/stock/stocks";
+import type { ChartKind } from "@/features/stock/view";
 import { useEver } from "@/lib/use-ever";
 
-import { useFigures } from "../figures";
-import type { Holding, Holdings } from "../holdings";
-import { PriceAndMove, SmallChart } from "../row-parts";
-import type { ChartKind } from "../view";
+import type { Holdings } from "./holdings";
+import { PriceAndMove, SmallChart } from "./row-parts";
 
 /** Up and down go to the row above or below and choose it, as in any list of choices. */
 const onArrows = (event: KeyboardEvent<HTMLButtonElement>) => {
