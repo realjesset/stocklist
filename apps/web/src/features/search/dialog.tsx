@@ -3,9 +3,11 @@ import { useCallback, useEffect, useRef } from "react";
 
 import { useOpenStock } from "@/features/stock/use-view";
 import { OPEN_STOCK_ID } from "@/features/stock/view";
+import type { Stock } from "@/lib/api/queries";
 
 import { isSearchOpen, setSearchOpen, useSearchOpen } from "./open";
 import { StockSearch } from "./stock-search";
+import { remember } from "./suggestions";
 
 /** The search over whatever page is on, for a large window. A smaller one has a page for it. */
 export const SearchDialog = () => {
@@ -22,14 +24,15 @@ export const SearchDialog = () => {
   );
 
   const onOpen = useCallback(
-    (symbol: string) => {
+    (stock: Stock) => {
       // While it fades out, results can still come in for an Enter from before.
       if (!isSearchOpen()) {
         return;
       }
       chosenRef.current = true;
       setSearchOpen(false);
-      open(symbol);
+      remember(stock);
+      open(stock.symbol);
     },
     [open]
   );

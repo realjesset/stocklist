@@ -5,6 +5,13 @@ import { isWide } from "@/lib/wide";
 
 import { isSearchOpen, setSearchOpen } from "./open";
 
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** Its shortcut led to the search page: whoever uses that is about to type. */
+    bySearchShortcut?: boolean;
+  }
+}
+
 const isMac = /Mac|iPhone|iPad/u.test(navigator.userAgent);
 
 /** The key that goes with K and with Enter, as it is written on the keyboard. */
@@ -35,12 +42,21 @@ export const useSearchShortcut = () => {
         setSearchOpen(!isSearchOpen());
         return;
       }
-      // On the page already, it closes a stock that is open over it. The page takes the focus
-      // itself when it is new.
-      void router.navigate({
-        replace: router.state.location.pathname === "/search",
-        to: "/search",
-      });
+      const { pathname, state } = router.state.location;
+      if (pathname !== "/search") {
+        // The page takes the focus itself once it is there.
+        void router.navigate({
+          state: { bySearchShortcut: true },
+          to: "/search",
+        });
+        return;
+      }
+      // Back from a stock that is open over the page.
+      if (state.openedStock === true) {
+        router.history.back();
+      } else {
+        void router.navigate({ replace: true, to: "/search" });
+      }
       document.querySelector<HTMLElement>(`#${SEARCH_FIELD_ID}`)?.focus();
     };
     window.addEventListener("keydown", onKeyDown);

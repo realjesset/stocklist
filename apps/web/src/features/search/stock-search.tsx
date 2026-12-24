@@ -27,7 +27,7 @@ import { isFull, toggleSymbol, useWatchlist } from "@/lib/watchlist/store";
 import { Key } from "./key";
 import { useResults } from "./results";
 import { MOD, SEARCH_FIELD_ID } from "./shortcut";
-import { remember, useSuggestions } from "./suggestions";
+import { useSuggestions } from "./suggestions";
 import type { Group } from "./suggestions";
 
 const WAITING_ROWS = ["first", "second", "third", "fourth", "fifth"];
@@ -278,7 +278,7 @@ export const StockSearch = ({
 }: {
   inDialog?: boolean;
   inputRef?: InputProps["ref"];
-  onOpen: (symbol: string) => void;
+  onOpen: (stock: Stock) => void;
 }) => {
   const [text, setText] = useState("");
   const [highlighted, setHighlighted] = useState<Stock>();
@@ -300,8 +300,7 @@ export const StockSearch = ({
   const onChoose = useCallback(
     (stock: Stock) => {
       if (!isStale) {
-        remember(stock);
-        onOpen(stock.symbol);
+        onOpen(stock);
       }
     },
     [isStale, onOpen]
