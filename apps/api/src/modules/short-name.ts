@@ -56,6 +56,8 @@ const SHARE =
 const LEGAL_FORM =
   /(?:(?<!&)[\s,]+(?:Public Limited Company|Inc|Incorporated|Corp|Corporation|Company|(?:& )?Co|Ltd|Limited|PLC|N\.?V|PBC|S\.?A)\.?)+$/iu;
 
+export const isOtherSecurity = (name: string) => OTHER_SECURITY.test(name);
+
 const INCORPORATED = /[\s,]+Inc\.?$/iu;
 
 export const shortName = ({ name, symbol }: Stock) => {
@@ -63,7 +65,7 @@ export const shortName = ({ name, symbol }: Stock) => {
   if (known !== undefined) {
     return known;
   }
-  if (OTHER_SECURITY.test(name)) {
+  if (isOtherSecurity(name)) {
     return name;
   }
   const company = name.replace(SHARE, "");
