@@ -26,7 +26,6 @@
   cursor: grab;
   /* Sideways is the card's. Two fingers still zoom the page. */
   touch-action: pan-y pinch-zoom;
-  user-select: none;
   transform: translate(var(--x), var(--y)) rotate(var(--tilt))
     scale(var(--size));
   transition:

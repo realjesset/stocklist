@@ -175,6 +175,9 @@
  * Tokens it leaves out (charts, sidebar) fall through to the classic values.
  */
 [data-skin="orbit"] {
+  /* Played with like a toy, so a drag or a long press never selects text. */
+  -webkit-user-select: none;
+  user-select: none;
   --skin-font-heading: "Bricolage Grotesque Variable", var(--skin-font-sans);
   /* A spring that swings past twice. */
   --spring: linear(
