@@ -12,10 +12,16 @@ const ALSO_KNOWN_AS = new Map([
  * A partnership's shares are its "Common Units". Some funds only show it by their brand.
  */
 const NOT_A_COMPANY =
-  /\b(?:ETFs?|ETNs?|Funds?|iShares|ProShares|Bonds|Debentures?|Notes?|Preference|Preferred|Rights?|Warrants?|(?<!Common )Units?)\b/iu;
+  /\b(?:ETFs?|ETNs?|Funds?|iShares|ProShares|Bonds|Debentures?|Notes?|Preference|(?<!^)Preferred|Rights?|STRATS|Warrants?|(?<!Common )Units?)\b/iu;
 
-/** Preferred shares, rights, units and warrants: "F.PRB". One letter is a share class: "BRK.B". */
-const NOT_A_SHARE = /\.(?:PR|RT|U$|WS)/u;
+/**
+ * What an American depositary share stands for. It is the company's listing whatever that is:
+ * "Preferred Shares" for Banco Bradesco, "the right to receive" shares for America Movil.
+ */
+const ADS_TERMS = /\bAmerican Deposit[ao]ry Shares?\b.*$/iu;
+
+/** A preferred share: "F.PRB". One letter is a share class: "BRK.B". */
+const NOT_A_SHARE = /\.PR/u;
 
 /** Lists funds and next to nothing else. */
 const FUND_EXCHANGE = "ARCA";
@@ -30,7 +36,7 @@ export const words = (text: string) =>
     .trim();
 
 /** Takes `words`. "The Walt Disney Company" starts with "Walt" to those who look for it. */
-export const withoutThe = (text: string) => text.replace(/^THE (?=.)/u, "");
+export const withoutThe = (text: string) => text.replace(/^THE /u, "");
 
 export const withoutSpaces = (text: string) => text.replaceAll(" ", "");
 
@@ -61,27 +67,34 @@ export interface Searchable {
   /** False for funds, preferred shares, warrants and the like. */
   isCompany: boolean;
   names: readonly SearchableName[];
+  /** "BRK B" */
   symbol: string;
+  /** "BRKB" */
+  symbolJoined: string;
 }
 
 /** `stock` is as the provider lists it, and `shortName` what the API calls it. */
 export const toSearchable = (
   { exchange, name, symbol }: Stock,
   shortName: string
-): Searchable => ({
-  isCompany: !(
-    exchange === FUND_EXCHANGE ||
-    NOT_A_SHARE.test(symbol) ||
-    NOT_A_COMPANY.test(name)
-  ),
-  // "TSMC" and "Taiwan Semiconductor" both find it, and so do "Walt Disney" and "The Walt Disney".
-  names: [
-    ...new Set(
-      [shortName, name, ALSO_KNOWN_AS.get(symbol) ?? ""]
-        .map(words)
-        .filter(Boolean)
-        .flatMap((text) => [text, withoutThe(text)])
+): Searchable => {
+  const symbolWords = words(symbol);
+  return {
+    isCompany: !(
+      exchange === FUND_EXCHANGE ||
+      NOT_A_SHARE.test(symbol) ||
+      NOT_A_COMPANY.test(name.replace(ADS_TERMS, ""))
     ),
-  ].map(toName),
-  symbol: words(symbol),
-});
+    // "TSMC" and "Taiwan Semiconductor" both find it, and so do "Walt Disney" and "The Walt Disney".
+    names: [
+      ...new Set(
+        [shortName, name, ALSO_KNOWN_AS.get(symbol) ?? ""]
+          .map(words)
+          .filter(Boolean)
+          .flatMap((text) => [text, withoutThe(text)])
+      ),
+    ].map(toName),
+    symbol: symbolWords,
+    symbolJoined: withoutSpaces(symbolWords),
+  };
+};
