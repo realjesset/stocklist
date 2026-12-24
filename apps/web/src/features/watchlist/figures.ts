@@ -50,6 +50,21 @@ const isOfAnotherDay = (range: Range, last: Bar, { time }: Snapshot) =>
  * The bars end about 15 minutes before the price does. A trade that is not in them yet is a point
  * of its own at the end: the bars stay as they are.
  */
+const isAfterBars = (
+  range: Range,
+  { bars, until }: StockHistory,
+  snapshot: Snapshot | null | undefined
+): snapshot is Snapshot => {
+  const last = bars.at(-1);
+  return (
+    last !== undefined &&
+    snapshot !== null &&
+    snapshot !== undefined &&
+    snapshot.time > until &&
+    !isOfAnotherDay(range, last, snapshot)
+  );
+};
+
 const upToNow = (
   range: Range,
   history: StockHistory | null | undefined,
@@ -58,14 +73,8 @@ const upToNow = (
   if (!history) {
     return history;
   }
-  const { bars, until } = history;
-  const last = bars.at(-1);
-  if (
-    !last ||
-    !snapshot ||
-    snapshot.time <= until ||
-    isOfAnotherDay(range, last, snapshot)
-  ) {
+  const { bars } = history;
+  if (!isAfterBars(range, history, snapshot)) {
     return bars;
   }
   const { price, time } = snapshot;
@@ -91,8 +100,46 @@ const changeAlong = (bars: readonly Bar[] | null) => {
   return first && last ? last.close / first.open - 1 : null;
 };
 
-const moveOver = (change: number | null) =>
+export const moveOver = (change: number | null) =>
   change === null ? NO_CHANGE : toMove(change);
+
+/** From the first bar to the last trade, without the points of a chart. */
+const changeOver = (
+  range: Range,
+  history: StockHistory,
+  snapshot: Snapshot | null | undefined
+) => {
+  const first = history.bars.at(0);
+  const last = history.bars.at(-1);
+  if (!first || !last) {
+    return null;
+  }
+  const end = isAfterBars(range, history, snapshot)
+    ? snapshot.price
+    : last.close;
+  return end / first.open - 1;
+};
+
+/**
+ * The change of a stock over `range` and no other, as `figuresOf` counts it. Undefined while it
+ * loads, which it also does for as long as its bars are those of another range. Null when it is
+ * not known: counted from a price of 0, it is not a number either.
+ */
+export const changeIn = (
+  { history, range: held, snapshot: asked, symbol, trade }: Asked,
+  range: Range
+): number | null | undefined => {
+  const day = range === "1D";
+  if (day ? asked === undefined : held !== range || history === undefined) {
+    return undefined;
+  }
+  const snapshot = withTrade(symbol, asked, trade);
+  const change =
+    day || !history
+      ? changeOf(day ? snapshot : null)
+      : changeOver(range, history, snapshot);
+  return change !== null && Number.isFinite(change) ? change : null;
+};
 
 export const figuresOf = ({
   history,

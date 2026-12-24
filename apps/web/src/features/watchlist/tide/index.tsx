@@ -14,72 +14,48 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { vars } from "@/features/getting-started/orbit/looks";
 import { showTier } from "@/lib/effects/quality";
-import { priceOf, toMove } from "@/lib/stocks/figures";
-import type { Move } from "@/lib/stocks/figures";
+import { useMotionWatch } from "@/lib/effects/use-motion-watch";
+import { toMove } from "@/lib/stocks/figures";
 import { useAppliedTheme } from "@/lib/theme/store";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 import { RangeChoice } from "../controls";
-import { NO_CHANGE, figuresOf } from "../figures";
+import { moveOver, withTrade } from "../figures";
 import type { PageProps } from "../page";
 import { Incomplete } from "../parts";
 import { RANGE_NAMES } from "../view";
 import { Buoy } from "./buoy";
-import { isCalm, settle } from "./float";
-import type { Floating } from "./float";
+import { holdOf, isDown, settle } from "./float";
+import type { Held } from "./float";
+import { countOf, labelOf, pictureOf, shortOf } from "./picture";
 import { Sheet } from "./sheet";
 import { useSceneSize } from "./use-scene-size";
 import { Water } from "./water";
 import { weatherOf } from "./weather";
 
-const whole = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 0,
-  signDisplay: "exceptZero",
-  style: "percent",
-});
+/** The longest that anything here moves for: the stocks to other heights, the last one late. */
+const MOTION_MS = 1200;
+/** Left out after it, as in the cards of getting started: what still plays is not a probe. */
+const SETTLE_MS = 600;
+const notHeld = () => false;
 
-/** Over 100%, the hundredths of one no longer say anything. */
-const shortOf = (move: Move | undefined, change: Floating["change"]) => {
-  if (!move) {
-    return "…";
-  }
-  if (move === NO_CHANGE) {
-    return "–";
-  }
-  return Math.abs(change ?? 0) >= 1 ? whole.format(change ?? 0) : move.text;
-};
-
-const spokenOf = (move: Move | undefined) => {
-  if (!move) {
-    return "loading";
-  }
-  return move.dir === "flat"
-    ? move.text
-    : `${move.dir} ${move.text.replace(/^[+−]/u, "")}`;
-};
-
-const focusOn = (list: HTMLElement | null, symbol: string) => {
-  [...(list?.children ?? [])]
-    .find((row) => row instanceof HTMLElement && row.dataset.row === symbol)
-    ?.querySelector("button")
-    ?.focus({ preventScroll: true });
-};
-
-/** "8 up, 2 down", or nothing before the first prices. */
-const countOf = (moves: readonly (Move | undefined)[]) => {
-  const known = moves.filter(
-    (move) => move !== undefined && move !== NO_CHANGE
+const rowOf = (list: HTMLElement | null, symbol: string) =>
+  [...(list?.children ?? [])].find(
+    (row) => row instanceof HTMLElement && row.dataset.row === symbol
   );
-  const parts = (["up", "down", "flat"] as const).flatMap((dir) => {
-    const count = known.filter((move) => move?.dir === dir).length;
-    return count > 0 ? [`${count} ${dir}`] : [];
-  });
-  return parts.length > 0 ? parts.join(", ") : undefined;
+
+/** The focus goes there, and the window only as far as it takes to show it. */
+const focusOn = (list: HTMLElement | null, symbol: string) => {
+  const row = rowOf(list, symbol);
+  row?.querySelector("button")?.focus({ preventScroll: true });
+  row?.scrollIntoView({ block: "nearest", inline: "nearest" });
 };
 
 /**
  * The watchlist of the orbit skin: all of it in one picture. The waterline is no change, what is
  * up floats over it and what is down under it, and the average is the sun. Another range sends
- * every stock to another height. Where each one goes is up to `float.ts`.
+ * every stock to another height. Which changes are shown is up to `picture.ts`, and where each
+ * one goes to `float.ts`.
  */
 export const Tide = ({
   chosen,
@@ -89,39 +65,37 @@ export const Tide = ({
   view,
 }: PageProps) => {
   const { mode } = useAppliedTheme();
+  const wide = useMediaQuery("(min-width: 64rem)");
   const listRef = useRef<HTMLUListElement>(null);
   const { measure, scene } = useSceneSize();
   // Before the first paint: the stylesheet goes by the tier.
   useLayoutEffect(showTier, []);
 
-  const figures = stocks.map((stock) => ({
-    ...figuresOf(stock),
-    name: stock.name,
-    range: stock.range,
-    symbol: stock.symbol,
-  }));
-  const changes = figures.flatMap(({ change }) => change ?? []);
-  const average =
-    changes.length === 0
-      ? undefined
-      : changes.reduce((total, change) => total + change, 0) / changes.length;
-  const overall = average === undefined ? undefined : toMove(average);
-  const weather = weatherOf(overall, mode);
+  const [shown, setShown] = useState(() =>
+    pictureOf(undefined, view.range, stocks)
+  );
+  const picture = pictureOf(shown, view.range, stocks);
+  if (picture !== shown) {
+    setShown(picture);
+  }
+  const { average, floating, partial, range } = picture;
+  const moves = floating.map(({ change }) =>
+    change === undefined ? undefined : moveOver(change)
+  );
+  const overall =
+    average === null || average === undefined ? undefined : toMove(average);
 
   // A trade changes the figures at once, but only sends them elsewhere once it adds up.
-  const now = figures.map(({ change, symbol }): Floating => ({
-    change,
-    symbol,
-  }));
-  const [held, setHeld] = useState({ average, floating: now });
-  if (!isCalm(held.floating, now)) {
-    setHeld({ average, floating: now });
+  const [held, setHeld] = useState<Held>(picture);
+  const placed = holdOf(held, picture);
+  if (placed !== held) {
+    setHeld(placed);
   }
-  const { average: around, floating } = held;
   const tide = useMemo(
-    () => scene && settle(floating, around, scene),
-    [around, floating, scene]
+    () => scene && settle(placed.floating, placed.average, scene),
+    [placed, scene]
   );
+  const weather = weatherOf(isDown(placed), mode);
 
   const open = stocks.find(({ symbol }) => symbol === chosen);
   const close = () => {
@@ -131,7 +105,13 @@ export const Tide = ({
     onView({ stock: undefined });
   };
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === "Escape" && open) {
+    // Not one that something else has taken, or that only ends what is being typed.
+    if (
+      event.key === "Escape" &&
+      open &&
+      !event.defaultPrevented &&
+      !event.isComposing
+    ) {
       close();
     }
   });
@@ -144,12 +124,32 @@ export const Tide = ({
       window.removeEventListener("keydown", listener);
     };
   }, []);
+  // The one that was pressed comes out from behind its chart.
+  useEffect(() => {
+    if (chosen !== undefined) {
+      rowOf(listRef.current, chosen)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [chosen]);
 
+  // Weak devices are found out here too: by the launch, and by every move to other heights.
+  const watch = useMotionWatch({
+    isHeld: notHeld,
+    ms: MOTION_MS,
+    settleMs: SETTLE_MS,
+  });
+  const onMotion = useEffectEvent(watch);
+  useEffect(() => {
+    if (tide) {
+      onMotion();
+    }
+  }, [tide]);
+
+  // A press on the open one closes it, as `aria-expanded` promises.
   const onOpen = useCallback(
     (stock: string) => {
-      onView({ stock });
+      onView({ stock: stock === chosen ? undefined : stock });
     },
-    [onView]
+    [chosen, onView]
   );
   const { places } = tide ?? {};
   const onArrow = useCallback(
@@ -164,8 +164,7 @@ export const Tide = ({
     },
     [places]
   );
-  // What is drawn: the one before, for as long as the one asked for loads.
-  const range = stocks[0]?.range ?? view.range;
+  const counts = countOf(moves);
 
   return (
     <div
@@ -187,13 +186,20 @@ export const Tide = ({
               tabIndex={-1}
               className="font-heading text-3xl leading-none font-extrabold tracking-tight outline-hidden lg:text-5xl"
             >
-              {countOf(figures.map(({ move }) => move)) ?? "Your watchlist"}
+              {counts === undefined ? (
+                "Your watchlist"
+              ) : (
+                <>
+                  <span className="sr-only">Your watchlist: </span>
+                  {counts}
+                </>
+              )}
             </h1>
             <p className="mt-1.5 leading-tight tabular-nums lg:text-lg">
               {overall && (
                 <>
-                  <span className="font-bold">{overall.text}</span> on
-                  average,{" "}
+                  <span className="font-bold">{overall.text}</span> on average
+                  {partial && " so far"},{" "}
                 </>
               )}
               {overall ? RANGE_NAMES[range].toLowerCase() : RANGE_NAMES[range]}
@@ -238,37 +244,44 @@ export const Tide = ({
               }}
               className="tide-scene absolute inset-x-0 top-0"
             >
-              <Water average={overall?.text} tide={tide} turn={range} />
+              <Water
+                average={overall?.text ?? (average === undefined ? "…" : "–")}
+                partial={partial}
+                tide={tide}
+                turn={range}
+              />
               <ul ref={listRef}>
-                {figures.map(
-                  (
-                    { change, move, name, range: own, snapshot, symbol },
-                    index
-                  ) => {
-                    const place = tide.places.get(symbol);
-                    return (
-                      place && (
-                        <Buoy
-                          key={symbol}
-                          dir={move?.dir ?? "flat"}
-                          dive={tide.line - place.y}
-                          index={index}
-                          label={`${name.trim() || symbol}, ${symbol}, ${spokenOf(move)}, ${priceOf(snapshot)}`}
-                          logo={tide.logo}
-                          observe={observe}
-                          onArrow={onArrow}
-                          onOpen={onOpen}
-                          open={symbol === chosen}
-                          stale={own !== view.range}
-                          symbol={symbol}
-                          text={shortOf(move, change)}
-                          x={place.x}
-                          y={place.y}
-                        />
-                      )
-                    );
-                  }
-                )}
+                {stocks.map((stock, index) => {
+                  const { symbol } = stock;
+                  const place = tide.places.get(symbol);
+                  const move = moves[index];
+                  return (
+                    place && (
+                      <Buoy
+                        key={symbol}
+                        dir={move?.dir ?? "flat"}
+                        dive={tide.line - place.y}
+                        index={index}
+                        label={labelOf(
+                          stock,
+                          move,
+                          withTrade(symbol, stock.snapshot, stock.trade)
+                        )}
+                        logo={tide.logo}
+                        observe={observe}
+                        onArrow={onArrow}
+                        onOpen={onOpen}
+                        open={symbol === chosen}
+                        reachable={wide || !open}
+                        stale={range !== view.range}
+                        symbol={symbol}
+                        text={shortOf(move, floating[index]?.change)}
+                        x={place.x}
+                        y={place.y}
+                      />
+                    )
+                  );
+                })}
               </ul>
             </div>
           )}

@@ -174,6 +174,12 @@
  * It must stay below `.dark`: the two selectors weigh the same, and this one has to win.
  * Tokens it leaves out (charts, sidebar) fall through to the classic values.
  */
+[data-skin="orbit"]
+  :is(input, textarea, [contenteditable]:not([contenteditable="false"])) {
+  /* What is typed into still takes a caret and a selection: Safari hands the rule down to it. */
+  -webkit-user-select: text;
+  user-select: text;
+}
 [data-skin="orbit"] {
   /* Played with like a toy, so a drag or a long press never selects text. */
   -webkit-user-select: none;

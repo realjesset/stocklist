@@ -1,4 +1,3 @@
-import type { Move } from "@/lib/stocks/figures";
 import type { Mode } from "@/lib/theme/store";
 
 /** The colours of the scene. They are those of the categories in getting started. */
@@ -20,5 +19,5 @@ const SUNSET: Record<Mode, Weather> = {
 };
 
 /** A clear day, unless the list is down on average. */
-export const weatherOf = (move: Move | undefined, mode: Mode) =>
-  (move?.dir === "down" ? SUNSET : FAIR)[mode];
+export const weatherOf = (down: boolean, mode: Mode) =>
+  (down ? SUNSET : FAIR)[mode];

@@ -25,6 +25,7 @@ export const Buoy = memo(
     onArrow,
     onOpen,
     open,
+    reachable,
     stale,
     symbol,
     text,
@@ -44,6 +45,8 @@ export const Buoy = memo(
     onArrow: (symbol: string, way: -1 | 1) => void;
     onOpen: (symbol: string) => void;
     open: boolean;
+    /** With the Tab key. Not while a chart lies over the scene: it may be behind it. */
+    reachable: boolean;
     /** It still shows the range from before. */
     stale: boolean;
     symbol: string;
@@ -76,7 +79,7 @@ export const Buoy = memo(
       >
         {/* Another one for each side: it goes off as the stock gets through the water. */}
         <span
-          key={dir === "down" ? "under" : "over"}
+          key={dive < 0 ? "under" : "over"}
           aria-hidden="true"
           className="tide-splash pointer-events-none absolute inset-0 m-auto size-16 rounded-full"
         />
@@ -84,6 +87,7 @@ export const Buoy = memo(
           type="button"
           aria-label={label}
           aria-expanded={open}
+          tabIndex={reachable ? undefined : -1}
           onClick={() => {
             onOpen(symbol);
           }}

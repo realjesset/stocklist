@@ -14,6 +14,10 @@ export const useSceneSize = () => {
       const { fontSize } = getComputedStyle(document.documentElement);
       const rem = Number(fontSize.replace("px", ""));
       const { clientHeight: height, clientWidth: width } = element;
+      // Nothing can be laid out in no room, or by a text size that is no length.
+      if (width <= 0 || height <= 0 || !(rem > 0)) {
+        return;
+      }
       setScene((before) =>
         before?.height === height &&
         before.width === width &&

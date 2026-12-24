@@ -164,9 +164,10 @@ const Reading = ({
 
   return (
     <p
-      // Moved by as much of its own width as it is across: it ends where the chart does.
+      // Moved by as much of its own width as it is across: it ends where the chart does. On a
+      // chart narrower than what it says, it goes on on the next line.
       style={{ left: `${left}%`, transform: `translateX(-${left}%)` }}
-      className="pointer-events-none absolute bottom-1 flex gap-3 rounded-md bg-foreground px-2.5 py-1 text-sm whitespace-nowrap text-background tabular-nums"
+      className="pointer-events-none absolute bottom-1 flex w-max max-w-full flex-wrap gap-x-3 rounded-md bg-foreground px-2.5 py-1 text-sm whitespace-nowrap text-background tabular-nums"
     >
       <span className="opacity-70">{when}</span>
       {figures.map(({ name, text }) => (
@@ -322,13 +323,14 @@ export const LargeChart = ({
           ))}
         </div>
       </div>
-      <div className="relative h-7 shrink-0 text-xs text-muted-foreground">
+      {/* On a phone there is room for every second one. */}
+      <div className="@container relative h-7 shrink-0 text-xs text-muted-foreground">
         <div aria-hidden="true" className="absolute inset-0 right-16">
           {labels.map(({ start, text }) => (
             <span
               key={start}
               style={{ left: `${startX(start)}%` }}
-              className="absolute bottom-0 whitespace-nowrap"
+              className="absolute bottom-0 whitespace-nowrap @max-[24rem]:even:hidden"
             >
               {text}
             </span>

@@ -10,7 +10,7 @@ import {
   stocksBySymbolsQuery,
 } from "@/lib/api/queries";
 import type { Range, Snapshot, StockHistory } from "@/lib/api/queries";
-import { BLANK, changeOf, toMove } from "@/lib/stocks/figures";
+import { BLANK, changeOf, meanOf, toMove } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 import { usePrices } from "@/lib/stocks/prices";
 import { useRowsInView } from "@/lib/use-rows-in-view";
@@ -24,7 +24,8 @@ import { withTrade } from "./figures";
  *
  * A watchlist can be long, so what is asked for goes by what can be seen:
  * - names and prices: for every stock, in one request each. The average needs all prices.
- * - bars, which are slow and large: `BLOCK` stocks at a time, once one of them comes near.
+ * - bars, which are slow and large: `BLOCK` stocks at a time, once one of them comes near. A
+ *   picture of all stocks at once (`whole`) counts every change from them, and asks for them all.
  * - live prices: for the rows in the window and the stock on the large chart, and no others.
  */
 
@@ -85,13 +86,6 @@ export const warmHoldings = async (queryClient: QueryClient, range: Range) => {
   ]);
 };
 
-const meanOf = (changes: readonly number[]) =>
-  changes.length === 0
-    ? undefined
-    : toMove(
-        changes.reduce((total, change) => total + change, 0) / changes.length
-      );
-
 /** The bars of the blocks that are needed. What has loaded stays when a block no longer is. */
 const useBars = (
   symbols: readonly string[],
@@ -144,6 +138,7 @@ export const useHoldings = ({
   covered,
   range: asked,
   symbols,
+  whole,
 }: {
   /** The one on the large chart, when there is one. */
   chosen: string | undefined;
@@ -152,13 +147,19 @@ export const useHoldings = ({
   range: Range;
   /** In the order of the list. */
   symbols: readonly string[];
+  /** Every stock is in the picture at once, on the window or not, and so are its bars. */
+  whole: boolean;
 }): Holdings => {
   const rows = useRowsInView(symbols.slice(0, BLOCK), covered);
   const near = useMemo(() => new Set(rows.near), [rows.near]);
-  const needed = useMemo(
-    () => (chosen === undefined ? near : new Set([...near, chosen])),
-    [chosen, near]
-  );
+  // A day is counted from the prices alone: only the charts that may be opened need its bars.
+  const all = whole && asked !== "1D";
+  const needed = useMemo(() => {
+    if (all) {
+      return new Set(symbols);
+    }
+    return chosen === undefined ? near : new Set([...near, chosen]);
+  }, [all, chosen, near, symbols]);
   // The large chart first, then the rows from top to bottom.
   const followed = useMemo(() => {
     const visible = new Set(rows.visible);
@@ -186,6 +187,12 @@ export const useHoldings = ({
     trade: trades.get(symbol),
   }));
 
+  const mean = meanOf(
+    stocks.flatMap(
+      ({ snapshot, symbol, trade }) =>
+        changeOf(withTrade(symbol, snapshot, trade)) ?? []
+    )
+  );
   // Those that only could not be brought up to date too: what they show is getting old.
   const failed = [names, prices, ...answers].filter(({ isError }) => isError);
   return {
@@ -197,12 +204,7 @@ export const useHoldings = ({
         void refetch();
       }
     },
-    overall: meanOf(
-      stocks.flatMap(
-        ({ snapshot, symbol, trade }) =>
-          changeOf(withTrade(symbol, snapshot, trade)) ?? []
-      )
-    ),
+    overall: mean === undefined ? undefined : toMove(mean),
     stocks,
   };
 };

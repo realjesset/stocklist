@@ -2,7 +2,7 @@ import { vars } from "@/features/getting-started/orbit/looks";
 import { FLOWER } from "@/lib/theme/flower";
 
 import { SUN } from "./float";
-import type { Tide } from "./float";
+import type { Settled } from "./float";
 
 const WAVES = 24;
 const WAVE = 100;
@@ -21,12 +21,15 @@ const rungName = new Intl.NumberFormat("en-US", {
 /** What the stocks float in: the sea up to the line, the round heights, and the sun. */
 export const Water = ({
   average,
+  partial,
   tide: { line, rungs, stacked, sun },
   turn,
 }: {
   /** Written on the sun, which stands at the average. */
-  average: string | undefined;
-  tide: Tide;
+  average: string;
+  /** Not every change is in yet: it is the average of the others. */
+  partial: boolean;
+  tide: Settled;
   /** With another one of these, the water stirs and the sun turns. */
   turn: string;
 }) => (
@@ -60,8 +63,8 @@ export const Water = ({
       <div
         key={change}
         data-under={change < 0 ? "" : undefined}
-        style={{ top: `${y}px` }}
-        className="tide-rung absolute left-0 border-t border-dashed"
+        style={vars({ "--y": `${y}px` })}
+        className="tide-rung absolute top-0 left-0 border-t border-dashed"
       >
         <span className="absolute bottom-0.5 left-2 text-xs font-bold tabular-nums lg:left-4">
           {rungName.format(change).replace("-", "−")}
@@ -86,8 +89,8 @@ export const Water = ({
           <path d={FLOWER} />
         </svg>
         <span className="relative text-xs leading-tight font-bold tabular-nums">
-          Average
-          <span className="block text-sm">{average ?? "…"}</span>
+          {partial ? "So far" : "Average"}
+          <span className="block text-sm">{average}</span>
         </span>
       </div>
     )}

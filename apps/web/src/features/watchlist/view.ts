@@ -28,7 +28,7 @@ export type ChartKind = (typeof CHARTS)[number];
 export interface View {
   chart: ChartKind;
   range: Range;
-  /** The symbol on the large chart. Without one, it is the first of the list. */
+  /** The symbol on the large chart. Without one, a list shows its first, and the scene none. */
   stock?: string | undefined;
 }
 

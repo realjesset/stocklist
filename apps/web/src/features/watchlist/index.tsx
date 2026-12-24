@@ -36,6 +36,7 @@ export const Watchlist = ({
     covered: cover.height,
     range: view.range,
     symbols,
+    whole: floats,
   });
   const headingRef = useRef<HTMLHeadingElement>(null);
 

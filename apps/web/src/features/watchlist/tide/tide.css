@@ -38,6 +38,13 @@
 .tide-scene {
   overflow-y: clip;
 }
+/* A long list is taller than the page it is on: the sky goes all the way down with it. */
+.tide-scene::before {
+  position: absolute;
+  inset: 0 -34rem 0 0;
+  background-color: var(--tide-sky);
+  content: "";
+}
 .tide-sea,
 .tide-rung {
   right: -34rem;
@@ -47,9 +54,14 @@
 .tide-place {
   transform: translate(calc(var(--x) - 50%), var(--y));
   transition: transform 720ms var(--spring) var(--wait, 0ms);
+  /* For the focus that an arrow key moves: clear of the edge, and of what lies over the bottom. */
+  scroll-margin: 1rem 0 6.5rem;
 }
+/* What is over the crest of the svg is sky, and the sea itself begins under it. */
 .tide-sea {
-  background-color: var(--tide-sea);
+  clip-path: inset(-0.5rem 0 0);
+  background: linear-gradient(var(--tide-sea), var(--tide-sea)) 0 0.4375rem
+    no-repeat;
   color: var(--tide-ink);
   transform: translateY(var(--y));
   transition: transform 720ms cubic-bezier(0.3, 0, 0.2, 1);
@@ -61,16 +73,11 @@
 .tide-crest {
   animation: tide-stir 1600ms cubic-bezier(0.2, 0.6, 0.2, 1);
 }
-/* What is over the crest of the svg is sky, and the sea itself begins under it. */
-.tide-sea {
-  clip-path: inset(-0.5rem 0 0);
-  background: linear-gradient(var(--tide-sea), var(--tide-sea)) 0 0.4375rem
-    no-repeat;
-}
 
 .tide-rung {
   border-color: color-mix(in oklab, var(--tide-ink) 32%, transparent);
-  transition: top 720ms cubic-bezier(0.3, 0, 0.2, 1);
+  transform: translateY(var(--y));
+  transition: transform 720ms cubic-bezier(0.3, 0, 0.2, 1);
 }
 .tide-rung[data-under] {
   border-color: rgb(255 255 255 / 36%);
@@ -127,9 +134,24 @@
 .tide-buoy[aria-expanded="true"] > .tide-label {
   background-color: var(--tide-sun);
 }
+/* Darker on the sun, which is orange at night: 4.5:1 on each of its colours. */
+.tide-buoy[aria-expanded="true"] .tide-move[data-dir="up"] {
+  color: #084a22;
+}
+.tide-buoy[aria-expanded="true"] .tide-move[data-dir="down"] {
+  color: #7a1400;
+}
+/* Light inside dark: one of the two stands out on every sky and sea. */
 .tide-buoy:focus-visible > .tide-label {
-  outline: 3px solid var(--face);
-  outline-offset: 4px;
+  outline: 3px solid var(--line);
+  outline-offset: 5px;
+  box-shadow:
+    0 0 0 2px var(--line),
+    0 0 0 5px var(--face);
+}
+/* The page's own ring is half of the ink, which is too little on a light sky. */
+.tide-main :is(:focus-visible, label:has(:focus-visible)) {
+  --tw-ring-color: var(--tide-ink);
 }
 
 .tide-splash {
@@ -147,6 +169,21 @@
   border-radius: 2rem 2rem 0 0;
   box-shadow: 0 0 0 2px var(--tide-ink);
   animation: tide-open 420ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  /* On a window too short for all of it, it scrolls: the chart keeps a height to read it at. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tide-chart {
+  min-height: 10rem;
+}
+/* Under the chart that lies over the bottom, the page goes on: what it hides can be scrolled up. */
+@media (width < 64rem) {
+  .tide[data-open] {
+    padding-bottom: min(30rem, 64svh);
+  }
+  .tide[data-open] .tide-place {
+    scroll-margin-bottom: calc(min(30rem, 64svh) + 1rem);
+  }
 }
 /* Beside the scene, which makes room for it. */
 @media (min-width: 64rem) {
@@ -175,6 +212,12 @@
     left: 45%;
     height: auto;
     border-radius: 1.5rem 1.5rem 0 0;
+  }
+  .tide[data-open] {
+    padding-bottom: 0;
+  }
+  .tide[data-open] .tide-place {
+    scroll-margin-bottom: 6.5rem;
   }
 }
 

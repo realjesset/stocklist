@@ -30,17 +30,25 @@ export const BLANK = "\u00A0";
 
 const flat = (text: string): Move => ({ dir: "flat", text });
 
+/** A change as it is shown: to a hundredth of a percent. */
+export const shownOf = (change: number) =>
+  Math.round(change * HUNDREDTHS_OF_A_PERCENT) / HUNDREDTHS_OF_A_PERCENT;
+
 export const toMove = (change: number): Move => {
   // Rounded as it is shown, so that a colour never disagrees with the figure it is on.
-  const rounded = Math.round(change * HUNDREDTHS_OF_A_PERCENT);
-  const text = percent
-    .format(rounded / HUNDREDTHS_OF_A_PERCENT)
-    .replace("-", "−");
-  if (rounded === 0) {
+  const shown = shownOf(change);
+  const text = percent.format(shown).replace("-", "−");
+  if (shown === 0) {
     return flat(text);
   }
-  return { dir: rounded > 0 ? "up" : "down", text };
+  return { dir: shown > 0 ? "up" : "down", text };
 };
+
+/** The plain mean: no change weighs more than another. Nothing of none. */
+export const meanOf = (changes: readonly number[]) =>
+  changes.length === 0
+    ? undefined
+    : changes.reduce((total, change) => total + change, 0) / changes.length;
 
 /** Change since the previous close, as a fraction. Null when either price is unknown. */
 export const changeOf = (snapshot: Snapshot | null | undefined) =>

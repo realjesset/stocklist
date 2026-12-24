@@ -102,10 +102,14 @@ export const Sheet = ({
           kind={kind}
           move={drawn}
           range={range}
-          className={cn("flex-1", waited && over, stale && "opacity-50")}
+          className={cn(
+            "tide-chart flex-1",
+            waited && over,
+            stale && "opacity-50"
+          )}
         />
       ) : (
-        <div className="grid min-h-0 flex-1 place-items-center">
+        <div className="tide-chart grid flex-1 place-items-center">
           {waiting && <ChartWait className="size-8" />}
           {bars === null && (
             <p className="text-muted-foreground">No chart to show</p>

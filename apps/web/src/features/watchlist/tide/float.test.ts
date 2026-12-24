@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
-import { FLOOR, SUN, isCalm, settle as settleAround, sizeOf } from "./float";
-import type { Floating, Scene, Tide } from "./float";
+import {
+  FLOOR,
+  SUN,
+  holdOf,
+  isCalm,
+  isDown,
+  settle as settleAround,
+  sizeOf,
+} from "./float";
+import type { Floating, Scene, Settled } from "./float";
 
 const PHONE: Scene = { height: 640, rem: 16, width: 390 };
 const DESKTOP: Scene = { height: 740, rem: 16, width: 1440 };
@@ -11,14 +19,17 @@ const settle = (floating: readonly Floating[], scene: Scene) =>
 
 /** Always the same numbers, spread between -1 and 1. */
 const wobble = (index: number) => Math.sin(index * 12.9898);
-const many = (count: number, change = (index: number) => wobble(index) / 20) =>
+const many = (
+  count: number,
+  change: (index: number) => Floating["change"] = (index) => wobble(index) / 20
+) =>
   Array.from({ length: count }, (_, index): Floating => ({
     change: change(index),
     symbol: `S${index}`,
   }));
 
 /** Everything with its label, as it is drawn. */
-const boxesOf = ({ logo, places, sun }: Tide, rem: number) =>
+const boxesOf = ({ logo, places, sun }: Settled, rem: number) =>
   [...places, ...(sun ? [["sun", sun] as const] : [])].map(
     ([symbol, { x, y }]) => {
       const { height, width } =
@@ -33,7 +44,7 @@ const boxesOf = ({ logo, places, sun }: Tide, rem: number) =>
     }
   );
 
-const overlapsIn = (tide: Tide, rem: number) => {
+const overlapsIn = (tide: Settled, rem: number) => {
   const boxes = boxesOf(tide, rem);
   return boxes.flatMap((a, index) =>
     boxes
@@ -171,6 +182,90 @@ describe("settle", () => {
     );
   });
 
+  test("has every line on its own side of the water, also without room on one", () => {
+    for (const scene of [
+      { height: 420, rem: 16, width: 320 },
+      PHONE,
+      DESKTOP,
+    ]) {
+      for (const change of [0.01, -0.01, 0.3]) {
+        const { line, rungs } = settle([{ change, symbol: "A" }], scene);
+        for (const rung of rungs) {
+          expect(rung.y < line).toBe(rung.change > 0);
+        }
+      }
+    }
+  });
+
+  test("has no line deeper than all of it", () => {
+    const { rungs } = settle(
+      [
+        { change: 12, symbol: "A" },
+        { change: -0.5, symbol: "B" },
+      ],
+      DESKTOP
+    );
+    const changes = rungs.map(({ change }) => change);
+    expect(Math.max(...changes)).toBeGreaterThan(1);
+    expect(Math.min(...changes)).toBeLessThan(0);
+    expect(Math.min(...changes)).toBeGreaterThanOrEqual(-1);
+  });
+
+  for (const count of [10, 30]) {
+    test(`has no stock past a line that its change is not past: ${count}`, () => {
+      const floating = many(count);
+      const { logo, places, rungs } = settle(floating, DESKTOP);
+      expect(rungs.length).toBeGreaterThan(0);
+      const tall = sizeOf(logo).height * DESKTOP.rem;
+      for (const { change = 0, symbol } of floating) {
+        const top = places.get(symbol)?.y ?? Number.NaN;
+        // In the sky it stands on a line, and under water it hangs from one.
+        const edge = (change ?? 0) < 0 ? top : top + tall;
+        for (const rung of rungs.filter(
+          (other) => other.change < 0 === (change ?? 0) < 0
+        )) {
+          const past = Math.abs(change ?? 0) >= Math.abs(rung.change);
+          const further = rung.change < 0 ? edge - rung.y : rung.y - edge;
+          expect(past ? further : -further).toBeGreaterThanOrEqual(-1);
+        }
+      }
+    });
+  }
+
+  test("leaves what reads 0.00% on the water, whichever way it went", () => {
+    const { places } = settle(
+      [
+        { change: 0, symbol: "A" },
+        { change: -0.00004, symbol: "B" },
+        { change: 0.00004, symbol: "C" },
+        { change: 0.05, symbol: "D" },
+        { change: -0.05, symbol: "E" },
+      ],
+      DESKTOP
+    );
+    expect(places.get("B")?.y).toBe(places.get("A")?.y);
+    expect(places.get("C")?.y).toBe(places.get("A")?.y);
+  });
+
+  for (const [name, change] of Object.entries({
+    flat: 0,
+    loading: undefined,
+    unknown: null,
+  })) {
+    test(`stacks a ${name} list around the water, not up as if it gained`, () => {
+      const { line, logo, places, stacked } = settle(
+        many(30, () => change),
+        PHONE
+      );
+      expect(stacked).toBe(true);
+      const tall = sizeOf(logo).height * PHONE.rem;
+      const tops = [...places.values()].map(({ y }) => y);
+      const up = line - Math.min(...tops);
+      const under = Math.max(...tops) + tall - line;
+      expect(Math.abs(up - under)).toBeLessThanOrEqual(tall + PHONE.rem);
+    });
+  }
+
   test("raises the water as more of them are down", () => {
     const up = settle(
       many(10, () => 0.02),
@@ -198,34 +293,84 @@ describe("settle", () => {
   });
 });
 
+const heldOf = (changes: readonly Floating["change"][], average = 0.02) => ({
+  average,
+  floating: changes.map((change, index) => ({ change, symbol: `S${index}` })),
+});
+
 describe("isCalm", () => {
-  const before = [
-    { change: 0.04, symbol: "A" },
-    { change: 0.001, symbol: "B" },
-  ];
+  const before = heldOf([0.04, 0.001]);
 
   test("holds still for a small move", () => {
-    expect(
-      isCalm(before, [{ change: 0.041, symbol: "A" }, ...before.slice(1)])
-    ).toBe(true);
+    expect(isCalm(before, heldOf([0.041, 0.001]))).toBe(true);
   });
   test("does not for a large one", () => {
-    expect(
-      isCalm(before, [{ change: 0.06, symbol: "A" }, ...before.slice(1)])
-    ).toBe(false);
+    expect(isCalm(before, heldOf([0.06, 0.001]))).toBe(false);
   });
   test("does not for one that goes under", () => {
-    expect(
-      isCalm(before, [...before.slice(0, 1), { change: -0.001, symbol: "B" }])
-    ).toBe(false);
+    expect(isCalm(before, heldOf([0.04, -0.001]))).toBe(false);
   });
   test("does not for a price that arrives", () => {
-    expect(
-      isCalm([{ change: undefined, symbol: "A" }], [{ change: 0, symbol: "A" }])
-    ).toBe(false);
+    expect(isCalm(heldOf([undefined]), heldOf([0]))).toBe(false);
   });
   test("does not for another list", () => {
-    expect(isCalm(before, before.toReversed())).toBe(false);
-    expect(isCalm(before, before.slice(1))).toBe(false);
+    expect(
+      isCalm(before, { ...before, floating: before.floating.toReversed() })
+    ).toBe(false);
+    expect(isCalm(before, heldOf([0.04]))).toBe(false);
+  });
+  test("does not for an average that goes under, however little each one moved", () => {
+    expect(
+      isCalm(heldOf([0.05, -0.049], 0.0005), heldOf([0.05, -0.051], -0.0005))
+    ).toBe(false);
+  });
+});
+
+describe("holdOf", () => {
+  test("is the very same for the same news, so that nothing is drawn again", () => {
+    const first = holdOf(undefined, heldOf([0.04, -0.00008, null, undefined]));
+    const next = holdOf(first, heldOf([0.06, -0.00012, null, 0.01], 0.01));
+    expect(next).not.toBe(first);
+    expect(holdOf(next, heldOf([0.06, -0.00012, null, 0.01], 0.01))).toBe(next);
+  });
+
+  test("keeps a stock on the water while it ticks between 0.00% and 0.01%", () => {
+    let held = holdOf(undefined, heldOf([0.04, 0.00002]));
+    const first = held;
+    for (const tick of [-0.00006, -0.00004, 0.00006, -0.0001, 0.00004]) {
+      held = holdOf(held, heldOf([0.04, tick]));
+    }
+    expect(held).toBe(first);
+  });
+
+  test("sends it under once it is clearly down, and back when it reads 0.00%", () => {
+    const first = holdOf(undefined, heldOf([0.04, 0]));
+    const down = holdOf(first, heldOf([0.04, -0.0002]));
+    expect(down.floating[1]?.change).toBe(-0.0002);
+    // Barely down still: it stays on the side it is on.
+    const still = holdOf(down, heldOf([0.04, -0.00008]));
+    expect(still).toBe(down);
+    const back = holdOf(still, heldOf([0.04, -0.00004]));
+    expect(back.floating[1]?.change).toBe(0);
+  });
+
+  test("never has a barely positive one stay under, or the reverse", () => {
+    const down = holdOf(undefined, heldOf([0.04, -0.0003]));
+    const turned = holdOf(down, heldOf([0.04, 0.00008]));
+    expect(turned.floating[1]?.change).toBe(0);
+  });
+
+  test("keeps the weather while the average ticks around 0.00%, and turns it with the side", () => {
+    let held = holdOf(undefined, heldOf([0.01, -0.01], 0.00002));
+    for (const average of [-0.00006, 0.00003, -0.00009]) {
+      held = holdOf(held, heldOf([0.01, -0.01], average));
+      expect(isDown(held)).toBe(false);
+    }
+    held = holdOf(held, heldOf([0.01, -0.0104], -0.0002));
+    expect(isDown(held)).toBe(true);
+    // The side of the sun is that of what is written on it.
+    expect(held.average).toBe(-0.0002);
+    held = holdOf(held, heldOf([0.0105, -0.0104], 0.00005));
+    expect(isDown(held)).toBe(false);
   });
 });
