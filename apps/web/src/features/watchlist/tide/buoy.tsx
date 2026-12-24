@@ -45,7 +45,10 @@ export const Buoy = memo(
     onArrow: (symbol: string, way: -1 | 1) => void;
     onOpen: (symbol: string) => void;
     open: boolean;
-    /** With the Tab key. Not while a chart lies over the scene: it may be behind it. */
+    /**
+     * With the Tab key. Below 64rem, none is while a chart lies over the scene: which of them
+     * are behind it changes as the page scrolls.
+     */
     reachable: boolean;
     /** It still shows the range from before. */
     stale: boolean;

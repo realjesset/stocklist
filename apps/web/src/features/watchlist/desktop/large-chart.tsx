@@ -26,6 +26,8 @@ const MOST = 96;
 const LAST_LABEL = 93;
 /** Or, where the place of the times is named at the end of the line, into that. */
 const LAST_LABEL_BEFORE_PLACE = 88;
+/** The same on a phone, where that name takes a larger share of the line. */
+const LAST_LABEL_ON_PHONE = 74;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -165,9 +167,10 @@ const Reading = ({
   return (
     <p
       // Moved by as much of its own width as it is across: it ends where the chart does. On a
-      // chart narrower than what it says, it goes on on the next line.
+      // chart narrower than what it says, it goes on on the next line, down over the top of the
+      // chart: what is written above it stays free.
       style={{ left: `${left}%`, transform: `translateX(-${left}%)` }}
-      className="pointer-events-none absolute bottom-1 flex w-max max-w-full flex-wrap gap-x-3 rounded-md bg-foreground px-2.5 py-1 text-sm whitespace-nowrap text-background tabular-nums"
+      className="pointer-events-none absolute top-1 z-10 flex w-max max-w-full flex-wrap gap-x-3 rounded-md bg-foreground px-2.5 py-1 text-sm whitespace-nowrap text-background tabular-nums"
     >
       <span className="opacity-70">{when}</span>
       {figures.map(({ name, text }) => (
@@ -330,7 +333,12 @@ export const LargeChart = ({
             <span
               key={start}
               style={{ left: `${startX(start)}%` }}
-              className="absolute bottom-0 whitespace-nowrap @max-[24rem]:even:hidden"
+              className={cn(
+                "absolute bottom-0 whitespace-nowrap @max-[24rem]:even:hidden",
+                named &&
+                  startX(start) > LAST_LABEL_ON_PHONE &&
+                  "@max-[24rem]:hidden"
+              )}
             >
               {text}
             </span>

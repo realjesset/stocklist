@@ -12,15 +12,18 @@ import type { Floating, Held } from "./float";
  */
 
 export interface Picture extends Held {
-  /** Some changes are still on their way: the average is of the others only. */
+  /**
+   * Some changes are still on their way, or the bars they are counted from could not be fetched:
+   * the average is of the others only.
+   */
   partial: boolean;
   range: Range;
 }
 
 /**
  * The picture after news of the stocks. While another range loads, the whole one from before
- * stays as it was, until every stock has its change over the new one: never some of each. The
- * same object for as long as nothing in it changes.
+ * stays as it was, until every stock has its change over the new one or cannot get it: never
+ * some of each. The same object for as long as nothing in it changes.
  */
 export const pictureOf = (
   before: Picture | undefined,
@@ -31,16 +34,20 @@ export const pictureOf = (
     change: changeIn(stock, range),
     symbol: stock.symbol,
   }));
-  const partial = floating.some(({ change }) => change === undefined);
+  const loading = floating.some(({ change }) => change === undefined);
+  // A day is counted from the prices: bars that failed take nothing from it.
+  const partial =
+    loading || (range !== "1D" && stocks.some(({ failed }) => failed));
   const sameStocks =
     before?.floating.length === floating.length &&
     before.floating.every(
       ({ symbol }, index) => symbol === floating[index]?.symbol
     );
   if (before && sameStocks) {
-    const waits = before.range !== range && partial && !before.partial;
+    const waits = before.range !== range && loading && !before.partial;
     const same =
       before.range === range &&
+      before.partial === partial &&
       before.floating.every(
         ({ change }, index) => change === floating[index]?.change
       );
@@ -52,7 +59,7 @@ export const pictureOf = (
     // Null once all of them are in and none is known, and undefined until then.
     average:
       meanOf(floating.flatMap(({ change }) => change ?? [])) ??
-      (partial ? undefined : null),
+      (loading ? undefined : null),
     floating,
     partial,
     range,

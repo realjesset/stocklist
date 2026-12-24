@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import type { LivePrice } from "@/lib/api/live-prices";
 import type { Bar, Range, Snapshot, StockHistory } from "@/lib/api/queries";
-import { changeOf, toMove } from "@/lib/stocks/figures";
+import { changeFrom, changeOf, toMove } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 import { useEver } from "@/lib/use-ever";
 
@@ -97,7 +97,7 @@ export const NO_CHANGE: Move = { dir: "flat", text: "No change known" };
 const changeAlong = (bars: readonly Bar[] | null) => {
   const first = bars?.at(0);
   const last = bars?.at(-1);
-  return first && last ? last.close / first.open - 1 : null;
+  return first && last ? changeFrom(first.open, last.close) : null;
 };
 
 export const moveOver = (change: number | null) =>
@@ -117,13 +117,13 @@ const changeOver = (
   const end = isAfterBars(range, history, snapshot)
     ? snapshot.price
     : last.close;
-  return end / first.open - 1;
+  return changeFrom(first.open, end);
 };
 
 /**
  * The change of a stock over `range` and no other, as `figuresOf` counts it. Undefined while it
  * loads, which it also does for as long as its bars are those of another range. Null when it is
- * not known: counted from a price of 0, it is not a number either.
+ * not known, as one counted from a price of 0 is not.
  */
 export const changeIn = (
   { history, range: held, snapshot: asked, symbol, trade }: Asked,
@@ -134,11 +134,9 @@ export const changeIn = (
     return undefined;
   }
   const snapshot = withTrade(symbol, asked, trade);
-  const change =
-    day || !history
-      ? changeOf(day ? snapshot : null)
-      : changeOver(range, history, snapshot);
-  return change !== null && Number.isFinite(change) ? change : null;
+  return day || !history
+    ? changeOf(day ? snapshot : null)
+    : changeOver(range, history, snapshot);
 };
 
 export const figuresOf = ({

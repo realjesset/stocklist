@@ -9,6 +9,11 @@ import { shownOf } from "@/lib/stocks/figures";
 export interface Floating {
   /** As a fraction. Null when it is not known, undefined while it loads: both lie on the water. */
   change: number | null | undefined;
+  /**
+   * The side it reads as while `change` is held on the water: 1 for a gain, -1 for a loss. Left
+   * out, it is the side of `change`.
+   */
+  reads?: number;
   symbol: string;
 }
 
@@ -29,6 +34,8 @@ export interface Place {
 export interface Held {
   average: Floating["change"];
   floating: readonly Floating[];
+  /** What the changes are over. Nothing is held from one of these to another. */
+  range?: string;
 }
 
 export interface Settled {
@@ -77,6 +84,8 @@ const MOST_NUDGED = 0.6;
 const WIDE = 48;
 /** Spreads any number of them evenly across, each in the same column for good. */
 const GOLDEN = 0.618034;
+/** Of a column: what the sums of lengths that are no whole pixels may be short by. */
+const HAIR = 0.001;
 
 export const scaleOf = (floating: readonly Floating[]) =>
   Math.max(CALM, ...floating.map(({ change }) => Math.abs(change ?? 0)));
@@ -131,6 +140,8 @@ interface Item {
   /** With the gap around it, in pixels. */
   height: number;
   reach: number;
+  /** 1 over the water, -1 under it, and 0 on it: by its reach, or else by what it reads as. */
+  side: number;
   width: number;
 }
 
@@ -246,7 +257,8 @@ const rowsOf = (reaches: readonly number[], rows: number, columns: number) => {
 /**
  * In rows and columns, or nothing when they do not all fit. What is on the water takes the rows
  * on both sides of it in turn: no row of them is further up than another is down, as it would be
- * for a gain. The line goes by how many there are under it.
+ * for a gain. One that is held there but reads as a gain or a loss is on the side it reads as.
+ * The line goes by how many there are under it.
  */
 const stack = (
   items: readonly Item[],
@@ -256,16 +268,16 @@ const stack = (
 ): { line: number; places: readonly Place[] } | undefined => {
   const side = SIDE * scene.rem;
   const { height = 0, width = 0 } = items.at(0) ?? {};
-  const columns = Math.floor((right - side) / width);
+  const columns = Math.floor((right - side) / width + HAIR);
   if (columns < 1) {
     return items.length === 0 ? { line: lineFor(0), places: [] } : undefined;
   }
   const sunk = new Set(
     items
-      .filter(({ reach }) => reach === 0)
+      .filter((item) => item.side === 0)
       .filter((_, index) => Math.floor(index / columns) % 2 === 1)
   );
-  const isUnder = (item: Item) => item.reach < 0 || sunk.has(item);
+  const isUnder = (item: Item) => item.side < 0 || sunk.has(item);
   const line = lineFor(items.filter(isUnder).length);
   const step = columns === 1 ? 0 : (right - side - width) / (columns - 1);
   const places = new Map<Item, Place>();
@@ -389,16 +401,22 @@ export const settle = (
   const { rem } = scene;
   const most = scaleOf(floating);
   const stocks = floating
-    .map(({ change, symbol }, index) => ({
-      column: ((index + 1) * GOLDEN) % 1,
-      reach: reachOf(change, most),
-      symbol,
-    }))
+    .map(({ change, reads, symbol }, index) => {
+      const reach = reachOf(change, most);
+      return {
+        column: ((index + 1) * GOLDEN) % 1,
+        reach,
+        side: Math.sign(reach) || (reads ?? 0),
+        symbol,
+      };
+    })
     .toSorted((a, b) => Math.abs(b.reach) - Math.abs(a.reach));
+  const high = reachOf(average, most);
   const sun = {
     column: 1,
     height: (SUN + GAP) * rem,
-    reach: reachOf(average, most),
+    reach: high,
+    side: Math.sign(high),
     width: (SUN + GAP) * rem,
   };
   const room = scene.width * (scene.height - FLOOR * rem);
@@ -478,7 +496,17 @@ const sideOf = (change: Floating["change"]) =>
 const isKnown = (change: Floating["change"]) =>
   change !== null && change !== undefined;
 
-/** Too little has changed to send everything somewhere else: the figures say it. */
+/** How many of the round changes it has reached: another number once it is past a line. */
+const bandOf = (change: Floating["change"]) => {
+  const size = Math.abs(shownOf(change ?? 0));
+  return RUNGS.filter((rung) => rung <= size).length;
+};
+
+/**
+ * Too little has changed to send everything somewhere else: the figures say it. Never when a
+ * stock would be left on the other side of a line than its change is, or of the water than it
+ * reads as.
+ */
 export const isCalm = (before: Held, next: Held) => {
   if (
     before.floating.length !== next.floating.length ||
@@ -488,11 +516,13 @@ export const isCalm = (before: Held, next: Held) => {
     return false;
   }
   const most = scaleOf(before.floating);
-  return before.floating.every(({ change, symbol }, index) => {
+  return before.floating.every(({ change, reads, symbol }, index) => {
     const other = next.floating[index];
     return (
       other?.symbol === symbol &&
       sideOf(change) === sideOf(other.change) &&
+      (reads ?? sideOf(change)) === (other.reads ?? sideOf(other.change)) &&
+      bandOf(change) === bandOf(other.change) &&
       isKnown(change) === isKnown(other.change) &&
       Math.abs((change ?? 0) - (other.change ?? 0)) <= most * 0.08
     );
@@ -516,9 +546,10 @@ const steadied = (was: Floating["change"], is: Floating["change"]) => {
 /**
  * What is drawn at its place after `next` came: `held` itself for as long as too little has
  * changed. The weather and the sun go by its average, so they never disagree about the side.
+ * Another range starts from `next` as it is: nothing of the one before says where it belongs.
  */
 export const holdOf = (held: Held | undefined, next: Held): Held => {
-  if (!held) {
+  if (!held || held.range !== next.range) {
     return next;
   }
   const steady = {
@@ -527,9 +558,11 @@ export const holdOf = (held: Held | undefined, next: Held): Held => {
       const was = held.floating[index];
       return {
         change: was?.symbol === symbol ? steadied(was.change, change) : change,
+        reads: sideOf(change),
         symbol,
       };
     }),
+    range: next.range,
   };
   return isCalm(held, steady) ? held : steady;
 };

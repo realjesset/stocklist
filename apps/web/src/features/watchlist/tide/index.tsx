@@ -37,6 +37,9 @@ import { weatherOf } from "./weather";
 const MOTION_MS = 1200;
 /** Left out after it, as in the cards of getting started: what still plays is not a probe. */
 const SETTLE_MS = 600;
+/** As in tide.css: a phone on its side, where the chart is over the right of the page. */
+const ON_ITS_SIDE =
+  "(orientation: landscape) and (height < 34rem) and (width < 64rem)";
 const notHeld = () => false;
 
 const rowOf = (list: HTMLElement | null, symbol: string) =>
@@ -49,6 +52,29 @@ const focusOn = (list: HTMLElement | null, symbol: string) => {
   const row = rowOf(list, symbol);
   row?.querySelector("button")?.focus({ preventScroll: true });
   row?.scrollIntoView({ block: "nearest", inline: "nearest" });
+};
+
+/**
+ * Scrolls the window only as far as it takes to show a stock at `y` in the scene: where it is
+ * going, which it may still be on its way to. With the same room around it as for the focus.
+ */
+const showAt = (list: HTMLElement | null, symbol: string, y: number) => {
+  const row = rowOf(list, symbol);
+  const scene = list?.parentElement;
+  if (!row || !scene) {
+    return;
+  }
+  const { scrollMarginBottom, scrollMarginTop } = getComputedStyle(row);
+  const top = scene.getBoundingClientRect().top + y;
+  const over = top - Number(scrollMarginTop.replace("px", ""));
+  const under =
+    top +
+    row.getBoundingClientRect().height +
+    Number(scrollMarginBottom.replace("px", "")) -
+    window.innerHeight;
+  if (over < 0 || under > 0) {
+    window.scrollBy({ top: over < 0 ? over : Math.min(under, over) });
+  }
 };
 
 /**
@@ -66,6 +92,7 @@ export const Tide = ({
 }: PageProps) => {
   const { mode } = useAppliedTheme();
   const wide = useMediaQuery("(min-width: 64rem)");
+  const onItsSide = useMediaQuery(ON_ITS_SIDE);
   const listRef = useRef<HTMLUListElement>(null);
   const { measure, scene } = useSceneSize();
   // Before the first paint: the stylesheet goes by the tier.
@@ -98,6 +125,8 @@ export const Tide = ({
   const weather = weatherOf(isDown(placed), mode);
 
   const open = stocks.find(({ symbol }) => symbol === chosen);
+  // The chart then lies over the controls at the top: what cannot be seen takes no focus.
+  const covered = onItsSide && open !== undefined;
   const close = () => {
     if (open) {
       focusOn(listRef.current, open.symbol);
@@ -124,14 +153,26 @@ export const Tide = ({
       window.removeEventListener("keydown", listener);
     };
   }, []);
-  // The one that was pressed comes out from behind its chart.
-  useEffect(() => {
-    if (chosen !== undefined) {
-      rowOf(listRef.current, chosen)?.scrollIntoView({ block: "nearest" });
+  // The one that was pressed comes out from behind its chart, and so does the one that the
+  // address opens, once every stock has a change and is sent to its place. Never for a price
+  // after that: a tick does not ask this.
+  const ready =
+    tide !== undefined && floating.every(({ change }) => change !== undefined);
+  const onShow = useEffectEvent((symbol: string) => {
+    const place = tide?.places.get(symbol);
+    if (place) {
+      showAt(listRef.current, symbol, place.y);
     }
-  }, [chosen]);
+  });
+  useEffect(() => {
+    if (ready && chosen !== undefined) {
+      onShow(chosen);
+    }
+  }, [chosen, ready]);
 
-  // Weak devices are found out here too: by the launch, and by every move to other heights.
+  // Weak devices are found out here too, though not by the launch: the monitor judges nothing
+  // in its first seconds, when things still load. It goes by the moves to other heights after
+  // those, and needs several of them.
   const watch = useMotionWatch({
     isHeld: notHeld,
     ms: MOTION_MS,
@@ -208,6 +249,7 @@ export const Tide = ({
           <Link
             to="/getting-started/$step"
             params={{ step: "stocks" }}
+            inert={covered}
             className={cn(
               buttonVariants({ variant: "ghost" }),
               "h-11 px-3 text-base font-bold sm:order-last"
@@ -216,6 +258,7 @@ export const Tide = ({
             Edit
           </Link>
           <RangeChoice
+            inert={covered}
             value={view.range}
             onChange={(next) => {
               onView({ range: next });
@@ -245,7 +288,7 @@ export const Tide = ({
               className="tide-scene absolute inset-x-0 top-0"
             >
               <Water
-                average={overall?.text ?? (average === undefined ? "…" : "–")}
+                average={average === null ? "–" : shortOf(overall, average)}
                 partial={partial}
                 tide={tide}
                 turn={range}

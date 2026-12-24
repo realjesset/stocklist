@@ -50,10 +50,16 @@ export const meanOf = (changes: readonly number[]) =>
     ? undefined
     : changes.reduce((total, change) => total + change, 0) / changes.length;
 
+/** From one price to another, as a fraction. Null from a price of 0: that is no number. */
+export const changeFrom = (from: number, to: number) => {
+  const change = to / from - 1;
+  return Number.isFinite(change) ? change : null;
+};
+
 /** Change since the previous close, as a fraction. Null when either price is unknown. */
 export const changeOf = (snapshot: Snapshot | null | undefined) =>
   snapshot && snapshot.previousClose !== null
-    ? snapshot.price / snapshot.previousClose - 1
+    ? changeFrom(snapshot.previousClose, snapshot.price)
     : null;
 
 export const moveOf = (snapshot: Snapshot | null | undefined): Move => {

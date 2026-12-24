@@ -278,6 +278,32 @@ describe("settle", () => {
     expect(down.line).toBeLessThan(up.line);
   });
 
+  test("has no gain under water and no loss over it when rows of flat ones begin to move", () => {
+    const flat = holdOf(undefined, { average: 0, floating: many(30, () => 0) });
+    expect(settleAround(flat.floating, flat.average, PHONE).stacked).toBe(true);
+    // Too little to leave the water, but each of them reads as a gain or a loss now.
+    const moved = holdOf(flat, {
+      average: 0,
+      floating: many(30, (index) => (index % 3 === 0 ? -0.0001 : 0.0001)),
+    });
+    expect(moved.floating.every(({ change }) => change === 0)).toBe(true);
+    const { line, places, stacked } = settleAround(
+      moved.floating,
+      moved.average,
+      PHONE
+    );
+    expect(stacked).toBe(true);
+    for (const [index, { symbol }] of moved.floating.entries()) {
+      const y = places.get(symbol)?.y ?? Number.NaN;
+      expect(y > line).toBe(index % 3 === 0);
+    }
+  });
+
+  test("ends on a scene too narrow for one column, whatever the text size", () => {
+    const { places } = settle(many(3), { height: 200, rem: 17.04, width: 100 });
+    expect(places.size).toBe(3);
+  });
+
   test("leaves what is not known on the water", () => {
     const { line, places } = settle(
       [
@@ -306,6 +332,15 @@ describe("isCalm", () => {
   });
   test("does not for a large one", () => {
     expect(isCalm(before, heldOf([0.06, 0.001]))).toBe(false);
+  });
+  test("does not for one that gets past a line, however small the move", () => {
+    // 8% of the largest is 0.8%: within it, but from under +1% to over it.
+    const calm = heldOf([0.1, 0.0075]);
+    expect(isCalm(calm, heldOf([0.1, 0.0099]))).toBe(true);
+    expect(isCalm(calm, heldOf([0.1, 0.0125]))).toBe(false);
+    expect(isCalm(heldOf([0.1, -0.0125]), heldOf([0.1, -0.0075]))).toBe(false);
+    // What reads +1.00% is on the line already.
+    expect(isCalm(calm, heldOf([0.1, 0.009996]))).toBe(false);
   });
   test("does not for one that goes under", () => {
     expect(isCalm(before, heldOf([0.04, -0.001]))).toBe(false);
@@ -336,11 +371,36 @@ describe("holdOf", () => {
 
   test("keeps a stock on the water while it ticks between 0.00% and 0.01%", () => {
     let held = holdOf(undefined, heldOf([0.04, 0.00002]));
-    const first = held;
+    const first = settleAround(held.floating, held.average, DESKTOP);
     for (const tick of [-0.00006, -0.00004, 0.00006, -0.0001, 0.00004]) {
       held = holdOf(held, heldOf([0.04, tick]));
+      expect(held.floating[1]?.change).toBe(0);
+      // Nothing is anywhere else for it, and it is the same again for the same tick.
+      const { line, places } = settleAround(
+        held.floating,
+        held.average,
+        DESKTOP
+      );
+      expect(line).toBe(first.line);
+      expect([...places]).toEqual([...first.places]);
+      expect(holdOf(held, heldOf([0.04, tick]))).toBe(held);
     }
-    expect(held).toBe(first);
+  });
+
+  test("starts from the new picture under another range", () => {
+    const day = holdOf(undefined, {
+      ...heldOf([0.04, 0, 0.001], 0),
+      range: "1D",
+    });
+    // Close to the day's, and barely off the water: neither is held against another range.
+    const year = { ...heldOf([0.041, -0.0001, 0.001], -0.0001), range: "1Y" };
+    const placed = holdOf(day, year);
+    expect(placed).toBe(year);
+    expect(isDown(placed)).toBe(true);
+    // Under the same one it is.
+    const same = holdOf(day, { ...year, range: "1D" });
+    expect(same.floating[1]?.change).toBe(0);
+    expect(isDown(same)).toBe(false);
   });
 
   test("sends it under once it is clearly down, and back when it reads 0.00%", () => {

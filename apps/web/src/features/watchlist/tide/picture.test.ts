@@ -17,6 +17,7 @@ const stockOf = (
   range: Range,
   { open = 80, price = 110 }: { open?: number; price?: number } = {}
 ): Holding => ({
+  failed: false,
   history: {
     bars: [
       { close: 90, high: 95, low: 75, open, time: NOW - 30 * DAY },
@@ -34,6 +35,13 @@ const stockOf = (
 
 /** Its block of bars has not come: nothing is known but the price. */
 const waiting = (stock: Holding): Holding => ({ ...stock, history: undefined });
+
+/** Its block could not be fetched. */
+const lost = (stock: Holding): Holding => ({
+  ...stock,
+  failed: true,
+  history: null,
+});
 
 describe("changeIn", () => {
   test("is the change that the rows and the chart show, over every range", () => {
@@ -64,6 +72,20 @@ describe("changeIn", () => {
       snapshot: { previousClose: 0, price: 0, symbol: "A", time: NOW },
     };
     expect(changeIn(free, "1D")).toBeNull();
+  });
+
+  test("is not known in the chart of such a stock either", () => {
+    const year = figuresOf(stockOf("A", "1Y", { open: 0 }));
+    expect(year.change).toBeNull();
+    expect(year.move).toBe(NO_CHANGE);
+    for (const price of [0, 110]) {
+      const day = figuresOf({
+        ...stockOf("A", "1D"),
+        snapshot: { previousClose: 0, price, symbol: "A", time: NOW },
+      });
+      expect(day.change).toBeNull();
+      expect(day.move).toBe(NO_CHANGE);
+    }
   });
 });
 
@@ -117,6 +139,44 @@ describe("pictureOf", () => {
       false,
       true,
     ]);
+  });
+
+  test("has no final average while bars that it is counted from failed", () => {
+    const before = pictureOf(undefined, "1D", day);
+    // Still on its way: the day stays.
+    const coming = [
+      stockOf("A", "1Y"),
+      lost(stockOf("B", "1Y")),
+      waiting(stockOf("C", "1Y")),
+    ];
+    expect(pictureOf(before, "1Y", coming)).toBe(before);
+    // All that will come has: the year is shown, and its average is of two of the three.
+    const some = [...coming.slice(0, 2), stockOf("C", "1Y")];
+    const failed = pictureOf(before, "1Y", some);
+    expect(failed.range).toBe("1Y");
+    expect(failed.partial).toBe(true);
+    expect(failed.floating[1]?.change).toBeNull();
+    expect(failed.average).toBe(figuresOf(stockOf("A", "1Y")).change ?? 0);
+    expect(pictureOf(failed, "1Y", [...some])).toBe(failed);
+    // With none of them it is not known, and not on its way.
+    const none = pictureOf(failed, "1Y", some.map(lost));
+    expect(none.partial).toBe(true);
+    expect(none.average).toBeNull();
+    // Asked again: it loads, and then it is whole.
+    const again = pictureOf(failed, "1Y", [
+      some[0] ?? stockOf("A", "1Y"),
+      waiting(stockOf("B", "1Y")),
+      some[2] ?? stockOf("C", "1Y"),
+    ]);
+    expect(again.floating[1]?.change).toBeUndefined();
+    const whole = pictureOf(
+      again,
+      "1Y",
+      symbols.map((symbol) => stockOf(symbol, "1Y"))
+    );
+    expect(whole.partial).toBe(false);
+    // A day is counted from the prices: the bars take nothing from it.
+    expect(pictureOf(undefined, "1D", day.map(lost)).partial).toBe(false);
   });
 
   test("tells nothing known from still loading", () => {

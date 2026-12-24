@@ -176,9 +176,13 @@
 .tide-chart {
   min-height: 10rem;
 }
-/* Under the chart that lies over the bottom, the page goes on: what it hides can be scrolled up. */
+/*
+ * Under the chart that lies over the bottom, the scene goes on: what it hides can be scrolled up.
+ * It is on the scene itself, which is laid over its section: the room that was measured stays.
+ */
 @media (width < 64rem) {
-  .tide[data-open] {
+  .tide[data-open] .tide-scene {
+    box-sizing: content-box;
     padding-bottom: min(30rem, 64svh);
   }
   .tide[data-open] .tide-place {
@@ -213,7 +217,7 @@
     height: auto;
     border-radius: 1.5rem 1.5rem 0 0;
   }
-  .tide[data-open] {
+  .tide[data-open] .tide-scene {
     padding-bottom: 0;
   }
   .tide[data-open] .tide-place {
@@ -222,14 +226,21 @@
 }
 
 /*
- * Lower tiers (`lib/effects/quality.ts`): `mid` changes the weather at once and without
- * splashes, and `low` has no spring, no delays and a sea that stays still.
+ * Lower tiers (`lib/effects/quality.ts`): `mid` changes the weather at once, without splashes,
+ * and has the stocks set off together, so that all of it is over sooner. `low` has no spring
+ * either, and a sea that stays still.
  */
 :is([data-effects="mid"], [data-effects="low"]) .tide {
   transition: none;
 }
 :is([data-effects="mid"], [data-effects="low"]) .tide-splash {
   display: none;
+}
+[data-effects="mid"] .tide-place {
+  transition-delay: 0s;
+}
+[data-effects="mid"] .tide-buoy {
+  animation-delay: 0s;
 }
 [data-effects="low"] .tide-place {
   transition: transform 260ms ease-out;
