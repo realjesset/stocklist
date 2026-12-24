@@ -30,14 +30,14 @@
           localStorage.getItem("stocklist-theme") ?? "{}"
         );
         document.documentElement.dataset.skin =
-          saved.skin === "classic" ? "classic" : "orbit";
+          saved.skin === "orbit" ? "orbit" : "classic";
         document.documentElement.classList.toggle(
           "dark",
           saved.mode === "dark"
         );
       } catch {
         // Storage is blocked or holds something else: the default theme it is.
-        document.documentElement.dataset.skin = "orbit";
+        document.documentElement.dataset.skin = "classic";
       }
       const { skin } = document.documentElement.dataset;
       for (const link of document.querySelectorAll(
