@@ -1,13 +1,14 @@
 import { keepInMemory } from "../lib/keep-in-memory";
 import type { Stock } from "../providers/contract";
+import { toSearchable } from "./search-words";
+import type { Searchable } from "./search-words";
 import { shortName } from "./short-name";
 
 const HOUR_MS = 60 * 60 * 1000;
 
 /** A stock under the short name the API gives it. */
 export interface ListedStock extends Stock {
-  /** The provider's name for it, which search looks in as well. */
-  fullName: string;
+  searchable: Searchable;
 }
 
 /** The part of a listed stock that the API answers with. */
@@ -39,11 +40,10 @@ export const createDirectory = (load: () => Promise<Stock[]>): ListStocks =>
     async () => {
       const stocks = await load();
       return stocks
-        .map((stock) => ({
-          ...stock,
-          fullName: stock.name,
-          name: shortName(stock),
-        }))
+        .map((stock) => {
+          const name = shortName(stock);
+          return { ...stock, name, searchable: toSearchable(stock, name) };
+        })
         .toSorted(bySymbol);
     },
     { freshMs: HOUR_MS, name: "the stock list" }
