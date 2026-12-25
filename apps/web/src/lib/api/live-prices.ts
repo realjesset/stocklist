@@ -1,4 +1,4 @@
-import { useEffect, useId, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useSyncExternalStore } from "react";
 
 import { client } from "./client";
 
@@ -205,11 +205,8 @@ const update = () => {
   watch.follow([...new Set([...followed.values()].flat())]);
 };
 
-/**
- * Follows the symbols, which may change at any time. Returns the last trade heard of each one,
- * also of those that are no longer followed.
- */
-export const useLivePrices = (symbols: readonly string[]) => {
+/** Follows the symbols, which may change at any time. */
+const useFollowed = (symbols: readonly string[]) => {
   const id = useId();
 
   useEffect(() => {
@@ -224,6 +221,23 @@ export const useLivePrices = (symbols: readonly string[]) => {
     },
     [id]
   );
+};
 
+/**
+ * Follows the symbols. Returns the last trade heard of each one, also of those that are no longer
+ * followed.
+ */
+export const useLivePrices = (symbols: readonly string[]) => {
+  useFollowed(symbols);
   return useSyncExternalStore(subscribe, getPrices);
+};
+
+const NO_SYMBOLS: readonly string[] = [];
+
+/** The last trade heard of one stock, which is only followed when it says so. */
+export const useLivePrice = (symbol: string, isFollowed: boolean) => {
+  useFollowed(
+    useMemo(() => (isFollowed ? [symbol] : NO_SYMBOLS), [isFollowed, symbol])
+  );
+  return useSyncExternalStore(subscribe, () => lastPrices.get(symbol));
 };

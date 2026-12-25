@@ -5,7 +5,8 @@
 .stock-drawer {
   /* As much of it as is below the window, for when it is pulled up past its place. */
   --below: 3rem;
-  max-height: calc(100dvh - min(3rem, 6dvh) + var(--below));
+  --tallest: calc(100dvh - min(3rem, 6dvh) + var(--below));
+  max-height: var(--tallest);
   margin-bottom: calc(-1 * var(--below));
   padding-bottom: var(--below);
   transform: translateY(var(--drawer-swipe-movement-y));
@@ -14,6 +15,10 @@
 /* The outline that everything in the orbit skin has. */
 [data-skin="orbit"] .stock-drawer {
   box-shadow: 0 0 0 2px var(--foreground);
+}
+/* All pages are as high, whatever is on them. */
+.stock-drawer[data-paged] {
+  height: var(--tallest);
 }
 .stock-drawer[data-swiping] {
   transition-duration: 0ms;

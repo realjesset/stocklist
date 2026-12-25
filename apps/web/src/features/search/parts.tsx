@@ -7,9 +7,10 @@ import type { ComponentProps } from "react";
 
 import { Button } from "@/components/ui/button";
 
+import { SEARCH_FIELD_ID } from "./field";
 import { Key } from "./key";
 import type { Results } from "./results";
-import { MOD, SEARCH_FIELD_ID } from "./shortcut";
+import { MOD } from "./shortcut";
 
 /* What the search of every skin is put together from. */
 

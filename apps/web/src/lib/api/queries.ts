@@ -58,9 +58,13 @@ const ROUTES = {
 };
 
 /**
- * What a route has said of these symbols in answers for others, the latest of each. It stands in
- * until their own answer is here: one stock more on the watchlist, or one opened from the search,
- * does not start from nothing. It can lack some of them.
+ * What a route has said of these symbols in answers for others, the latest of each, and when it
+ * said the oldest of that. It can lack some of them.
+ *
+ * - With all of them, it is as good as an answer of their own (`initialData`): a stock that is
+ *   opened from the watchlist is not asked for again until what the list has is stale.
+ * - With some, it stands in until their own is here (`placeholderData`): one stock more on the
+ *   watchlist does not start from nothing.
  */
 const knownOf = <Answer, Item extends { symbol: string }>(
   answers: readonly [QueryKey, Answer | undefined][],
@@ -68,22 +72,45 @@ const knownOf = <Answer, Item extends { symbol: string }>(
   symbols: readonly string[]
 ) => {
   const wanted = new Set(symbols);
-  const known = new Map<string, Item>();
+  const known = new Map<string, { at: number; item: Item }>();
   const byAge = answers
     .map(([key, answer]) => ({
       answer,
       at: queryClient.getQueryState(key)?.dataUpdatedAt ?? 0,
     }))
     .toSorted((a, b) => a.at - b.at);
-  for (const { answer } of byAge) {
+  for (const { answer, at } of byAge) {
     for (const item of answer === undefined ? [] : itemsIn(answer)) {
       if (wanted.has(item.symbol)) {
-        known.set(item.symbol, item);
+        known.set(item.symbol, { at, item });
       }
     }
   }
-  return known.size === 0 ? undefined : [...known.values()];
+  const found = [...known.values()];
+  return found.length === 0
+    ? undefined
+    : {
+        at: Math.min(...found.map(({ at }) => at)),
+        isAll: known.size === wanted.size,
+        items: found.map(({ item }) => item),
+      };
 };
+
+/** What a query starts with, from what its route has said in answers for others. */
+const startingFrom = <Answer, Item>(
+  find: () => { at: number; isAll: boolean; items: Item[] } | undefined,
+  answerOf: (items: Item[]) => Answer
+) => ({
+  initialData: () => {
+    const known = find();
+    return known?.isAll === true ? answerOf(known.items) : undefined;
+  },
+  initialDataUpdatedAt: () => find()?.at,
+  placeholderData: () => {
+    const known = find();
+    return known && answerOf(known.items);
+  },
+});
 
 /** The categories in the order to show them, each with its stocks. The lists change once a day. */
 export const categoriesQuery = helpers.api.categories.get.queryOptions(
@@ -104,15 +131,16 @@ export const stocksBySymbolsQuery = (symbols: readonly string[]) =>
     { query: { limit: 200, symbols: joined(symbols) } },
     {
       enabled: symbols.length > 0,
-      placeholderData: () => {
-        const known = knownOf(
-          queryClient.getQueriesData<StockPage>({ queryKey: ROUTES.stocks }),
-          ({ stocks }) => stocks,
-          symbols
-        );
-        return known && { stocks: known, total: known.length };
-      },
       staleTime: 60 * MINUTE_MS,
+      ...startingFrom(
+        () =>
+          knownOf(
+            queryClient.getQueriesData<StockPage>({ queryKey: ROUTES.stocks }),
+            ({ stocks }) => stocks,
+            symbols
+          ),
+        (stocks) => ({ stocks, total: stocks.length })
+      ),
     }
   );
 
@@ -138,20 +166,30 @@ export const snapshotsQuery = (symbols: readonly string[]) =>
     {
       enabled: symbols.length > 0,
       staleTime: MINUTE_MS,
-      placeholderData: () =>
-        knownOf(
-          queryClient.getQueriesData<Snapshot[]>({
-            queryKey: ROUTES.snapshots,
-          }),
-          (answer) => answer,
-          symbols
-        ),
+      ...startingFrom(
+        () =>
+          knownOf(
+            queryClient.getQueriesData<Snapshot[]>({
+              queryKey: ROUTES.snapshots,
+            }),
+            (answer) => answer,
+            symbols
+          ),
+        (snapshots) => snapshots
+      ),
       // Until there is a first answer, trying again is up to the page.
       refetchInterval: ({ state }) =>
         state.data === undefined && state.status === "error"
           ? false
           : MINUTE_MS,
     }
+  );
+
+const findBars = (symbols: readonly string[], range: Range) =>
+  knownOf(
+    queryClient.getQueriesData<History>({ queryKey: ROUTES.history }),
+    (answer) => (answer.range === range ? answer.stocks : []),
+    symbols
   );
 
 /**
@@ -163,7 +201,13 @@ export const historyQuery = (symbols: readonly string[], range: Range) =>
     { query: { range, symbols: joined(symbols) } },
     {
       enabled: symbols.length > 0,
+      // The ranges that are loaded ahead are there for whoever comes back to the page too.
+      gcTime: 30 * MINUTE_MS,
       staleTime: 5 * MINUTE_MS,
+      ...startingFrom(
+        () => findBars(symbols, range),
+        (stocks): History => ({ range, stocks })
+      ),
       refetchInterval: ({ state }) =>
         state.data === undefined && state.status === "error"
           ? false
@@ -176,12 +220,8 @@ export const knownHistory = (
   symbols: readonly string[],
   range: Range
 ): History | undefined => {
-  const stocks = knownOf(
-    queryClient.getQueriesData<History>({ queryKey: ROUTES.history }),
-    (answer) => (answer.range === range ? answer.stocks : []),
-    symbols
-  );
-  return stocks && { range, stocks };
+  const known = findBars(symbols, range);
+  return known && { range, stocks: known.items };
 };
 
 /** The past week's news about up to 200 stocks, newest first and page after page. */

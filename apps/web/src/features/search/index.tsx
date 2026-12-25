@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef } from "react";
 
 import { ToWatchlist } from "@/components/to-watchlist";
@@ -6,7 +7,6 @@ import type { Stock } from "@/lib/api/queries";
 import { useAppliedTheme } from "@/lib/theme/store";
 
 import { Dive } from "./dive";
-import { takeAwaitedField } from "./shortcut";
 import { StockSearch } from "./stock-search";
 import { remember } from "./suggestions";
 
@@ -14,15 +14,15 @@ import { remember } from "./suggestions";
 export const Search = () => {
   const { open } = useOpenStock();
   const isDive = useAppliedTheme().skin === "orbit";
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // On a touch screen, the keyboard would cover what the page has to offer before any typing.
+  // Whoever comes here is about to type, unless a link has a stock open over the page.
   useEffect(() => {
-    const isAwaited = takeAwaitedField();
-    if (isAwaited || window.matchMedia("(pointer: fine)").matches) {
+    if (router.state.location.search.stock === undefined) {
       inputRef.current?.focus();
     }
-  }, []);
+  }, [router]);
 
   const onOpen = useCallback(
     (stock: Stock) => {

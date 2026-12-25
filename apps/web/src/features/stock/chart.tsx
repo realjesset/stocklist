@@ -1,9 +1,11 @@
 import { cn } from "cn";
+import { useMemo } from "react";
 
-import type { Bar } from "@/lib/api/queries";
+import type { Bar, Range } from "@/lib/api/queries";
 import { toneOf } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 
+import { Curve } from "./curve";
 import type { Point } from "./figures";
 import type { ChartKind } from "./view";
 
@@ -56,35 +58,21 @@ const scaleOf = (lows: readonly number[], highs: readonly number[]) => {
       : round(SIZE - EDGE - ((price - low) / spread) * (SIZE - 2 * EDGE));
 };
 
-const Line = ({ bars, move }: { bars: readonly Bar[]; move: Move }) => {
-  const closes = bars.map(({ close }) => close);
-  const y = scaleOf(closes, closes);
-  // A single price is a level line.
-  const levels = closes.length === 1 ? [...closes, ...closes] : closes;
-  const line = levels
-    .map(
-      (close, index) =>
-        `${round((index / (levels.length - 1)) * SIZE)} ${y(close)}`
-    )
-    .join("L");
+const Line = ({
+  bars,
+  move,
+  range,
+}: {
+  bars: readonly Bar[];
+  move: Move;
+  range: Range;
+}) => {
+  const levels = useMemo(() => {
+    const closes = bars.map(({ close }) => close);
+    return closes.map(scaleOf(closes, closes));
+  }, [bars]);
 
-  return (
-    <>
-      <path
-        d={`M${line}L${SIZE} ${SIZE}L0 ${SIZE}Z`}
-        fill={`url(#chart-fade-${move.dir})`}
-      />
-      <path
-        d={`M${line}`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </>
-  );
+  return <Curve levels={levels} move={move} range={range} width={1.75} />;
 };
 
 /** Puts neighbours together until there are few enough to tell apart. */
@@ -178,6 +166,7 @@ export const Chart = ({
   kind,
   most = 24,
   move,
+  range,
 }: {
   bars: readonly Bar[];
   className?: string;
@@ -185,6 +174,8 @@ export const Chart = ({
   /** The most candles there is room for. */
   most?: number;
   move: Move;
+  /** What the bars cover. */
+  range: Range;
 }) => (
   <svg
     aria-hidden="true"
@@ -193,7 +184,7 @@ export const Chart = ({
     className={cn("block overflow-visible", toneOf(move), className)}
   >
     {kind === "line" ? (
-      <Line bars={bars} move={move} />
+      <Line bars={bars} move={move} range={range} />
     ) : (
       <Candles bars={bars} most={most} />
     )}

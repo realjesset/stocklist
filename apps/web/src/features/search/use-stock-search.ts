@@ -13,6 +13,7 @@ import type { ComponentProps } from "react";
 import type { Stock } from "@/lib/api/queries";
 import { isFull, toggleSymbol, useWatchlist } from "@/lib/watchlist/store";
 
+import { readTypedAhead } from "./field";
 import { useResults } from "./results";
 import { useSuggestions } from "./suggestions";
 import type { Group } from "./suggestions";
@@ -26,7 +27,7 @@ const symbolOf = ({ symbol }: Stock) => symbol;
 
 /** All that the search does, for each skin to draw in its own way. */
 export const useStockSearch = (onOpen: (stock: Stock) => void) => {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(readTypedAhead);
   const [highlighted, setHighlighted] = useState<Stock>();
   const { symbols } = useWatchlist();
   const suggestions = useSuggestions();

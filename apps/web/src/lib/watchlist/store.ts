@@ -17,7 +17,7 @@ export interface Watchlist {
   readonly categories: readonly string[];
   /** Getting started was finished or skipped at some point. */
   readonly done: boolean;
-  /** Newest first. The watchlist page puts them in its own order. */
+  /** Newest first. `inOrder` is how they are shown. */
   readonly symbols: readonly string[];
 }
 
@@ -144,6 +144,9 @@ export const subscribeWatchlist = (listener: () => void) => {
 export const useWatchlist = () =>
   useSyncExternalStore(subscribeWatchlist, getWatchlist);
 
+/** From A to Z: the order of the list, of the requests for it, and of the pages in the drawer. */
+export const inOrder = (symbols: readonly string[]) => symbols.toSorted();
+
 export const toggleCategory = (id: string) => {
   // On top of what another tab may have saved a moment ago.
   refresh();
@@ -160,24 +163,39 @@ export const toggleCategory = (id: string) => {
 export const isFull = (symbols: readonly string[]) =>
   symbols.length >= MOST_SYMBOLS;
 
-/**
- * Puts the symbol first, unless the watchlist is full, or takes it off. Returns whether it is on
- * the watchlist now.
- */
-export const toggleSymbol = (symbol: string) => {
+/** Puts symbols on the watchlist, one after the other, each at its place. Not once it is full. */
+export const putSymbols = (
+  places: readonly { at: number; symbol: string }[]
+) => {
+  refresh();
+  let { symbols } = state;
+  for (const { at, symbol } of places) {
+    if (!symbols.includes(symbol) && !isFull(symbols)) {
+      symbols = symbols.toSpliced(at, 0, symbol);
+    }
+  }
+  if (symbols !== state.symbols) {
+    save({ ...state, symbols });
+  }
+};
+
+/** Takes the symbol off the watchlist. Returns where it was, or -1 if it was not on it. */
+export const removeSymbol = (symbol: string) => {
   refresh();
   const { symbols } = state;
-  const isOn = symbols.includes(symbol);
-  if (!isOn && isFull(symbols)) {
-    return false;
+  const at = symbols.indexOf(symbol);
+  if (at !== -1) {
+    save({ ...state, symbols: symbols.toSpliced(at, 1) });
   }
-  save({
-    ...state,
-    symbols: isOn
-      ? symbols.filter((held) => held !== symbol)
-      : [symbol, ...symbols],
-  });
-  return !isOn;
+  return at;
+};
+
+/** Puts the symbol first, or takes it off. Returns whether it is on the watchlist now. */
+export const toggleSymbol = (symbol: string) => {
+  if (removeSymbol(symbol) === -1) {
+    putSymbols([{ at: 0, symbol }]);
+  }
+  return state.symbols.includes(symbol);
 };
 
 /** Finished or skipped: either way, what was picked stays. */

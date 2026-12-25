@@ -6,9 +6,14 @@ import { NO_CHANGE } from "@/features/stock/figures";
 import type { Figures } from "@/features/stock/figures";
 import { ChartWait } from "@/features/stock/parts";
 import type { ChartKind } from "@/features/stock/view";
+import type { Range } from "@/lib/api/queries";
 import { priceOf, toneOf } from "@/lib/stocks/figures";
 
 /* What a row has in both layouts. The space each takes is up to the layout. */
+
+/** What still shows the range from before, once that takes longer than a moment. */
+const staleInRow =
+  "transition-opacity duration-200 group-data-stale/row:opacity-50 group-data-stale/row:delay-300 motion-reduce:transition-none";
 
 export const SmallChart = ({
   className,
@@ -16,6 +21,7 @@ export const SmallChart = ({
   kind,
   most,
   near,
+  range,
 }: {
   className?: string;
   figures: Figures;
@@ -24,14 +30,16 @@ export const SmallChart = ({
   most: number;
   /** Off the page, nothing is drawn: another range or kind of chart would redraw all of them. */
   near: boolean;
+  range: Range;
 }) => (
-  <span className={cn("relative grid h-9 shrink-0", className)}>
+  <span className={cn("relative grid h-9 shrink-0", staleInRow, className)}>
     {near && bars && drawn && (
       <Chart
         bars={bars}
         kind={kind}
         most={most}
         move={drawn}
+        range={range}
         // Out of the flow: its own proportions would make the row taller.
         className={cn("absolute inset-0 size-full", waited && over)}
       />
@@ -68,7 +76,7 @@ export const PriceAndMove = ({
       )}
     </span>
     {snapshot !== null && (
-      <span className={cn("text-sm", move && toneOf(move))}>
+      <span className={cn("text-sm", staleInRow, move && toneOf(move))}>
         {move === NO_CHANGE && (
           <>
             <span aria-hidden="true">–</span>

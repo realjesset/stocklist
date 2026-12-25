@@ -1,5 +1,5 @@
 import { treaty } from "@elysiajs/eden";
-import type { App } from "@stocklist/api";
+import type { App } from "@slopwatch/api";
 import { createTreatyQuery } from "treaty-query";
 
 /**

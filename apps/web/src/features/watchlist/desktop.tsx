@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 
-import { buttonVariants } from "@/components/ui/button";
 import { SearchButton } from "@/features/search/button";
 import { StockPane } from "@/features/stock/pane";
 import { RANGE_NAMES } from "@/features/stock/view";
@@ -35,44 +34,41 @@ export const Desktop = ({
     >
       <SearchButton />
     </div>
-    <header className="col-start-1 row-start-1 pt-24 pr-3 pb-5 pl-10 max-xl:pl-6">
-      {stocks.length > 0 && (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-muted-foreground">{RANGE_NAMES["1D"]}</p>
-          <Link
-            to="/getting-started/$step"
-            params={{ step: "stocks" }}
-            className={cn(
-              buttonVariants({ variant: "ghost" }),
-              "-my-2 h-11 px-2 text-base font-medium"
-            )}
-          >
-            Edit
-          </Link>
-        </div>
-      )}
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="mt-1 font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance outline-hidden"
+    <header className="col-start-1 row-start-1 pt-24 pr-3 pl-10 max-xl:pl-6">
+      {/* How the stocks are doing is only shown by the orbit skin: the classic one starts with
+          the list. That there are none, both say. */}
+      <div
+        className={cn(
+          "mb-5",
+          stocks.length > 0 && "sr-only orbit:not-sr-only orbit:mb-5"
+        )}
       >
-        {stocks.length === 0
-          ? "Nothing on your watchlist yet"
-          : headlineOf(overall)}
-      </h1>
-      {overall && (
-        <p className="mt-2 text-muted-foreground">
-          <span
-            className={cn(
-              "mr-2 text-2xl font-medium tabular-nums",
-              toneOf(overall)
-            )}
-          >
-            {overall.text}
-          </span>
-          {stocks.length > 1 && "on average"}
-        </p>
-      )}
+        {stocks.length > 0 && (
+          <p className="text-muted-foreground">{RANGE_NAMES["1D"]}</p>
+        )}
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="mt-1 font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance outline-hidden"
+        >
+          {stocks.length === 0
+            ? "Nothing on your watchlist yet"
+            : headlineOf(overall)}
+        </h1>
+        {overall && (
+          <p className="mt-2 text-muted-foreground">
+            <span
+              className={cn(
+                "mr-2 text-2xl font-medium tabular-nums",
+                toneOf(overall)
+              )}
+            >
+              {overall.text}
+            </span>
+            {stocks.length > 1 && "on average"}
+          </p>
+        )}
+      </div>
     </header>
 
     {/* The stock comes before the list, so that the keyboard reaches its chart without going

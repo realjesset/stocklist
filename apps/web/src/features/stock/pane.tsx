@@ -10,7 +10,7 @@ import { Facts } from "./facts";
 import { useFigures } from "./figures";
 import { Incomplete } from "./parts";
 import type { Holding } from "./stocks";
-import { OPEN_STOCK_ID } from "./view";
+import { OPEN_CHART_ID, OPEN_STOCK_ID } from "./view";
 import type { View } from "./view";
 
 /** The arrow keys go through the list. A stock that is only passed is not worth its news. */
@@ -47,7 +47,7 @@ export const StockPane = ({
   return (
     <section
       aria-labelledby={OPEN_STOCK_ID}
-      className={cn("h-svh overflow-y-auto overscroll-contain", className)}
+      className={cn("h-svh overflow-y-auto overscroll-y-none", className)}
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-6 bg-card px-10 pt-6 pb-2 max-xl:px-6">
         <StockName id={OPEN_STOCK_ID} name={name} symbol={symbol} />
@@ -93,11 +93,12 @@ export const StockPane = ({
             <div
               className={cn(
                 "flex min-h-0 flex-1 flex-col transition-opacity duration-200 motion-reduce:transition-none",
-                // It still shows the range from before.
-                range !== view.range && "opacity-50"
+                // It still shows the range from before, and that takes longer than a moment.
+                range !== view.range && "opacity-50 delay-300"
               )}
             >
               <StockChart
+                id={OPEN_CHART_ID}
                 figures={figures}
                 kind={view.chart}
                 range={range}
