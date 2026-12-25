@@ -10,6 +10,7 @@ import { Desktop } from "./desktop";
 import { EmptyWatchlist } from "./empty";
 import { inOrder, useHoldings } from "./holdings";
 import { Phone } from "./phone";
+import { RemovedStatus } from "./swipe/undo-bar";
 
 /** The home page of someone who has picked: how their stocks are doing. */
 export const Watchlist = () => {
@@ -43,28 +44,38 @@ export const Watchlist = () => {
   });
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // Coming from another page, what was pressed there is gone and nothing has the focus.
+  const isEmpty = symbols.length === 0 && chosen === undefined;
+  const wasEmptyRef = useRef(isEmpty);
+
+  // Coming from another page, or with the last stock gone or the first one back, what was
+  // pressed is gone and nothing has the focus.
   useEffect(() => {
+    const isOther = wasEmptyRef.current !== isEmpty;
+    wasEmptyRef.current = isEmpty;
     if (
       document.activeElement === document.body &&
-      router.history.canGoBack()
+      (isOther || router.history.canGoBack())
     ) {
       headingRef.current?.focus({ preventScroll: true });
     }
-  }, [router]);
+  }, [isEmpty, router]);
 
-  if (symbols.length === 0 && chosen === undefined) {
-    return <EmptyWatchlist />;
-  }
   return (
-    <Layout
-      chosen={chosen}
-      coverRef={cover.measure}
-      headingRef={headingRef}
-      holdings={holdings}
-      onChoose={open}
-      onView={onView}
-      view={view}
-    />
+    <>
+      <RemovedStatus />
+      {isEmpty ? (
+        <EmptyWatchlist headingRef={headingRef} />
+      ) : (
+        <Layout
+          chosen={chosen}
+          coverRef={cover.measure}
+          headingRef={headingRef}
+          holdings={holdings}
+          onChoose={open}
+          onView={onView}
+          view={view}
+        />
+      )}
+    </>
   );
 };

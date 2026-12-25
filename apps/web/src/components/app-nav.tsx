@@ -5,11 +5,21 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link, useLocation } from "@tanstack/react-router";
+import type { MouseEvent } from "react";
+
+import { focusSearchField } from "@/features/search/field";
+
+const onSearch = ({ altKey, ctrlKey, metaKey, shiftKey }: MouseEvent) => {
+  // With one of these, the browser does something else with the link.
+  if (!altKey && !ctrlKey && !metaKey && !shiftKey) {
+    focusSearchField();
+  }
+};
 
 const PLACES = [
-  { icon: Home01Icon, name: "Home", to: "/watchlist" },
-  { icon: Search01Icon, name: "Search", to: "/search" },
-  { icon: News01Icon, name: "News", to: "/news" },
+  { icon: Home01Icon, name: "Home", onClick: undefined, to: "/watchlist" },
+  { icon: Search01Icon, name: "Search", onClick: onSearch, to: "/search" },
+  { icon: News01Icon, name: "News", onClick: undefined, to: "/news" },
 ] as const;
 
 /**
@@ -31,13 +41,14 @@ export const AppNav = () => {
       className="fixed bottom-[calc(0.625rem+env(safe-area-inset-bottom))] left-[min(50%,calc(100%-12.1875rem-env(safe-area-inset-right)))] z-50 w-[clamp(9.375rem,calc(100%-15rem-2*env(safe-area-inset-right)),15rem)] -translate-x-1/2 rounded-full bg-primary p-1.5 text-primary-foreground shadow-lg lg:hidden"
     >
       <div className="relative grid grid-cols-3">
-        {PLACES.map(({ icon, name, to }) => (
+        {PLACES.map(({ icon, name, onClick, to }) => (
           <Link
             key={to}
             to={to}
             // The page is what counts, whatever its charts are set to.
             activeOptions={{ includeSearch: false }}
             aria-label={name}
+            onClick={onClick}
             className="group grid h-13 place-items-center rounded-full pb-1 outline-hidden transition-[scale] duration-150 focus-visible:ring-3 focus-visible:ring-primary-foreground/70 active:scale-90 motion-reduce:transition-none"
           >
             <HugeiconsIcon

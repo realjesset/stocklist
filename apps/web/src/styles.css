@@ -349,7 +349,9 @@ html[data-theme-fx] [data-theme-switcher] {
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    /* A large window has parts that stay in place while the rest scrolls. Without this, some
+       browsers let all of them bounce at the ends of the page. */
+    @apply font-sans lg:overscroll-y-none;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {

@@ -1,5 +1,5 @@
 {
-  "name": "@stocklist/tsconfig",
+  "name": "@slopwatch/tsconfig",
   "version": "0.0.0",
   "private": true,
   "files": [

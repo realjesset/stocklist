@@ -160,24 +160,39 @@ export const toggleCategory = (id: string) => {
 export const isFull = (symbols: readonly string[]) =>
   symbols.length >= MOST_SYMBOLS;
 
-/**
- * Puts the symbol first, unless the watchlist is full, or takes it off. Returns whether it is on
- * the watchlist now.
- */
-export const toggleSymbol = (symbol: string) => {
+/** Puts symbols on the watchlist, one after the other, each at its place. Not once it is full. */
+export const putSymbols = (
+  places: readonly { at: number; symbol: string }[]
+) => {
+  refresh();
+  let { symbols } = state;
+  for (const { at, symbol } of places) {
+    if (!symbols.includes(symbol) && !isFull(symbols)) {
+      symbols = symbols.toSpliced(at, 0, symbol);
+    }
+  }
+  if (symbols !== state.symbols) {
+    save({ ...state, symbols });
+  }
+};
+
+/** Takes the symbol off the watchlist. Returns where it was, or -1 if it was not on it. */
+export const removeSymbol = (symbol: string) => {
   refresh();
   const { symbols } = state;
-  const isOn = symbols.includes(symbol);
-  if (!isOn && isFull(symbols)) {
-    return false;
+  const at = symbols.indexOf(symbol);
+  if (at !== -1) {
+    save({ ...state, symbols: symbols.toSpliced(at, 1) });
   }
-  save({
-    ...state,
-    symbols: isOn
-      ? symbols.filter((held) => held !== symbol)
-      : [symbol, ...symbols],
-  });
-  return !isOn;
+  return at;
+};
+
+/** Puts the symbol first, or takes it off. Returns whether it is on the watchlist now. */
+export const toggleSymbol = (symbol: string) => {
+  if (removeSymbol(symbol) === -1) {
+    putSymbols([{ at: 0, symbol }]);
+  }
+  return state.symbols.includes(symbol);
 };
 
 /** Finished or skipped: either way, what was picked stays. */
