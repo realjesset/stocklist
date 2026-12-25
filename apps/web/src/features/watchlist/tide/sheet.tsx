@@ -49,7 +49,8 @@ export const Sheet = ({
       aria-labelledby={OPEN_STOCK_ID}
       className="tide-sheet fixed z-40 bg-card text-card-foreground"
     >
-      <header className="sticky -top-4 z-10 -mt-4 flex shrink-0 items-center gap-2 bg-card pt-4 pb-3 lg:-top-6 lg:-mt-6 lg:pt-6">
+      {/* As wide as the sheet, so that no outline shows beside it, with a fade for what goes under. */}
+      <header className="sticky -top-4 z-10 -mx-4 -mt-4 flex shrink-0 items-center gap-2 bg-card px-4 pt-4 pb-1 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-2 after:bg-linear-to-b after:from-card after:to-transparent lg:-top-6 lg:-mx-6 lg:-mt-6 lg:px-6 lg:pt-6">
         <StockLogo symbol={symbol} className="mr-1 size-12 rounded-full" />
         <div className="min-w-0 flex-1">
           <h2
@@ -76,7 +77,7 @@ export const Sheet = ({
           />
         </button>
       </header>
-      <div className="tide-first flex flex-col">
+      <div className="tide-first flex flex-col pt-2">
         {isKnown === false ? (
           <>
             <UnknownStock symbol={symbol} />

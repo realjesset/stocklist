@@ -172,10 +172,15 @@
   /* On a window too short for all of it, it scrolls: the chart keeps a height to read it at. */
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* It would run through the round corners. The start of the news shows that there is more. */
+  scrollbar-width: none;
+}
+.tide-sheet::-webkit-scrollbar {
+  display: none;
 }
 /* All that can be seen at first, but for the header and the name of what comes under it. */
 .tide-first {
-  min-height: calc(100% - 6.75rem);
+  min-height: calc(100% - 6.25rem);
 }
 .tide-chart {
   min-height: 13rem;
