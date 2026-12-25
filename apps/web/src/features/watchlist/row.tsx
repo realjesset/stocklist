@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import { memo } from "react";
 import type { ComponentProps, KeyboardEvent } from "react";
 
@@ -74,6 +73,7 @@ const RowContent = ({
         kind={kind}
         most={MOST_CANDLES}
         near={near}
+        range={asked.range}
         className="w-16 xl:w-24"
       />
       <PriceAndMove figures={figures} className="min-w-20" />
@@ -103,10 +103,8 @@ export const Row = memo(
       <li
         ref={observe}
         data-row={content.symbol}
-        className={cn(
-          "relative min-h-16 transition-opacity duration-200 [contain-intrinsic-size:auto_4rem] [content-visibility:auto] motion-reduce:transition-none",
-          stale && "opacity-50"
-        )}
+        data-stale={stale ? "" : undefined}
+        className="group/row relative min-h-16 [contain-intrinsic-size:auto_4rem] [content-visibility:auto]"
       >
         {drawn ? <RowContent {...content} near={near} /> : content.symbol}
         {drawn && content.chosen && (

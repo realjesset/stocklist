@@ -17,7 +17,7 @@ export interface Watchlist {
   readonly categories: readonly string[];
   /** Getting started was finished or skipped at some point. */
   readonly done: boolean;
-  /** Newest first. The watchlist page puts them in its own order. */
+  /** Newest first. `inOrder` is how they are shown. */
   readonly symbols: readonly string[];
 }
 
@@ -143,6 +143,9 @@ export const subscribeWatchlist = (listener: () => void) => {
 
 export const useWatchlist = () =>
   useSyncExternalStore(subscribeWatchlist, getWatchlist);
+
+/** From A to Z: the order of the list, of the requests for it, and of the pages in the drawer. */
+export const inOrder = (symbols: readonly string[]) => symbols.toSorted();
 
 export const toggleCategory = (id: string) => {
   // On top of what another tab may have saved a moment ago.

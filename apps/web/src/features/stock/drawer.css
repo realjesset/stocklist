@@ -11,6 +11,10 @@
   transform: translateY(var(--drawer-swipe-movement-y));
   transition: transform 400ms cubic-bezier(0.32, 0.72, 0, 1);
 }
+/* All pages are as high, whatever is on them. */
+.stock-drawer[data-paged] {
+  height: 100dvh;
+}
 .stock-drawer[data-swiping] {
   transition-duration: 0ms;
   user-select: none;

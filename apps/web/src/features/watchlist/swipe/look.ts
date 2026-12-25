@@ -102,13 +102,3 @@ const STRIPS: Record<EffectTier, number> = { high: 12, low: 1, mid: 6 };
  * measures a device: one that is said to be weak gets fewer to begin with.
  */
 export const getStrips = () => STRIPS[isSuspect() ? "mid" : getTier()];
-
-export const isCalm = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Felt, where the browser can. Safari cannot. */
-export const buzz = (ms: number) => {
-  if ("vibrate" in navigator) {
-    navigator.vibrate(ms);
-  }
-};

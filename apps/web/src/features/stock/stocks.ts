@@ -12,6 +12,8 @@ import type { Range, Snapshot, StockHistory } from "@/lib/api/queries";
 import { BLANK } from "@/lib/stocks/figures";
 import { usePrices } from "@/lib/stocks/prices";
 
+import { useWarmRanges } from "./use-warm-ranges";
+
 /* What the API is asked about stocks that are shown with a chart: a whole list, or one. */
 
 /** How many stocks are in one request for bars, which are slow and large. */
@@ -47,6 +49,8 @@ const blocksOf = (symbols: readonly string[]) =>
     symbols.slice(index * BLOCK, (index + 1) * BLOCK)
   );
 
+const NO_BLOCKS: readonly (readonly string[])[] = [];
+
 /** The range that the page has the most bars of already, the latest of those that are equal. */
 const standInFor = (block: readonly string[], ranges: readonly Range[]) => {
   let best: ReturnType<typeof knownHistory>;
@@ -66,7 +70,8 @@ const standInFor = (block: readonly string[], ranges: readonly Range[]) => {
 const useBars = (
   symbols: readonly string[],
   asked: Range,
-  needed: ReadonlySet<string>
+  needed: ReadonlySet<string>,
+  isWarm: boolean
 ) => {
   // The latest first. Each block falls back on the last one it has bars for.
   const [ranges, setRanges] = useState<readonly Range[]>([asked]);
@@ -92,6 +97,22 @@ const useBars = (
     [asked, blocks, needed, ranges]
   );
   const answers = useQueries({ queries });
+  const isLoading = answers.some(
+    ({ data, isPlaceholderData }, index) =>
+      queries[index]?.enabled === true &&
+      (data === undefined || isPlaceholderData)
+  );
+  useWarmRanges(
+    useMemo(
+      () =>
+        isLoading || !isWarm
+          ? NO_BLOCKS
+          : blocks.filter((block) =>
+              block.some((symbol) => needed.has(symbol))
+            ),
+      [blocks, isLoading, isWarm, needed]
+    )
+  );
 
   const bars = new Map<string, Pick<Holding, "history" | "range">>();
   for (const [index, block] of blocks.entries()) {
@@ -119,11 +140,14 @@ const useBars = (
  * a needed one.
  */
 export const useStocks = ({
+  isWarm = true,
   needed,
   range: asked,
   symbols,
   trades,
 }: {
+  /** Whether the bars of the other ranges are loaded ahead too. */
+  isWarm?: boolean;
   needed: ReadonlySet<string>;
   range: Range;
   symbols: readonly string[];
@@ -131,7 +155,7 @@ export const useStocks = ({
 }): { requests: readonly Request[]; stocks: readonly Holding[] } => {
   const names = useQuery(stocksBySymbolsQuery(symbols));
   const prices = usePrices(symbols);
-  const { answers, bars } = useBars(symbols, asked, needed);
+  const { answers, bars } = useBars(symbols, asked, needed, isWarm);
   const nameOf = useMemo(
     () => new Map(names.data?.stocks.map(({ name, symbol }) => [symbol, name])),
     [names.data]
@@ -165,11 +189,22 @@ export const stateOf = (requests: readonly Request[]) => {
   };
 };
 
-/** One stock by itself, with its live price. It may be any the API knows. */
-export const useStock = (symbol: string, range: Range) => {
+const NO_SYMBOLS: readonly string[] = [];
+
+/**
+ * One stock by itself, which may be any the API knows. Only the open one follows its live price
+ * and loads other ranges ahead: its neighbours just have to be there when they are swiped to.
+ */
+export const useStock = (symbol: string, range: Range, isOpen: boolean) => {
   const symbols = useMemo(() => [symbol], [symbol]);
   const needed = useMemo(() => new Set(symbols), [symbols]);
-  const trades = useLivePrices(symbols);
-  const { requests, stocks } = useStocks({ needed, range, symbols, trades });
+  const trades = useLivePrices(isOpen ? symbols : NO_SYMBOLS);
+  const { requests, stocks } = useStocks({
+    isWarm: isOpen,
+    needed,
+    range,
+    symbols,
+    trades,
+  });
   return { ...stateOf(requests), stock: stocks.at(0) };
 };

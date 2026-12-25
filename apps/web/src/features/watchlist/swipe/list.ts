@@ -1,7 +1,9 @@
 import { flushSync } from "react-dom";
 
+import { buzz, isCalm } from "@/lib/motion";
+
 import { OPEN, SLOP, claim, isOnEdge, outcomeOf } from "./gesture";
-import { TIMES, buzz, isCalm } from "./look";
+import { TIMES } from "./look";
 import { createLoop } from "./loop";
 import { isSeen, moveFrom, placesOf } from "./places";
 import { giveBack, swallow } from "./pour";

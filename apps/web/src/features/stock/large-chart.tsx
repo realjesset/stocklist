@@ -1,6 +1,5 @@
 import { cn } from "cn";
-import { memo, useMemo, useState } from "react";
-import type { PointerEvent } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 
 import type { Range } from "@/lib/api/queries";
 import { toneOf } from "@/lib/stocks/figures";
@@ -8,8 +7,9 @@ import type { Move } from "@/lib/stocks/figures";
 
 import { WITHIN_A_DAY, priceLines, readingOf, timeLabels } from "./axes";
 import { merge } from "./chart";
+import { Curve } from "./curve";
 import type { Point } from "./figures";
-import { OPEN_CHART_ID } from "./view";
+import { useHoldToRead } from "./use-hold-to-read";
 import type { ChartKind } from "./view";
 
 /*
@@ -81,36 +81,10 @@ const geometryOf = (
   };
 };
 
-/* Both are drawn again only when the bars change, not for every move of the pointer. */
-
-const Line = memo(({ geometry, move }: { geometry: Geometry; move: Move }) => {
-  const { points, x, y } = geometry;
-  const line =
-    points.length === 1
-      ? `0 ${y(points[0]?.close ?? 0)}L${SIZE} ${y(points[0]?.close ?? 0)}`
-      : points.map(({ close }, index) => `${x(index)} ${y(close)}`).join("L");
-
-  return (
-    <>
-      <path
-        d={`M${line}L${SIZE} ${SIZE}L0 ${SIZE}Z`}
-        fill={`url(#chart-fade-${move.dir})`}
-      />
-      <path
-        d={`M${line}`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </>
-  );
-});
-Line.displayName = "Line";
-
-/** Each in the colour of its own bar, whichever way the whole of it went. */
+/**
+ * Each in the colour of its own bar, whichever way the whole of it went. They are drawn again only
+ * when the bars change, not for every move of the pointer.
+ */
 const Candles = memo(({ geometry }: { geometry: Geometry }) => {
   const { points, x, y } = geometry;
   const half = (SIZE / points.length) * 0.3;
@@ -189,6 +163,7 @@ export const LargeChart = ({
   bars,
   base,
   className,
+  id,
   kind,
   move,
   range,
@@ -198,6 +173,8 @@ export const LargeChart = ({
   /** The price the change is counted from, drawn as a dashed line. */
   base: number | null;
   className?: string;
+  /** Of what the keyboard reads the chart with. */
+  id?: string | undefined;
   kind: ChartKind;
   move: Move;
   range: Range;
@@ -209,6 +186,10 @@ export const LargeChart = ({
     [bars, base, kind, most]
   );
   const { lines, points, startX, x, y } = geometry;
+  const levels = useMemo(
+    () => points.map(({ close }) => y(close)),
+    [points, y]
+  );
   const [pointed, setPointed] = useState<number | null>(null);
   const last = points.length - 1;
   // What was pointed at in a longer chart may not be in this one.
@@ -221,18 +202,25 @@ export const LargeChart = ({
     [most, points, range]
   ).filter(({ start }) => startX(start) <= lastLabel);
 
-  const onPoint = ({
-    clientX,
-    currentTarget,
-  }: PointerEvent<HTMLInputElement>) => {
-    const { left, width } = currentTarget.getBoundingClientRect();
-    const across = (clientX - left) / width;
-    const index =
-      kind === "candles"
-        ? Math.floor(across * points.length)
-        : Math.round(across * last);
-    setPointed(Math.min(last, Math.max(0, index)));
-  };
+  const areaRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLSpanElement>(null);
+  const onPoint = useCallback(
+    (clientX: number | null) => {
+      if (clientX === null || !areaRef.current) {
+        setPointed(null);
+        return;
+      }
+      const { left, width } = areaRef.current.getBoundingClientRect();
+      const across = (clientX - left) / width;
+      const index =
+        kind === "candles"
+          ? Math.floor(across * points.length)
+          : Math.round(across * last);
+      setPointed(Math.min(last, Math.max(0, index)));
+    },
+    [kind, last, points.length]
+  );
+  useHoldToRead(areaRef, onPoint);
   const reading = shown ? readingOf(shown, kind, range) : undefined;
 
   return (
@@ -261,10 +249,19 @@ export const LargeChart = ({
             aria-hidden="true"
             viewBox={`0 0 ${SIZE} ${SIZE}`}
             preserveAspectRatio="none"
-            className={cn("absolute inset-0 size-full", toneOf(move))}
+            className={cn(
+              "absolute inset-0 size-full transition-colors duration-250 motion-reduce:transition-none",
+              toneOf(move)
+            )}
           >
             {kind === "line" ? (
-              <Line geometry={geometry} move={move} />
+              <Curve
+                endRef={endRef}
+                levels={levels}
+                move={move}
+                range={range}
+                width={2}
+              />
             ) : (
               <Candles geometry={geometry} />
             )}
@@ -277,6 +274,7 @@ export const LargeChart = ({
           )}
           {kind === "line" && shown && (
             <span
+              ref={endRef}
               style={{
                 left: `${x(at ?? last)}%`,
                 top: `${y(shown.close)}%`,
@@ -287,10 +285,9 @@ export const LargeChart = ({
               )}
             />
           )}
-          {/* Unseen, over all of it: the pointer reads a point by being there, the keyboard by the arrow keys. */}
-          {/* A finger reads along the chart, and still scrolls the page or the drawer up and down. */}
+          {/* Unseen: the keyboard and screen readers read a point with it, by the arrow keys. */}
           <input
-            id={OPEN_CHART_ID}
+            id={id}
             type="range"
             min={0}
             max={last}
@@ -308,16 +305,17 @@ export const LargeChart = ({
             onChange={({ target }) => {
               setPointed(target.valueAsNumber);
             }}
-            onPointerMove={onPoint}
-            onPointerLeave={() => {
-              setPointed(null);
-            }}
             onBlur={() => {
               setPointed(null);
             }}
             // Whoever comes to it from further down gets to see the price above it too. With more than
             // there is above it, the page would move as well.
-            className="absolute inset-0 m-0 size-full cursor-crosshair touch-pan-y scroll-mt-48 opacity-0"
+            className="absolute inset-0 m-0 size-full scroll-mt-48 opacity-0"
+          />
+          {/* Over all of it, for a pointer. An input would keep a finger from scrolling sideways. */}
+          <div
+            ref={areaRef}
+            className="absolute inset-0 cursor-crosshair select-none [-webkit-touch-callout:none]"
           />
         </div>
         <div

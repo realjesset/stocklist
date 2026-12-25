@@ -14,7 +14,7 @@ import type { Range } from "@/lib/api/queries";
 import { changeOf, toMove } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 import { useRowsInView } from "@/lib/use-rows-in-view";
-import { getWatchlist } from "@/lib/watchlist/store";
+import { getWatchlist, inOrder } from "@/lib/watchlist/store";
 
 /*
  * The one place where the watchlist asks the API for something. The page gets it all from
@@ -45,9 +45,6 @@ export interface Holdings {
   /** By symbol, from A to Z. */
   stocks: readonly Holding[];
 }
-
-/** From A to Z: the order of the list, and of the blocks its bars are asked for in. */
-export const inOrder = (symbols: readonly string[]) => symbols.toSorted();
 
 /** Starts the requests before the page is there. It reads the same entries, and shows failures. */
 export const warmHoldings = async (queryClient: QueryClient, range: Range) => {

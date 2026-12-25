@@ -3,36 +3,42 @@ import { Drawer } from "@base-ui/react/drawer";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { StockNews } from "@/features/news/stock-news";
 import { BLANK } from "@/lib/stocks/figures";
+import { useEver } from "@/lib/use-ever";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { getWatchlist } from "@/lib/watchlist/store";
+import { getWatchlist, inOrder } from "@/lib/watchlist/store";
 
 import { ShareButton, WatchButton } from "./actions";
 import { ChartChoice, RangeChoice } from "./controls";
 import { StockChart, StockName, StockPrice, UnknownStock } from "./detail";
 import { Facts } from "./facts";
 import { useFigures } from "./figures";
+import { StockPages } from "./pages";
 import { Incomplete } from "./parts";
 import { useStock } from "./stocks";
 import type { Holding } from "./stocks";
 import { useOpenStock, useView } from "./use-view";
+import { OPEN_STOCK_ID } from "./view";
 import type { View } from "./view";
 
 const Body = ({
   holding,
+  isOpen,
   onView,
   view,
 }: {
   holding: Holding;
+  isOpen: boolean;
   onView: (change: Partial<View>) => void;
   view: View;
 }) => {
   const { range, symbol } = holding;
   const figures = useFigures(holding);
+  const wasOpened = useEver(isOpen);
 
   return (
     <>
@@ -40,8 +46,8 @@ const Body = ({
       <div
         className={cn(
           "transition-opacity duration-200 motion-reduce:transition-none",
-          // It still shows the range from before.
-          range !== view.range && "opacity-50"
+          // It still shows the range from before, and that takes longer than a moment.
+          range !== view.range && "opacity-50 delay-300"
         )}
       >
         <StockChart
@@ -69,7 +75,7 @@ const Body = ({
         />
       </div>
       <Facts figures={figures} range={range} className="mt-4" />
-      <StockNews symbol={symbol} className="mt-7" />
+      <StockNews symbol={symbol} waits={!wasOpened} className="mt-7" />
     </>
   );
 };
@@ -77,16 +83,18 @@ const Body = ({
 /** On a phone on its side, a button that stays in view would take the place of the chart. */
 const TALL = "(min-height: 30rem)";
 
-/** What is in the drawer, for as long as it is the same stock. */
+/** A stock in the drawer: the open one, or a neighbour that a swipe leads to. */
 const Content = ({
   headingRef,
+  isOpen,
   symbol,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
+  isOpen: boolean;
   symbol: string;
 }) => {
   const { onView, view } = useView();
-  const { incomplete, onRetry, stock } = useStock(symbol, view.range);
+  const { incomplete, onRetry, stock } = useStock(symbol, view.range, isOpen);
   // Where the button is stays as it was on the way in: it does not move from under a finger.
   const wasOn = useMemo(
     () => getWatchlist().symbols.includes(symbol),
@@ -99,16 +107,12 @@ const Content = ({
   return (
     <>
       <header className="flex items-center gap-2 px-5 pb-3">
-        <Drawer.Title
-          render={
-            <div className="min-w-0 flex-1">
-              <StockName
-                headingRef={headingRef}
-                name={stock?.name ?? BLANK}
-                symbol={symbol}
-              />
-            </div>
-          }
+        <StockName
+          headingRef={isOpen ? headingRef : undefined}
+          id={isOpen ? OPEN_STOCK_ID : undefined}
+          name={stock?.name ?? BLANK}
+          symbol={symbol}
+          className="flex-1"
         />
         {isKnown !== false && <ShareButton symbol={symbol} />}
         <Drawer.Close
@@ -122,10 +126,10 @@ const Content = ({
           />
         </Drawer.Close>
       </header>
-      <Drawer.Content className="min-h-0 flex-1 touch-auto overflow-y-auto overscroll-contain px-5 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <Drawer.Content className="min-h-0 flex-1 touch-auto overflow-y-auto overscroll-y-contain px-5 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         {incomplete && <Incomplete onRetry={onRetry} />}
         {stock && isKnown !== false && (
-          <Body holding={stock} onView={onView} view={view} />
+          <Body holding={stock} isOpen={isOpen} onView={onView} view={view} />
         )}
         {isKnown === false && <UnknownStock symbol={symbol} />}
         {!isPinned && (
@@ -149,12 +153,31 @@ const Content = ({
   );
 };
 
+const NO_PAGES: readonly string[] = [];
+
+/** The watchlist, when the stock is on it. Any other is by itself. */
+const pagesAround = (stock: string) => {
+  const { symbols } = getWatchlist();
+  return symbols.includes(stock) ? inOrder(symbols) : [stock];
+};
+
+/** The button of the stock in the list under the drawer, if it is there. */
+const rowOf = (symbol: string | undefined) =>
+  symbol === undefined
+    ? null
+    : document.querySelector<HTMLElement>(
+        `[data-row="${CSS.escape(symbol)}"] button`
+      );
+
 /**
  * The open stock on a phone, over whichever page it was opened from. The address says whether it
  * is open, so a link leads to it and the back button closes it.
  */
 export const StockDrawer = () => {
-  const { stock } = useView().view;
+  const {
+    onView,
+    view: { stock },
+  } = useView();
   const { close } = useOpenStock();
   const headingRef = useRef<HTMLHeadingElement>(null);
   // While it goes down, it still shows the stock that the address no longer has.
@@ -162,10 +185,29 @@ export const StockDrawer = () => {
   if (stock !== undefined && stock !== shown) {
     setShown(stock);
   }
+  // The pages stay the same while it is open, also when a stock is taken off the watchlist.
+  const [order, setOrder] = useState(NO_PAGES);
+  const isOpen = stock !== undefined;
+  const [wasOpen, setWasOpen] = useState(false);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+  }
+  if (isOpen && (!wasOpen || !order.includes(stock))) {
+    setOrder(pagesAround(stock));
+  }
+
+  // The page that had the focus is out of sight after a swipe.
+  const readRef = useRef(stock);
+  useEffect(() => {
+    if (stock !== undefined && readRef.current !== undefined) {
+      headingRef.current?.focus({ preventScroll: true });
+    }
+    readRef.current = stock;
+  }, [stock]);
 
   return (
     <Drawer.Root
-      open={stock !== undefined}
+      open={isOpen}
       onOpenChange={(next) => {
         if (!next) {
           close();
@@ -176,7 +218,11 @@ export const StockDrawer = () => {
         <Drawer.Backdrop className="stock-drawer-backdrop fixed inset-0 z-60 bg-black" />
         <Drawer.Viewport className="fixed inset-0 z-60 flex items-end justify-center">
           <Drawer.Popup
+            aria-labelledby={OPEN_STOCK_ID}
             initialFocus={headingRef}
+            // To the row of the stock that is open now: it may not be the one that was pressed.
+            finalFocus={() => rowOf(shown) ?? true}
+            data-paged={order.length > 1 ? "" : undefined}
             className="stock-drawer flex w-full max-w-160 touch-none flex-col rounded-t-4xl bg-card text-card-foreground shadow-2xl outline-hidden"
           >
             <span
@@ -184,7 +230,21 @@ export const StockDrawer = () => {
               className="mx-auto mt-2 mb-3 h-1.25 w-9 shrink-0 rounded-full bg-foreground/20"
             />
             {shown !== undefined && (
-              <Content key={shown} headingRef={headingRef} symbol={shown} />
+              <StockPages
+                order={order}
+                symbol={shown}
+                onSymbol={(next) => {
+                  onView({ stock: next });
+                }}
+              >
+                {(symbol, isOn) => (
+                  <Content
+                    headingRef={headingRef}
+                    isOpen={isOn}
+                    symbol={symbol}
+                  />
+                )}
+              </StockPages>
             )}
           </Drawer.Popup>
         </Drawer.Viewport>
