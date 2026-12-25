@@ -63,28 +63,28 @@ export const StockPages = ({
   // drawn.
   const [passing, setPassing] = useState<number>();
 
+  // What counts once it has come to rest is how things are by then.
+  const nowRef = useRef({ isOpen, onSymbol, order, symbol });
+  useLayoutEffect(() => {
+    nowRef.current = { isOpen, onSymbol, order, symbol };
+  });
   const isTouchedRef = useRef(false);
   const timerRef = useRef<number>(undefined);
   const waitForRest = () => {
     window.clearTimeout(timerRef.current);
     // A finger that is still on it can go either way, however long it does not move.
-    if (!isOpen || isTouchedRef.current) {
+    if (isTouchedRef.current) {
       return;
     }
     timerRef.current = window.setTimeout(() => {
+      const now = nowRef.current;
       const page = stripRef.current ? pageOf(stripRef.current) : undefined;
-      const next = page === undefined ? undefined : order[page];
-      if (next !== undefined && next !== symbol) {
-        onSymbol(next);
+      const next = page === undefined ? undefined : now.order[page];
+      if (now.isOpen && next !== undefined && next !== now.symbol) {
+        now.onSymbol(next);
       }
     }, REST_MS);
   };
-  // Closing, it no longer matters where it comes to rest.
-  useEffect(() => {
-    if (!isOpen) {
-      window.clearTimeout(timerRef.current);
-    }
-  }, [isOpen]);
   useEffect(
     () => () => {
       window.clearTimeout(timerRef.current);
@@ -96,8 +96,6 @@ export const StockPages = ({
   const atRef = useRef(at);
   useLayoutEffect(() => {
     atRef.current = at;
-    // What it waited for was about the stock before.
-    window.clearTimeout(timerRef.current);
     const strip = stripRef.current;
     if (strip && pageOf(strip) !== at) {
       strip.scrollLeft = at * strip.clientWidth;
@@ -128,9 +126,22 @@ export const StockPages = ({
     };
   }, []);
 
-  const onTouch = ({ touches }: { touches: { length: number } }) => {
-    isTouchedRef.current = touches.length > 0;
-    waitForRest();
+  const onTouchStart = ({ target }: { target: EventTarget }) => {
+    isTouchedRef.current = true;
+    window.clearTimeout(timerRef.current);
+    // On what was touched itself: when news comes in its place, the strip hears no more of it.
+    const controller = new AbortController();
+    const onLetGo = (event: Event) => {
+      if (event instanceof TouchEvent && event.touches.length > 0) {
+        return;
+      }
+      controller.abort();
+      isTouchedRef.current = false;
+      waitForRest();
+    };
+    const { signal } = controller;
+    target.addEventListener("touchend", onLetGo, { signal });
+    target.addEventListener("touchcancel", onLetGo, { signal });
   };
 
   return (
@@ -152,9 +163,7 @@ export const StockPages = ({
           });
           waitForRest();
         }}
-        onTouchStart={onTouch}
-        onTouchEnd={onTouch}
-        onTouchCancel={onTouch}
+        onTouchStart={onTouchStart}
         className="flex min-h-0 flex-1 touch-pan-x snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overflow-y-hidden overscroll-x-contain outline-hidden [&::-webkit-scrollbar]:hidden"
       >
         {order.map((each, index) => (
