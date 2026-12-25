@@ -28,7 +28,7 @@ Then start it:
 bun run dev
 ```
 
-Open <http://localhost:5173>. If that port is taken, the web app takes the next one and prints its address. The API runs on port 3000, and its reference is at <http://127.0.0.1:3000/openapi>. To use another API port, change `PORT` in the same file and start it again.
+Open <http://localhost:5173>. If that port is taken, the web app takes the next one and prints its address. The API runs on port 3000, and its reference is at <http://localhost:3000/openapi>. To use another API port, change `PORT` in the same file and start it again.
 
 ### Or have a coding agent do it
 

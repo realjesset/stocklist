@@ -131,6 +131,6 @@ An error from the API has a `code` and a `message`. Read the `message` first: it
 
 ## 6. Hand over
 
-Tell them the address of the web app, the address of the API reference (`http://127.0.0.1:<api-port>/openapi`), and how to stop both.
+Tell them the address of the web app, the address of the API reference (`http://localhost:<api-port>/openapi`), and how to stop both.
 
 The API only listens on this machine. Leave it like that, and do not start the web app with `--host`, which would pass the API on to the network. Alpaca's terms do not allow serving its data to others.
