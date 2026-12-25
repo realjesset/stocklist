@@ -16,6 +16,9 @@ const LIST_ID = "your-stocks";
 /**
  * The watchlist on a large window: the search and the list down the left, and beside them one
  * stock with the room to read it. The search and the stock stay in place while the list scrolls.
+ *
+ * The window scrolls the list, and the stock scrolls by itself. Both would have their scrollbar
+ * at the right edge, one beside the other, so neither shows one.
  */
 export const Desktop = ({
   chosen,
@@ -26,7 +29,10 @@ export const Desktop = ({
   onView,
   view,
 }: PageProps) => (
-  <main className="grid min-h-svh w-full grid-cols-[clamp(24rem,31vw,29rem)_minmax(0,1fr)] grid-rows-[auto_1fr]">
+  <main
+    data-hide-window-scrollbar=""
+    className="grid min-h-svh w-full grid-cols-[clamp(24rem,31vw,29rem)_minmax(0,1fr)] grid-rows-[auto_1fr]"
+  >
     {/* Over both rows, so that it can stay at the top for as long as there is a list. */}
     <div
       ref={coverRef}
@@ -88,7 +94,7 @@ export const Desktop = ({
         onRetry={onRetry}
         onView={onView}
         view={view}
-        className="sticky top-0 col-start-2 row-span-2 row-start-1 self-start border-l bg-card"
+        className="sticky top-0 col-start-2 row-span-2 row-start-1 no-scrollbar self-start border-l bg-card"
       />
     )}
 

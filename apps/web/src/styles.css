@@ -255,6 +255,11 @@ html:has([data-scale-with-window]) {
   font-size: clamp(100%, min(100vw / 90, 100svh / 56.25), 250%);
 }
 
+/* For a page that shows by what it cuts off that there is more. The window still scrolls. */
+html:has([data-hide-window-scrollbar]) {
+  @apply no-scrollbar;
+}
+
 /*
  * Theme switcher thumb. It sits between two insets, and the edge facing the way it travels
  * moves first, so it stretches towards its new side and then pulls the rest of itself over.
