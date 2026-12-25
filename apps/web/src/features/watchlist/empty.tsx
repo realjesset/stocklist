@@ -4,6 +4,9 @@ import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { SearchButton } from "@/features/search/button";
 
+import { takeBack } from "./swipe/removed";
+import { UndoBar } from "./swipe/undo-bar";
+
 /** In place of a page about the watchlist while nothing is on it. */
 export const EmptyWatchlist = () => (
   <main className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-6 px-6 text-center">
@@ -21,5 +24,6 @@ export const EmptyWatchlist = () => (
     <div className="w-full max-lg:hidden">
       <SearchButton />
     </div>
+    <UndoBar onUndo={takeBack} />
   </main>
 );

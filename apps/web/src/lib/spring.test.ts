@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { Spring } from "./jelly";
+import { Spring } from "./spring";
 
 test("a turn stops counting as motion well before the wheel has come to a stop", () => {
   const wheel = new Spring(0, 130, 15);

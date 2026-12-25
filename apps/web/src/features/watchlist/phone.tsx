@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { memo } from "react";
+import { memo, useRef } from "react";
 import type { ComponentProps } from "react";
 
 import { StockLogo } from "@/components/stock-logo";
@@ -16,6 +16,9 @@ import { headlineOf } from "./headline";
 import type { Holdings } from "./holdings";
 import type { PageProps } from "./page";
 import { PriceAndMove, SmallChart } from "./row-parts";
+import { SwipeCard } from "./swipe/swipe-card";
+import { UndoBar } from "./swipe/undo-bar";
+import { useSwipeToRemove } from "./swipe/use-swipe-to-remove";
 
 /** The most candles that can be told apart in a chart this small. */
 const MOST_CANDLES = 14;
@@ -87,11 +90,17 @@ const Card = memo(
         data-row={content.symbol}
         className={cn(
           // Far outside the window, cards are not laid out: a long list stays light.
-          "min-h-15.5 rounded-2xl border bg-card transition-opacity duration-200 [contain-intrinsic-size:auto_3.875rem] [content-visibility:auto] motion-reduce:transition-none",
+          "swipe-row relative min-h-16 rounded-2xl transition-opacity duration-200 [contain-intrinsic-size:auto_4rem] [content-visibility:auto] motion-reduce:transition-none",
           stale && "opacity-50"
         )}
       >
-        {drawn ? <CardContent {...content} near={near} /> : content.symbol}
+        {drawn ? (
+          <SwipeCard name={content.name.trim() || content.symbol}>
+            <CardContent {...content} near={near} />
+          </SwipeCard>
+        ) : (
+          content.symbol
+        )}
       </li>
     );
   }
@@ -106,62 +115,76 @@ export const Phone = ({
   onChoose,
   onView,
   view,
-}: PageProps) => (
-  <main className="mx-auto min-h-svh w-full max-w-3xl px-4 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))]">
-    {/* Only the orbit skin shows it. The classic one starts with the list. */}
-    <header className="sr-only orbit:not-sr-only">
-      <p className="flex gap-x-2 text-sm text-muted-foreground">
-        {RANGE_NAMES["1D"]}
-        {overall && (
-          <span className={cn("font-medium tabular-nums", toneOf(overall))}>
-            <span className="sr-only">On average </span>
-            {overall.text}
-          </span>
-        )}
-      </p>
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="font-heading text-[min(1.75rem,8vw)] leading-tight font-semibold tracking-tight outline-hidden"
+}: PageProps) => {
+  const areaRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const { onUndo, returned } = useSwipeToRemove({
+    areaRef,
+    headingRef,
+    listRef,
+    stocks,
+  });
+
+  return (
+    <main className="mx-auto min-h-svh w-full max-w-3xl px-4 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))]">
+      {/* Only the orbit skin shows it. The classic one starts with the list. */}
+      <header className="sr-only orbit:not-sr-only">
+        <p className="flex gap-x-2 text-sm text-muted-foreground">
+          {RANGE_NAMES["1D"]}
+          {overall && (
+            <span className={cn("font-medium tabular-nums", toneOf(overall))}>
+              <span className="sr-only">On average </span>
+              {overall.text}
+            </span>
+          )}
+        </p>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-heading text-[min(1.75rem,8vw)] leading-tight font-semibold tracking-tight outline-hidden"
+        >
+          {headlineOf(overall)}
+        </h1>
+      </header>
+      <div
+        ref={coverRef}
+        className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 bg-background px-4 py-2"
       >
-        {headlineOf(overall)}
-      </h1>
-    </header>
-    <div
-      ref={coverRef}
-      className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 bg-background px-4 py-2"
-    >
-      <div className="flex gap-2">
-        <RangeChoice
-          value={view.range}
-          onChange={(next) => {
-            onView({ range: next });
-          }}
-          className="flex-1"
-        />
-        <ChartChoice
-          value={view.chart}
-          onChange={(next) => {
-            onView({ chart: next });
-          }}
-          className="w-21 shrink-0"
-        />
+        <div className="flex gap-2">
+          <RangeChoice
+            value={view.range}
+            onChange={(next) => {
+              onView({ range: next });
+            }}
+            className="flex-1"
+          />
+          <ChartChoice
+            value={view.chart}
+            onChange={(next) => {
+              onView({ chart: next });
+            }}
+            className="w-21 shrink-0"
+          />
+        </div>
+        {/* In here, so that it can be reached from anywhere in the list. */}
+        {incomplete && <Incomplete onRetry={onRetry} />}
       </div>
-      {/* In here, so that it can be reached from anywhere in the list. */}
-      {incomplete && <Incomplete onRetry={onRetry} />}
-    </div>
-    <ul className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
-      {stocks.map((holding) => (
-        <Card
-          key={holding.symbol}
-          {...holding}
-          kind={view.chart}
-          near={near.has(holding.symbol)}
-          observe={observe}
-          onChoose={onChoose}
-          stale={holding.range !== view.range}
-        />
-      ))}
-    </ul>
-  </main>
-);
+      <div ref={areaRef} className="relative mt-1">
+        <ul ref={listRef} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {stocks.map((holding) => (
+            <Card
+              key={holding.symbol}
+              {...holding}
+              kind={view.chart}
+              near={near.has(holding.symbol) || returned.has(holding.symbol)}
+              observe={observe}
+              onChoose={onChoose}
+              stale={holding.range !== view.range}
+            />
+          ))}
+        </ul>
+      </div>
+      <UndoBar onUndo={onUndo} />
+    </main>
+  );
+};

@@ -1,8 +1,9 @@
 import { Group, Mesh, MeshStandardMaterial } from "three";
 
+import { Spring } from "@/lib/spring";
 import type { Mode } from "@/lib/theme/store";
 
-import { Spring, makeJelly } from "./jelly";
+import { makeJelly } from "./jelly";
 import { TILE, lookOf } from "./looks";
 import { createModel } from "./models";
 import { flat, flowerGeometry, tickGeometry, tileGeometry } from "./pieces";

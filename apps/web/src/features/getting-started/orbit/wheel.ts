@@ -1,6 +1,7 @@
 import type { Scene, Vector3 } from "three";
 
 import type { Quality } from "@/lib/effects/tuning";
+import { Spring } from "@/lib/spring";
 import type { Mode } from "@/lib/theme/store";
 
 import { createConfetti } from "./confetti";
@@ -13,7 +14,6 @@ import {
   showPick,
 } from "./item";
 import type { Item } from "./item";
-import { Spring } from "./jelly";
 import { TILE, lookOf } from "./looks";
 import { createShadow, createWave } from "./pieces";
 

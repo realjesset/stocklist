@@ -160,24 +160,33 @@ export const toggleCategory = (id: string) => {
 export const isFull = (symbols: readonly string[]) =>
   symbols.length >= MOST_SYMBOLS;
 
-/**
- * Puts the symbol first, unless the watchlist is full, or takes it off. Returns whether it is on
- * the watchlist now.
- */
-export const toggleSymbol = (symbol: string) => {
+/** Puts the symbol on the watchlist, at the front or where it was. Not if that is full. */
+export const addSymbol = (symbol: string, at = 0) => {
+  // On top of what another tab may have saved a moment ago.
   refresh();
   const { symbols } = state;
-  const isOn = symbols.includes(symbol);
-  if (!isOn && isFull(symbols)) {
-    return false;
+  if (!symbols.includes(symbol) && !isFull(symbols)) {
+    save({ ...state, symbols: symbols.toSpliced(at, 0, symbol) });
   }
-  save({
-    ...state,
-    symbols: isOn
-      ? symbols.filter((held) => held !== symbol)
-      : [symbol, ...symbols],
-  });
-  return !isOn;
+};
+
+/** Takes the symbol off the watchlist. Returns where it was, or -1 if it was not on it. */
+export const removeSymbol = (symbol: string) => {
+  refresh();
+  const { symbols } = state;
+  const at = symbols.indexOf(symbol);
+  if (at !== -1) {
+    save({ ...state, symbols: symbols.toSpliced(at, 1) });
+  }
+  return at;
+};
+
+/** Adds the symbol, or takes it off. Returns whether it is on the watchlist now. */
+export const toggleSymbol = (symbol: string) => {
+  if (removeSymbol(symbol) === -1) {
+    addSymbol(symbol);
+  }
+  return state.symbols.includes(symbol);
 };
 
 /** Finished or skipped: either way, what was picked stays. */
