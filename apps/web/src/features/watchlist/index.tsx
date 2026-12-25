@@ -3,12 +3,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useOpenStock, useView } from "@/features/stock/use-view";
 import { useHeight } from "@/lib/use-height";
-import { useWatchlist } from "@/lib/watchlist/store";
+import { inOrder, useWatchlist } from "@/lib/watchlist/store";
 import { useWide } from "@/lib/wide";
 
 import { Desktop } from "./desktop";
 import { EmptyWatchlist } from "./empty";
-import { inOrder, useHoldings } from "./holdings";
+import { useHoldings } from "./holdings";
 import { Phone } from "./phone";
 import { RemovedStatus } from "./swipe/undo-bar";
 

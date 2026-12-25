@@ -14,6 +14,19 @@ export const RANGES = [
   "5Y",
 ] as const satisfies readonly Range[];
 
+/** Left out on a phone, unless it is the one that is on: a link can lead to it. */
+const WIDE_ONLY: ReadonlySet<Range> = new Set<Range>(["3M", "5Y"]);
+/** The same as Tailwind's `sm`. */
+export const ALL_RANGES = "(min-width: 40rem)";
+
+/** The ranges there is room to offer. */
+export const rangesFor = (hasRoom: boolean, on?: Range) =>
+  RANGES.filter((range) => hasRoom || range === on || !WIDE_ONLY.has(range));
+
+/** For what only has to know at that moment. */
+export const rangesShown = () =>
+  rangesFor(window.matchMedia(ALL_RANGES).matches);
+
 export const RANGE_NAMES: Record<Range, string> = {
   "1D": "Last trading day",
   "1W": "Past week",
@@ -33,7 +46,7 @@ export interface View {
   stock?: string | undefined;
 }
 
-/** The `id` of the open stock's name on a large window, where the search leads. */
+/** The `id` of the open stock's name: it names the drawer, and on a large window the search leads there. */
 export const OPEN_STOCK_ID = "open-stock";
 
 /** The `id` of the open stock's chart, where the keyboard reads it. */

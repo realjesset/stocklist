@@ -93,12 +93,14 @@ export const StockPrice = ({
 export const StockChart = ({
   className,
   figures: { bars, base, drawn, waited, waiting },
+  id,
   kind,
   range,
   room,
 }: {
   className?: string;
   figures: Figures;
+  id?: string;
   kind: ChartKind;
   range: Range;
   room: "narrow" | "wide";
@@ -107,6 +109,7 @@ export const StockChart = ({
     <LargeChart
       bars={bars}
       base={base}
+      id={id}
       kind={kind}
       move={drawn}
       range={range}

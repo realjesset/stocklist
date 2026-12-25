@@ -63,6 +63,7 @@ const CardContent = ({
         kind={kind}
         most={MOST_CANDLES}
         near={near}
+        range={asked.range}
         className="w-18 max-[22.5rem]:w-12"
       />
       <PriceAndMove figures={figures} className="min-w-18" />
@@ -88,11 +89,8 @@ const Card = memo(
       <li
         ref={observe}
         data-row={content.symbol}
-        className={cn(
-          // Far outside the window, cards are not laid out: a long list stays light.
-          "unwatch-row relative min-h-16 rounded-2xl transition-opacity duration-200 [contain-intrinsic-size:auto_4rem] [content-visibility:auto] motion-reduce:transition-none",
-          stale && "opacity-50"
-        )}
+        data-stale={stale ? "" : undefined}
+        className="group/row unwatch-row relative min-h-16 rounded-2xl [contain-intrinsic-size:auto_4rem] [content-visibility:auto]"
       >
         {drawn ? (
           <SwipeCard name={content.name.trim() || content.symbol}>

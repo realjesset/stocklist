@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import { useLivePrices } from "@/lib/api/live-prices";
+import { useLivePrice } from "@/lib/api/live-prices";
 import type { LivePrice } from "@/lib/api/live-prices";
 import {
   historyQuery,
@@ -11,6 +11,8 @@ import {
 import type { Range, Snapshot, StockHistory } from "@/lib/api/queries";
 import { BLANK } from "@/lib/stocks/figures";
 import { usePrices } from "@/lib/stocks/prices";
+
+import { useWarmRanges } from "./use-warm-ranges";
 
 /* What the API is asked about stocks that are shown with a chart: a whole list, or one. */
 
@@ -47,6 +49,8 @@ const blocksOf = (symbols: readonly string[]) =>
     symbols.slice(index * BLOCK, (index + 1) * BLOCK)
   );
 
+const NO_BLOCKS: readonly (readonly string[])[] = [];
+
 /** The range that the page has the most bars of already, the latest of those that are equal. */
 const standInFor = (block: readonly string[], ranges: readonly Range[]) => {
   let best: ReturnType<typeof knownHistory>;
@@ -66,7 +70,8 @@ const standInFor = (block: readonly string[], ranges: readonly Range[]) => {
 const useBars = (
   symbols: readonly string[],
   asked: Range,
-  needed: ReadonlySet<string>
+  needed: ReadonlySet<string>,
+  isKept: boolean
 ) => {
   // The latest first. Each block falls back on the last one it has bars for.
   const [ranges, setRanges] = useState<readonly Range[]>([asked]);
@@ -83,15 +88,32 @@ const useBars = (
         return {
           ...historyQuery(block, asked),
           enabled,
+          ...(isKept ? {} : { refetchInterval: false as const }),
           // Until the range asked for is here, the charts stay on the one before it.
           placeholderData: enabled
             ? () => standInFor(block, ranges)
             : undefined,
         };
       }),
-    [asked, blocks, needed, ranges]
+    [asked, blocks, isKept, needed, ranges]
   );
   const answers = useQueries({ queries });
+  const isLoading = answers.some(
+    ({ data, isPlaceholderData }, index) =>
+      queries[index]?.enabled === true &&
+      (data === undefined || isPlaceholderData)
+  );
+  useWarmRanges(
+    useMemo(
+      () =>
+        isLoading || !isKept
+          ? NO_BLOCKS
+          : blocks.filter((block) =>
+              block.some((symbol) => needed.has(symbol))
+            ),
+      [blocks, isKept, isLoading, needed]
+    )
+  );
 
   const bars = new Map<string, Pick<Holding, "history" | "range">>();
   for (const [index, block] of blocks.entries()) {
@@ -119,19 +141,22 @@ const useBars = (
  * a needed one.
  */
 export const useStocks = ({
+  isKept = true,
   needed,
   range: asked,
   symbols,
   trades,
 }: {
+  /** Whether they are kept up to date, and the bars of the other ranges loaded ahead. */
+  isKept?: boolean;
   needed: ReadonlySet<string>;
   range: Range;
   symbols: readonly string[];
   trades: ReadonlyMap<string, LivePrice>;
 }): { requests: readonly Request[]; stocks: readonly Holding[] } => {
   const names = useQuery(stocksBySymbolsQuery(symbols));
-  const prices = usePrices(symbols);
-  const { answers, bars } = useBars(symbols, asked, needed);
+  const prices = usePrices(symbols, isKept);
+  const { answers, bars } = useBars(symbols, asked, needed, isKept);
   const nameOf = useMemo(
     () => new Map(names.data?.stocks.map(({ name, symbol }) => [symbol, name])),
     [names.data]
@@ -165,11 +190,24 @@ export const stateOf = (requests: readonly Request[]) => {
   };
 };
 
-/** One stock by itself, with its live price. It may be any the API knows. */
-export const useStock = (symbol: string, range: Range) => {
+/**
+ * One stock by itself, which may be any the API knows. Only the current one is kept up to date:
+ * its neighbours just have to be there when they are swiped to.
+ */
+export const useStock = (symbol: string, range: Range, isCurrent: boolean) => {
   const symbols = useMemo(() => [symbol], [symbol]);
   const needed = useMemo(() => new Set(symbols), [symbols]);
-  const trades = useLivePrices(symbols);
-  const { requests, stocks } = useStocks({ needed, range, symbols, trades });
+  const trade = useLivePrice(symbol, isCurrent);
+  const trades = useMemo(
+    () => new Map(trade && [[symbol, trade]]),
+    [symbol, trade]
+  );
+  const { requests, stocks } = useStocks({
+    isKept: isCurrent,
+    needed,
+    range,
+    symbols,
+    trades,
+  });
   return { ...stateOf(requests), stock: stocks.at(0) };
 };

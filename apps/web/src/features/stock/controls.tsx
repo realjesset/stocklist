@@ -4,23 +4,25 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
-import type { Range } from "@/lib/api/queries";
+import { useMediaQuery } from "@/lib/use-media-query";
 
-import { RANGES, RANGE_NAMES } from "./view";
+import { ALL_RANGES, RANGE_NAMES, rangesFor } from "./view";
 import type { View } from "./view";
 
 interface Option<Value extends string> {
-  className?: string;
   content: ReactNode;
   /** Read out in place of the content. */
   name: string;
   value: Value;
 }
 
-/** One of a few, side by side. */
+/**
+ * One of a few, side by side. What is pressed is on at once, before what it changes has been
+ * drawn: `value` follows a moment later.
+ */
 const Choice = <Value extends string>({
   className,
   legend,
@@ -35,27 +37,43 @@ const Choice = <Value extends string>({
   value: Value;
 }) => {
   const group = useId();
+  const [pressed, setPressed] = useState<{ before: Value; now: Value }>();
+  // Whatever it has become, by the press or by something else, is what counts from here.
+  if (pressed && pressed.before !== value) {
+    setPressed(undefined);
+  }
+  const on = pressed?.now ?? value;
 
   return (
     <fieldset
-      className={cn("flex min-w-0 rounded-xl bg-muted p-0.5", className)}
+      className={cn(
+        "relative flex min-w-0 rounded-xl bg-muted p-0.5",
+        className
+      )}
     >
       <legend className="sr-only">{legend}</legend>
-      {options.map(({ className: ownClass, content, name, value: own }) => (
+      {/* One for all of them: it goes from the one that was on to the one that is. */}
+      <span
+        aria-hidden="true"
+        style={{
+          translate: `${options.findIndex(({ value: own }) => own === on) * 100}%`,
+          width: `calc((100% - 0.25rem) / ${options.length})`,
+        }}
+        className="absolute inset-y-0.5 left-0.5 rounded-[calc(var(--radius-xl)-2px)] bg-primary transition-[translate] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none forced-colors:bg-[Highlight]"
+      />
+      {options.map(({ content, name, value: own }) => (
         <label
           key={own}
-          className={cn(
-            "relative grid h-10 min-w-0 flex-1 cursor-pointer place-items-center rounded-[calc(var(--radius-xl)-2px)] text-sm font-medium text-muted-foreground transition-colors duration-150 select-none hover:text-foreground has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 motion-reduce:transition-none",
-            ownClass
-          )}
+          className="relative grid h-10 min-w-0 flex-1 cursor-pointer place-items-center rounded-[calc(var(--radius-xl)-2px)] text-sm font-medium text-muted-foreground transition-colors duration-150 select-none hover:text-foreground has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 motion-reduce:transition-none forced-colors:has-checked:text-[HighlightText]"
         >
           <input
             type="radio"
             name={group}
             value={own}
-            checked={own === value}
+            checked={own === on}
             aria-label={name}
             onChange={() => {
+              setPressed({ before: value, now: own });
               onChange(own);
             }}
             className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
@@ -66,16 +84,6 @@ const Choice = <Value extends string>({
     </fieldset>
   );
 };
-
-/** Left out on a phone, unless it is the one that is on: a link can lead to it. */
-const WIDE_ONLY: ReadonlySet<Range> = new Set<Range>(["3M", "5Y"]);
-
-const RANGE_OPTIONS = RANGES.map((range) => ({
-  className: WIDE_ONLY.has(range) ? "max-sm:not-has-checked:hidden" : undefined,
-  content: range,
-  name: RANGE_NAMES[range],
-  value: range,
-}));
 
 const CHART_OPTIONS = [
   {
@@ -110,15 +118,23 @@ export const RangeChoice = ({
   className?: string;
   onChange: (range: View["range"]) => void;
   value: View["range"];
-}) => (
-  <Choice
-    legend="How far back"
-    options={RANGE_OPTIONS}
-    value={value}
-    onChange={onChange}
-    className={className}
-  />
-);
+}) => {
+  const hasRoom = useMediaQuery(ALL_RANGES);
+
+  return (
+    <Choice
+      legend="How far back"
+      options={rangesFor(hasRoom, value).map((range) => ({
+        content: range,
+        name: RANGE_NAMES[range],
+        value: range,
+      }))}
+      value={value}
+      onChange={onChange}
+      className={className}
+    />
+  );
+};
 
 export const ChartChoice = ({
   className,

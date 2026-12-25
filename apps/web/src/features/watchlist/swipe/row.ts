@@ -1,7 +1,8 @@
+import { buzz, isCalm } from "@/lib/motion";
 import { Spring } from "@/lib/spring";
 
 import { GIVE, OPEN, giveWay, isFarEnough } from "./gesture";
-import { SNAP, buzz, getLook, isCalm } from "./look";
+import { SNAP, getLook } from "./look";
 import type { Loop } from "./loop";
 
 /** Springs are worked out in steps no longer than this: stiff ones fly apart in long ones. */

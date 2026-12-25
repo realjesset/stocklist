@@ -10,6 +10,8 @@
  * - `data-token="symbol"`: a pick's place on the watchlist.
  */
 
+import { isCalm } from "@/lib/motion";
+
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 const LEAVE_MS = 140;
 const MOVE_MS = 420;
@@ -20,9 +22,6 @@ const TAKE_OVER_MS = 220;
 const AFTER_HEADINGS_MS = 240;
 const FADE_GAP_MS = 14;
 const FLY_MS = 360;
-
-const still = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const moving = (duration: number, delay = 0): KeyframeAnimationOptions => ({
   delay,
@@ -54,7 +53,7 @@ export type Places = ReadonlyMap<string, DOMRect>;
 /** Where everything that can survive a change is, before the change. */
 export const placesIn = (root: HTMLElement): Places => {
   const rects = new Map<string, DOMRect>();
-  if (still()) {
+  if (isCalm()) {
     return rects;
   }
   for (const element of root.querySelectorAll<HTMLElement>("[data-flip]")) {
@@ -71,7 +70,7 @@ export const placesIn = (root: HTMLElement): Places => {
  * the animations this returns are cancelled.
  */
 export const leave = async (root: HTMLElement): Promise<Animation[]> => {
-  if (still()) {
+  if (isCalm()) {
     return [];
   }
   const fades = inSight(root.querySelectorAll<HTMLElement>("[data-leave]")).map(
@@ -87,7 +86,7 @@ export const leave = async (root: HTMLElement): Promise<Animation[]> => {
 
 /** Rows slide out from under the heading above them, one after the other. */
 const slideOut = (rows: readonly HTMLElement[], wait: number) => {
-  if (still()) {
+  if (isCalm()) {
     return;
   }
   for (const [index, row] of rows.entries()) {
@@ -114,7 +113,7 @@ export const rowsIn = (list: HTMLElement) => [
 
 /** Carries what survived from where it was to where it is now, and brings out the new rows. */
 export const settle = (root: HTMLElement, before: Places) => {
-  if (still()) {
+  if (isCalm()) {
     return;
   }
   // Read every place before anything moves.
@@ -155,7 +154,7 @@ export const settle = (root: HTMLElement, before: Places) => {
  */
 export const takeOver = (waiting: HTMLElement, come: HTMLElement) => {
   const shown = Number(getComputedStyle(waiting).opacity);
-  if (still() || shown === 0) {
+  if (isCalm() || shown === 0) {
     return null;
   }
   come.animate(APPEAR, fading(TAKE_OVER_MS));
@@ -167,7 +166,7 @@ export const takeOver = (waiting: HTMLElement, come: HTMLElement) => {
 
 /** Brings back what an earlier step change removed. */
 export const comeBack = (root: HTMLElement) => {
-  if (still()) {
+  if (isCalm()) {
     return;
   }
   const back = inSight(root.querySelectorAll<HTMLElement>("[data-leave]"));
@@ -191,7 +190,7 @@ export const send = (
   }
   // Its place is the first: a list that was scrolled down would not show it.
   target.scrollIntoView({ behavior: "instant", block: "nearest" });
-  if (still()) {
+  if (isCalm()) {
     return;
   }
   const from = source.getBoundingClientRect();

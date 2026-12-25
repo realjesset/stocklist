@@ -14,7 +14,7 @@ import type { Range } from "@/lib/api/queries";
 import { changeOf, toMove } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 import { useRowsInView } from "@/lib/use-rows-in-view";
-import { getWatchlist } from "@/lib/watchlist/store";
+import { getWatchlist, inOrder } from "@/lib/watchlist/store";
 
 /*
  * The one place where the watchlist asks the API for something. The page gets it all from
@@ -45,9 +45,6 @@ export interface Holdings {
   /** By symbol, from A to Z. */
   stocks: readonly Holding[];
 }
-
-/** From A to Z: the order of the list, and of the blocks its bars are asked for in. */
-export const inOrder = (symbols: readonly string[]) => symbols.toSorted();
 
 /** Starts the requests before the page is there. It reads the same entries, and shows failures. */
 export const warmHoldings = async (queryClient: QueryClient, range: Range) => {
@@ -82,7 +79,7 @@ export const useHoldings = ({
   chosen: string | undefined;
   /** How many pixels at the top of the window hide the rows under them. */
   covered: number;
-  /** Something else is over the list: the live prices go to that. */
+  /** Something else is over the list, and is what is kept up to date. */
   paused: boolean;
   range: Range;
   /** In the order of the list. */
@@ -112,7 +109,13 @@ export const useHoldings = ({
   }, [chosen, paused, rows.visible, symbols]);
 
   const trades = useLivePrices(followed);
-  const listed = useStocks({ needed, range, symbols, trades });
+  const listed = useStocks({
+    isKept: !paused,
+    needed,
+    range,
+    symbols,
+    trades,
+  });
   const visiting = useStocks({ needed, range, symbols: guests, trades });
 
   return {
