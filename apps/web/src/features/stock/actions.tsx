@@ -32,6 +32,7 @@ export const WatchButton = ({
   }
   return (
     <Button
+      data-on={isOn ? "" : undefined}
       variant={isOn ? "secondary" : "default"}
       disabled={!isOn && (noRoom || isKnown !== true)}
       onClick={() => {

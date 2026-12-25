@@ -1,17 +1,9 @@
 import { vars } from "@/features/getting-started/orbit/looks";
 import { FLOWER } from "@/lib/theme/flower";
 
+import { CREST, CREST_BOX } from "./crest";
 import { SUN } from "./float";
 import type { Settled } from "./float";
-
-const WAVES = 24;
-const WAVE = 100;
-/** Up and down along the whole of it, twice as wide as the scene so that it can move. */
-const CREST = `M0 8${Array.from(
-  { length: WAVES },
-  (_, index) =>
-    `Q${(index + 0.25) * WAVE} 1 ${(index + 0.5) * WAVE} 8T${(index + 1) * WAVE} 8`
-).join("")}`;
 
 const rungName = new Intl.NumberFormat("en-US", {
   signDisplay: "always",
@@ -40,7 +32,7 @@ export const Water = ({
     >
       <svg
         key={turn}
-        viewBox={`0 0 ${WAVES * WAVE} 16`}
+        viewBox={CREST_BOX}
         preserveAspectRatio="none"
         className="tide-crest absolute -top-2 left-0 h-4 w-[200%] max-lg:w-[400%]"
       >

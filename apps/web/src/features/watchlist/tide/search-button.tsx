@@ -2,8 +2,8 @@ import { Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
 
-import { setSearchOpen, useSearchOpen } from "../open";
-import { MOD } from "../shortcut";
+import { setSearchOpen, useSearchOpen } from "@/features/search/open";
+import { MOD } from "@/features/search/shortcut";
 
 /** Opens the search, from the header of the scene. */
 export const SearchButton = ({ className }: { className?: string }) => (
@@ -19,7 +19,7 @@ export const SearchButton = ({ className }: { className?: string }) => (
       setSearchOpen(true);
     }}
     className={cn(
-      "tide-search flex h-11 items-center gap-2 rounded-full pr-4 pl-3.5 font-bold outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50",
+      "tide-search flex h-11 shrink-0 items-center gap-2 rounded-full pr-4 pl-3.5 font-bold outline-hidden",
       className
     )}
   >

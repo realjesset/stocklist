@@ -191,9 +191,18 @@
     0 0.25rem 0 var(--line);
   color: var(--line);
 }
-.tide-watch:not([title]) {
+.tide-watch:not([data-on]) {
   background-color: #ffe040;
   color: var(--line);
+}
+/* Their outlines are shadows, which the page's ring is one too: these stand in for it. */
+.tide-search:focus-visible {
+  outline: 3px solid var(--tide-ink);
+  outline-offset: 5px;
+}
+.tide-watch:focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 3px;
 }
 /*
  * Under the chart that lies over the bottom, the scene goes on: what it hides can be scrolled up.

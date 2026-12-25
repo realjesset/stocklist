@@ -42,6 +42,7 @@ export const useStockSearch = (onOpen: (stock: Stock) => void) => {
     [found, isAsked, suggestions]
   );
   const on = useMemo(() => new Set(symbols), [symbols]);
+  const noRoom = isFull(symbols);
 
   // Not a dependency: every row has these two, and would be drawn again for every letter.
   const isStaleRef = useRef(isStale);
@@ -74,7 +75,12 @@ export const useStockSearch = (onOpen: (stock: Stock) => void) => {
       event.preventBaseUIHandler();
     } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      if (highlighted) {
+      if (highlighted && noRoom && !on.has(highlighted.symbol)) {
+        // The buttons for it cannot be pressed then. The key can, and has to say why not.
+        setSaid(
+          `Your watchlist is full. ${highlighted.symbol} was not added to it.`
+        );
+      } else if (highlighted) {
         onToggle(highlighted);
       }
     } else if (event.key === "Enter" && isStale) {
@@ -90,11 +96,14 @@ export const useStockSearch = (onOpen: (stock: Stock) => void) => {
   useEffect(() => {
     if (!isShown) {
       enteredRef.current = false;
-    } else if (enteredRef.current && first) {
+    } else if (enteredRef.current && isFresh) {
+      // Also when nothing was found: the Enter is not for what a later answer may have.
       enteredRef.current = false;
-      onFirst(first);
+      if (first) {
+        onFirst(first);
+      }
     }
-  }, [first, isShown]);
+  }, [first, isFresh, isShown]);
 
   return {
     /** There are more results than the list has. */
@@ -103,7 +112,7 @@ export const useStockSearch = (onOpen: (stock: Stock) => void) => {
     isStale,
     /** Nothing is there yet, not even the results for an earlier text. */
     isWaiting: asked !== "" && isShown && stocks === undefined,
-    noRoom: isFull(symbols),
+    noRoom,
     /** What is on the watchlist. */
     on,
     onChoose,

@@ -11,10 +11,21 @@ import { useSettled } from "@/lib/use-settled";
 /** The arrow keys go through the list. A stock that is only passed is not worth its price. */
 const REST_MS = 150;
 
+const NONE: readonly string[] = [];
+
 /** What it costs and how its day went. The line is there before they are. */
-const Price = ({ symbol }: { symbol: string }) => {
-  const settled = useSettled(symbol, REST_MS);
-  const symbols = useMemo(() => [settled], [settled]);
+const Price = ({
+  settled,
+  symbol,
+}: {
+  /** The last one that the highlight rested on: only that one is asked for. */
+  settled: string | undefined;
+  symbol: string;
+}) => {
+  const symbols = useMemo(
+    () => (settled === undefined ? NONE : [settled]),
+    [settled]
+  );
   const { prices } = usePrices(symbols);
   const snapshot = settled === symbol ? prices.get(symbol) : undefined;
   const move = snapshot ? moveOver(changeOf(snapshot)) : undefined;
@@ -46,9 +57,12 @@ export const Hero = memo(
     stock: Stock | undefined;
   }) => {
     const toAdd = noRoom ? "Watchlist is full" : "Add to watchlist";
+    // Here and not in the price: that is in the bubble, which starts over with every stock.
+    const settled = useSettled(stock?.symbol, REST_MS);
 
     return (
-      <div className="flex min-h-0 flex-col items-center justify-center overflow-y-auto px-2 pt-10 pb-4">
+      // In the middle, unless it is too tall for that: then from the top, which can be scrolled to.
+      <div className="flex min-h-0 flex-col items-center justify-center-safe overflow-y-auto px-2 pt-10 pb-4">
         {/* Another stock comes in a bubble of its own. */}
         <div
           key={stock?.symbol}
@@ -77,7 +91,7 @@ export const Hero = memo(
               <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                 {stock.name}
               </p>
-              <Price symbol={stock.symbol} />
+              <Price settled={settled} symbol={stock.symbol} />
             </div>
           )}
         </div>
@@ -87,6 +101,10 @@ export const Hero = memo(
               type="button"
               disabled={!isReady || (noRoom && !isOn)}
               title={isOn ? "Take it off your watchlist" : undefined}
+              // As on the stocks of the list: a press leaves the focus in the text field.
+              onMouseDown={(event) => {
+                event.preventDefault();
+              }}
               onClick={() => {
                 onToggle(stock);
               }}

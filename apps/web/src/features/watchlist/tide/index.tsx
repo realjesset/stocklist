@@ -13,7 +13,6 @@ import {
 
 import { buttonVariants } from "@/components/ui/button";
 import { vars } from "@/features/getting-started/orbit/looks";
-import { SearchButton } from "@/features/search/dive/button";
 import { RangeChoice } from "@/features/stock/controls";
 import { moveOver, withTrade } from "@/features/stock/figures";
 import { Incomplete } from "@/features/stock/parts";
@@ -31,6 +30,7 @@ import { Buoy } from "./buoy";
 import { holdOf, isDown, settle } from "./float";
 import type { Held } from "./float";
 import { countOf, labelOf, pictureOf, shortOf } from "./picture";
+import { SearchButton } from "./search-button";
 import { Sheet } from "./sheet";
 import { useSceneSize } from "./use-scene-size";
 import { Water } from "./water";
@@ -263,27 +263,35 @@ export const Tide = ({
               {overall ? RANGE_NAMES[range].toLowerCase() : RANGE_NAMES[range]}
             </p>
           </div>
-          <Link
-            to="/getting-started/$step"
-            params={{ step: "stocks" }}
-            inert={covered}
-            className={cn(
-              buttonVariants({ variant: "ghost" }),
-              "h-11 px-3 text-base font-bold sm:order-last"
-            )}
-          >
-            Edit
-          </Link>
-          {/* A small window has it at the bottom, in `AppNav`. */}
-          <SearchButton className="ml-auto max-lg:hidden" />
-          <RangeChoice
-            inert={covered}
-            value={view.range}
-            onChange={(next) => {
-              onView({ range: next });
-            }}
-            className="w-full rounded-full sm:ml-auto sm:w-88 lg:ml-0"
-          />
+          {/*
+           * One row that goes under the heading as a whole, so that none of them is left alone
+           * on a line. On a phone they are the header's own: "Edit" beside the heading, the
+           * range under both.
+           */}
+          <div className="contents sm:flex sm:min-w-0 sm:grow sm:items-center sm:justify-end sm:gap-x-6">
+            <Link
+              to="/getting-started/$step"
+              params={{ step: "stocks" }}
+              inert={covered}
+              className={cn(
+                buttonVariants({ variant: "ghost" }),
+                "h-11 px-3 text-base font-bold sm:order-last"
+              )}
+            >
+              Edit
+            </Link>
+            {/* A small window has it at the bottom, in `AppNav`. */}
+            <SearchButton className="max-lg:hidden" />
+            {/* Beside a chart it gives way, down to what six short names take. */}
+            <RangeChoice
+              inert={covered}
+              value={view.range}
+              onChange={(next) => {
+                onView({ range: next });
+              }}
+              className="w-full rounded-full sm:w-88 lg:w-60 lg:max-w-88 lg:grow"
+            />
+          </div>
           {incomplete && (
             <div className="w-full sm:order-last">
               <Incomplete onRetry={onRetry} />

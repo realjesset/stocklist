@@ -13,6 +13,8 @@ import { EmptyWatchlist } from "./empty";
 import { inOrder, useHoldings } from "./holdings";
 import { Phone } from "./phone";
 import { Tide } from "./tide";
+import { carriedBack } from "./tide/carry";
+import type { Carried } from "./tide/carry";
 
 /** The home page of someone who has picked: how their stocks are doing. */
 export const Watchlist = () => {
@@ -27,10 +29,22 @@ export const Watchlist = () => {
   // place of its own for the open stock.
   const isCovered = !wide && !floats && current.stock !== undefined;
   const [before, setBefore] = useState(current);
+  // The scene's range is the page's own. Until the address has it again, it is shown already.
+  const [carried, setCarried] = useState<Carried>();
   if (!isCovered && before !== current) {
     setBefore(current);
+    setCarried(floats ? carriedBack(before, current) : undefined);
   }
-  const view = isCovered ? before : current;
+  useEffect(() => {
+    if (carried) {
+      onView(carried);
+    }
+  }, [carried, onView]);
+  const shown = useMemo(
+    () => (carried ? { ...current, ...carried } : current),
+    [carried, current]
+  );
+  const view = isCovered ? before : shown;
   const List = wide ? Desktop : Phone;
   const Layout = floats ? Tide : List;
   // Until one is opened, it is the one that was first. Taken off the list, it is still that one.

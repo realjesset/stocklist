@@ -11,6 +11,7 @@
 }
 .dive-sky {
   --foreground: var(--dive-ink);
+  --muted: color-mix(in oklab, var(--dive-ink) 13%, transparent);
   --muted-foreground: var(--dive-ink);
   --ring: var(--dive-ink);
   background-color: var(--dive-sky);
@@ -22,7 +23,13 @@
   --muted: rgb(255 255 255 / 18%);
   --muted-foreground: rgb(255 255 255 / 88%);
   --border: rgb(255 255 255 / 60%);
+  --input: rgb(255 255 255 / 60%);
   --ring: #fff;
+  color: #fff;
+}
+/* The keys: 4.5:1 on the lightest of the seas too, which the 88% on 18% of the rest is not. */
+.dive-sea kbd {
+  background-color: rgb(255 255 255 / 12%);
   color: #fff;
 }
 .dive-air {
@@ -60,6 +67,8 @@
 .dive-logo {
   background-color: var(--face);
   box-shadow: 0 0 0 2px var(--line);
+  /* The letters of a stock without a logo: the page's own are light in the dark. */
+  color: var(--line);
 }
 
 .dive-catch {
@@ -146,6 +155,10 @@
 .dive :is(.dive-press, .dive-close):focus-visible {
   outline: 3px solid #fff;
   outline-offset: 5px;
+}
+/* It is on the sky, where white is too little in the light. */
+.dive .dive-close:focus-visible {
+  outline-color: var(--dive-ink);
 }
 
 .dive-float {

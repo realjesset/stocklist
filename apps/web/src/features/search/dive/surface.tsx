@@ -3,15 +3,7 @@ import { memo } from "react";
 
 import { StockLogo } from "@/components/stock-logo";
 import { vars } from "@/features/getting-started/orbit/looks";
-
-const WAVES = 24;
-const WAVE = 100;
-/** Up and down along twice the width, so that it can move. The same as on the watchlist. */
-const CREST = `M0 8${Array.from(
-  { length: WAVES },
-  (_, index) =>
-    `Q${(index + 0.25) * WAVE} 1 ${(index + 0.5) * WAVE} 8T${(index + 1) * WAVE} 8`
-).join("")}`;
+import { CREST, CREST_BOX } from "@/features/watchlist/tide/crest";
 
 /** The most that a large window has room for. The stylesheet leaves some out on a small one. */
 const MOST = 12;
@@ -42,7 +34,7 @@ export const Surface = memo(({ symbols }: { symbols: readonly string[] }) => (
       <svg
         // Stirred by whatever comes up or goes down.
         key={symbols.length}
-        viewBox={`0 0 ${WAVES * WAVE} 16`}
+        viewBox={CREST_BOX}
         preserveAspectRatio="none"
         className="dive-crest absolute top-0 left-0 h-4 w-[200%] max-lg:w-[400%]"
       >

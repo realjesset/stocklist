@@ -3,7 +3,13 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 
 import { Bar, Wave } from "@/components/waiting";
@@ -93,6 +99,18 @@ export const Dive = ({
   }, [stocks, symbols]);
   const isAsked = results.asked !== "";
   const isOn = highlighted !== undefined && on.has(highlighted.symbol);
+  // While a list is on its way there is none, and nothing is highlighted: the bubble keeps the
+  // stock it had. Its "?" is for a search that found nothing, or did not work.
+  const [held, setHeld] = useState(highlighted);
+  const isNone =
+    isAsked &&
+    (results.failed ||
+      results.isOffline ||
+      (results.isFresh && results.total === 0));
+  const inBubble = isNone ? undefined : (highlighted ?? held);
+  if (inBubble !== held) {
+    setHeld(inBubble);
+  }
 
   return (
     <div
@@ -102,7 +120,11 @@ export const Dive = ({
         "--dive-sky": weather.sky,
         "--dive-sun": weather.sun,
       })}
-      className={cn("dive flex flex-col", inDialog ? "h-full" : "min-h-svh")}
+      className={cn(
+        "dive flex flex-col",
+        // The page is under a phone's notch already (`_app.tsx`): the sky goes up into it.
+        inDialog ? "h-full" : "-mt-[env(safe-area-inset-top)] min-h-svh"
+      )}
     >
       {!inDialog && <meta name="theme-color" content={weather.sky} />}
       <Autocomplete.Root {...root}>
@@ -140,7 +162,7 @@ export const Dive = ({
           </div>
         </div>
         <div className="dive-sea relative flex min-h-0 flex-1 flex-col">
-          <Bubbles key={text} seed={text.length} />
+          <Bubbles key={text} inWindow={!inDialog} seed={text.length} />
           <div
             className={cn(
               "relative mx-auto grid min-h-0 w-full max-w-5xl flex-1 px-4",
@@ -149,26 +171,24 @@ export const Dive = ({
           >
             {inDialog && (
               <Hero
-                isOn={isOn}
+                isOn={inBubble !== undefined && on.has(inBubble.symbol)}
                 isReady={!isStale}
                 noRoom={noRoom}
                 onChoose={onChoose}
                 onToggle={onToggle}
-                // Nothing was found, so nothing is highlighted, though it was before.
-                stock={
-                  isAsked && results.isFresh && results.total === 0
-                    ? undefined
-                    : highlighted
-                }
+                stock={inBubble}
               />
             )}
-            {/* The dialog's has room at its sides for the outlines, which are outside of the cards. */}
+            {/*
+             * The dialog's has room at its sides for the outlines, which are outside of the cards.
+             * On a page, a large window has the way back over the field, and a taller field.
+             */}
             <div
               className={cn(
                 "min-w-0 pt-11",
                 inDialog
                   ? "-mx-3 min-h-0 overflow-y-auto overscroll-contain px-3 pb-6 [--clear-bottom:1.5rem] [--clear-top:3rem]"
-                  : "pb-[calc(7rem+env(safe-area-inset-bottom))] [--clear-bottom:calc(7rem+env(safe-area-inset-bottom))] [--clear-top:calc(9.5rem+env(safe-area-inset-top))]"
+                  : "pb-[calc(7rem+env(safe-area-inset-bottom))] [--clear-bottom:calc(7rem+env(safe-area-inset-bottom))] [--clear-top:calc(9.5rem+env(safe-area-inset-top))] lg:[--clear-top:14.25rem]"
               )}
             >
               <Said {...results} />
