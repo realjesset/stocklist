@@ -1,4 +1,4 @@
-@property --turn {
+@property --home-turn {
   syntax: "<angle>";
   inherits: true;
   initial-value: 0deg;
@@ -35,6 +35,7 @@
   width: var(--broad, 100vw);
   height: var(--tall);
   cursor: grab;
+  touch-action: pan-y pinch-zoom;
 }
 .home-sea {
   position: absolute;
@@ -238,7 +239,7 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  rotate: calc(var(--turn) * -1);
+  rotate: calc(var(--home-turn) * -1);
   transform-origin: 50% 1.7%;
 }
 .home-lens > div {
@@ -302,10 +303,10 @@
 }
 /* It hangs from where it is held. */
 .home-held {
-  rotate: var(--turn);
+  rotate: var(--home-turn);
   translate: var(--dx, 0) var(--dy, 0);
   transform-origin: 50% 3%;
-  transition: --turn 260ms var(--spring);
+  transition: --home-turn 260ms var(--spring);
 }
 .home-grip {
   border-radius: 3rem 3rem 0 0;
@@ -334,8 +335,9 @@
   --background: #ffe040;
   --foreground: #1b1712;
 }
+/* Out of sight and still there: its waves go on in step with the page's, and it keeps its place. */
 .home-phone figure:has([data-tab="search"], [data-tab="news"]) .home-lens {
-  display: none;
+  visibility: hidden;
 }
 .home-panel {
   background-color: var(--background);
@@ -418,11 +420,15 @@
   inset: 0;
   pointer-events: none;
 }
-/* Turns there when the next page is not ready: seen only once it takes a while. */
+/* Turns there when the next page is not ready: shown once that takes a while (leave.ts). */
 .home-cover > svg {
   width: 6rem;
   fill: rgb(0 0 0 / 14%);
+  opacity: 0;
   animation: home-turn 3s linear infinite;
+}
+.dark .home-cover > svg {
+  fill: rgb(255 255 255 / 14%);
 }
 
 /* Lower tiers (`lib/effects/quality.ts`). */

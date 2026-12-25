@@ -1,8 +1,9 @@
 /*
- * What the phone on the first page shows. None of it is real: the page is whole without a
- * request, and looks alive on a Sunday too. SAMPLES float on its watchlist, and the others are
- * there to be found. Two of the stocks are down over every range, so that
- * the waterline, which the page goes on with, stays where it is.
+ * What the phone on the first page shows. None of its figures are real: the page asks the API
+ * for nothing, and looks alive on a Sunday too. Only the logos of the companies are fetched
+ * (sample-logo.tsx). SAMPLES float on its watchlist, and the others are there to be found. Two
+ * of the stocks are down over every range, so that the waterline, which the page goes on with,
+ * stays where it is.
  */
 
 export const SPANS = [

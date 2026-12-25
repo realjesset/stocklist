@@ -26,6 +26,7 @@ import { comeBack, leave, placesIn, send, settle } from "./motion";
 import type { Places } from "./motion";
 import { Orbit } from "./orbit";
 import { useUnable } from "./orbit/drawable";
+import { forgetGuest } from "./orbit/guest";
 import { Swipe } from "./orbit/swipe";
 
 declare module "@tanstack/react-router" {
@@ -127,6 +128,13 @@ export const Picker = ({
       stopAfter();
     };
   }, [router]);
+
+  // What came along from the home page was for the carousel, which the classic skin has not.
+  useEffect(() => {
+    if (!orbit) {
+      forgetGuest();
+    }
+  }, [orbit]);
 
   // Coming from the home page, the link that was pressed is gone and nothing has the focus.
   useEffect(() => {

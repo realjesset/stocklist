@@ -1,9 +1,10 @@
 import { getTier } from "@/lib/effects/quality";
 
 /*
- * From the first page into the carousel. The robot and the phone go under, and a flower opens
- * from where the robot went in until the page has the colour that the carousel opens in. Only
- * then does the page change, so there is no cut to see.
+ * From the first page into the carousel. The robot jumps out of the water and flies along, or
+ * goes under where it cannot; the phone goes under. A flower opens from where the robot was
+ * until the page has the colour that the carousel opens in. Only then does the page change, so
+ * there is no cut to see.
  */
 
 const EASE_IN = "cubic-bezier(0.5, 0, 0.9, 0.5)";
@@ -13,6 +14,8 @@ const SPLASH_AT = { dive: 430, launch: 170 };
 const FLOOD_AT = { dive: 430, launch: 300 };
 const FLOOD_MS = 460;
 const FADE_MS = 200;
+/** The flower that turns on the cover is for a next page that takes this long, or longer. */
+const WAIT_MS = 300;
 const DROPS = 9;
 /** The flower's width before it is scaled, in pixels. */
 const FLOWER_WIDTH = 160;
@@ -49,16 +52,16 @@ const splash = (at: Element, delay: number) => {
 /** What the robot does: under the water, or up in the air and along to the next page. */
 export type Exit = "dive" | "launch";
 
-/** Resolves when the page is of one colour. Whoever calls this puts that on `flood`. */
-export const leaveHome = async (root: HTMLElement, exit: Exit) => {
-  const [flood] = pieces(root, "flood");
+/** Has the page take itself off, until all of it is under the cover. How, is up to the tier. */
+const cover = async (
+  root: HTMLElement,
+  sheet: HTMLElement | SVGElement,
+  exit: Exit
+) => {
+  const [flower] = pieces(root, "flood");
   const [spot] = pieces(root, "spot");
-  const [cover] = pieces(root, "cover");
-  if (!cover) {
-    return;
-  }
-  if (getTier() !== "high" || !flood || !spot) {
-    await cover.animate([{ opacity: 0 }, { opacity: 1 }], {
+  if (getTier() !== "high" || !flower || !spot) {
+    await sheet.animate([{ opacity: 0 }, { opacity: 1 }], {
       delay: getTier() === "low" ? 0 : FLOOD_AT[exit],
       duration: FADE_MS,
       fill: "both",
@@ -110,10 +113,10 @@ export const leaveHome = async (root: HTMLElement, exit: Exit) => {
     Math.max(from.top, window.innerHeight - from.top)
   );
   const scale = furthest / (FLOWER_WIDTH * FLOWER_REACH);
-  flood.style.width = `${FLOWER_WIDTH}px`;
-  flood.style.left = `${from.left}px`;
-  flood.style.top = `${from.top}px`;
-  await flood.animate(
+  flower.style.width = `${FLOWER_WIDTH}px`;
+  flower.style.left = `${from.left}px`;
+  flower.style.top = `${from.top}px`;
+  await flower.animate(
     [
       // The same functions as below: without the turn, `scale(0)` cannot be blended and it jumps.
       { transform: "translate(-50%, -50%) rotate(0deg) scale(0)" },
@@ -126,5 +129,22 @@ export const leaveHome = async (root: HTMLElement, exit: Exit) => {
       fill: "both",
     }
   ).finished;
-  cover.animate([{ opacity: 1 }], { duration: 0, fill: "forwards" });
+  sheet.animate([{ opacity: 1 }], { duration: 0, fill: "forwards" });
+};
+
+/** Resolves when the page is of one colour. Whoever calls this puts that on `flood`. */
+export const leaveHome = async (root: HTMLElement, exit: Exit) => {
+  const [sheet] = pieces(root, "cover");
+  if (!sheet) {
+    return;
+  }
+  await cover(root, sheet, exit);
+  // Seen only once the next page takes a while.
+  for (const flower of pieces(root, "wait")) {
+    flower.animate([{ opacity: 0 }, { opacity: 1 }], {
+      delay: WAIT_MS,
+      duration: FADE_MS,
+      fill: "forwards",
+    });
+  }
 };

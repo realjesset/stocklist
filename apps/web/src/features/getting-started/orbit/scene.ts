@@ -131,11 +131,14 @@ const build = (
     if (guest && hero) {
       const page = canvas.getBoundingClientRect();
       const { position, rotation, scale } = hero;
+      // As the camera has it: in front of the page it is larger, and further from the middle.
+      // The guest's camera has its middle elsewhere wherever the canvas does not fill the window.
+      const seen = DISTANCE / (DISTANCE - position.z) / unit;
       const there = guest.follow({
-        size: scale.y / unit,
+        size: scale.y * seen,
         turn: [rotation.x, rotation.y, rotation.z],
-        x: page.left + width / 2 + position.x / unit,
-        y: page.top + height / 2 - position.y / unit,
+        x: page.left + width / 2 + position.x * seen,
+        y: page.top + height / 2 - position.y * seen,
         z: position.z / unit,
       });
       if (!there) {

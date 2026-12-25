@@ -69,7 +69,7 @@ export const SampleSearch = ({
                   onClick={() => {
                     onOpen(symbol);
                   }}
-                  className="flex w-full items-center gap-3 rounded-2xl px-1 py-2 text-left outline-hidden hover:bg-white/12 focus-visible:bg-white/20"
+                  className="flex w-full items-center gap-3 rounded-2xl px-1 py-2 text-left outline-hidden hover:bg-white/12 focus-visible:bg-white/20 focus-visible:ring-3 focus-visible:ring-[#ffe040] focus-visible:ring-inset"
                 >
                   <SampleLogo
                     joke={joke !== undefined}

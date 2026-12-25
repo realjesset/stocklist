@@ -10,11 +10,11 @@ import type { MouseEvent } from "react";
 import { useUnable } from "@/features/getting-started/orbit/drawable";
 import {
   bringGuest,
-  dismissGuest,
+  expectGuest,
+  forgetGuest,
 } from "@/features/getting-started/orbit/guest";
 import { warmScene } from "@/features/getting-started/orbit/load-scene";
 import { lookOf, vars } from "@/features/getting-started/orbit/looks";
-import { startIn } from "@/features/getting-started/orbit/start";
 import { categoriesQuery } from "@/lib/api/queries";
 import type { Category } from "@/lib/api/queries";
 import { getTier, showTier } from "@/lib/effects/quality";
@@ -34,7 +34,7 @@ const NEXT = {
   params: { step: "categories" },
   to: "/getting-started/$step",
 } as const;
-/** Someone new starts with the robot. Used until the categories are known. */
+/** The robot's category: from here the carousel opens on it, and the page ends in its colour. */
 const FIRST = "ai";
 /** The longest that the next page is waited for, in milliseconds. It can load by itself too. */
 const PATIENCE = 2500;
@@ -60,21 +60,27 @@ export const OrbitHome = () => {
   const wide = useWide();
   const unable = useUnable(true);
   const rootRef = useRef<HTMLDivElement>(null);
-  const leaving = useRef(false);
   const [water, setWater] = useState<number>();
-  const [start, setStart] = useState(FIRST);
-  const { buddyRef, canvasRef } = useBuddy(!unable);
+  /** How the robot left, once the page is on its way to the next. */
+  const [exit, setExit] = useState<Exit>();
+  // One that has launched is the next page's, and this one gets no other.
+  const { buddyRef, hostRef } = useBuddy(!unable && exit !== "launch");
 
   // Before the first paint: the stylesheet goes by the tier.
   useLayoutEffect(showTier, []);
+  // Gone to the other skin, or anywhere but the carousel: nothing comes along.
   useEffect(
     () => () => {
-      leaving.current = false;
+      if (
+        router.state.location.pathname !== router.buildLocation(NEXT).pathname
+      ) {
+        forgetGuest();
+      }
     },
-    []
+    [router]
   );
 
-  /** It goes along to the carousel, which then opens on it. Where it cannot, it goes under. */
+  /** It goes along to the carousel as well. Where it cannot, it goes under. */
   const sendOff = (known: readonly Category[] | undefined) => {
     const guest =
       getTier() !== "low" && (known?.some(({ id }) => id === FIRST) ?? true)
@@ -88,42 +94,36 @@ export const OrbitHome = () => {
     return "dive";
   };
 
-  const go = async (root: HTMLElement, exit: Exit) => {
+  const go = async (root: HTMLElement, way: Exit) => {
     const ready = Promise.allSettled([
       router.preloadRoute(NEXT),
       queryClient.query(categoriesQuery),
       warmScene(),
     ]);
-    await leaveHome(root, exit);
+    await leaveHome(root, way);
     await Promise.race([ready, wait(PATIENCE)]);
-    // Gone elsewhere in the meantime, or to the other skin.
-    if (leaving.current && root.isConnected) {
+    // Not from a page that has gone in the meantime, elsewhere or to the other skin.
+    if (root.isConnected) {
       await router.navigate(NEXT);
-    } else {
-      dismissGuest();
     }
   };
 
   const onStart = (event: MouseEvent) => {
     const root = rootRef.current;
-    if (!root || !isPlain(event)) {
-      return;
-    }
-    if (leaving.current) {
-      event.preventDefault();
-      return;
-    }
     // The classic skin follows where the carousel cannot be drawn, and has other colours.
-    if (unable || isCalm()) {
+    if (!root || !isPlain(event) || unable) {
+      return;
+    }
+    // Whatever becomes of the robot and of the way there.
+    expectGuest(FIRST);
+    // Nothing is to move: the link leads there by itself.
+    if (isCalm()) {
       return;
     }
     event.preventDefault();
-    leaving.current = true;
-    const known = queryClient.getQueryData(categoriesQuery.queryKey);
-    const exit = sendOff(known);
-    // After that: the colour that the page ends in is that of what it opens on.
-    setStart((known && startIn(known)) ?? FIRST);
-    void go(root, exit);
+    const way = sendOff(queryClient.getQueryData(categoriesQuery.queryKey));
+    setExit(way);
+    void go(root, way);
   };
 
   return (
@@ -131,19 +131,15 @@ export const OrbitHome = () => {
       ref={rootRef}
       data-scale-with-window=""
       data-water=""
+      // On its way out nothing on it is pressed any more, under the cover or before that.
+      inert={exit !== undefined}
       style={vars({
-        "--next": lookOf(start, mode).page,
+        "--next": lookOf(FIRST, mode).page,
         ...(wide && water !== undefined ? { "--water": `${water}px` } : {}),
       })}
       className="home"
     >
-      {!unable && (
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="home-buddy touch-pan-y touch-pinch-zoom"
-        />
-      )}
+      <div ref={hostRef} />
       <Sea />
       <span data-exit="spot" aria-hidden="true" className="home-spot" />
       <main className="home-screen">
@@ -200,7 +196,7 @@ export const OrbitHome = () => {
           <path d={FLOWER} />
         </svg>
         <div data-exit="cover" className="home-cover">
-          <svg viewBox="0 0 24 24">
+          <svg viewBox="0 0 24 24" data-exit="wait">
             <path d={FLOWER} />
           </svg>
         </div>

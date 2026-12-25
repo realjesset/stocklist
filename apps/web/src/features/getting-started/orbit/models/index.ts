@@ -95,6 +95,32 @@ const measureFit = (body: Group): Fit => {
   };
 };
 
+/** Puts the clearcoat on all that is glazed in it, or takes it off. It is on at first. */
+export const coatOf = (body: Object3D) => {
+  const glazes = new Set<MeshPhysicalMaterial>();
+  body.traverse((part) => {
+    if (isMesh(part)) {
+      for (const material of [part.material].flat()) {
+        if (material instanceof MeshPhysicalMaterial) {
+          glazes.add(material);
+        }
+      }
+    }
+  });
+  let coated = true;
+  return (on: boolean) => {
+    if (on === coated) {
+      return;
+    }
+    coated = on;
+    const clearcoat = on ? CLEARCOAT : 0;
+    for (const material of glazes) {
+      material.clearcoat = clearcoat;
+      material.needsUpdate = true;
+    }
+  };
+};
+
 // Fit the actual surface. A box diagonal leaves too much space around curved parts.
 export const createModel = (id: string): Model => {
   const key = Object.hasOwn(builders, id) ? id : "";
@@ -108,30 +134,7 @@ export const createModel = (id: string): Model => {
   body.scale.multiplyScalar(fit.scale);
   body.position.sub(fit.centre).multiplyScalar(fit.scale);
 
-  const glazes = new Set<MeshPhysicalMaterial>();
-  body.traverse((part) => {
-    if (isMesh(part)) {
-      for (const material of [part.material].flat()) {
-        if (material instanceof MeshPhysicalMaterial) {
-          glazes.add(material);
-        }
-      }
-    }
-  });
-  let coated = true;
-  const setClearcoat = (on: boolean) => {
-    if (on === coated) {
-      return;
-    }
-    coated = on;
-    const clearcoat = on ? CLEARCOAT : 0;
-    for (const material of glazes) {
-      material.clearcoat = clearcoat;
-      material.needsUpdate = true;
-    }
-  };
-
   const group = new Group();
   group.add(body);
-  return { animate, group, setClearcoat };
+  return { animate, group, setClearcoat: coatOf(body) };
 };

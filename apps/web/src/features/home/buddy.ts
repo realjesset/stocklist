@@ -17,12 +17,16 @@ import {
   WebGLRenderer,
 } from "three";
 
-import { isSoftware } from "@/features/getting-started/orbit/audition";
+import {
+  audition,
+  isSoftware,
+  timeDraw,
+} from "@/features/getting-started/orbit/audition";
 import { listen } from "@/features/getting-started/orbit/gestures";
 import { dismissGuest } from "@/features/getting-started/orbit/guest";
 import type { Guest, Stand } from "@/features/getting-started/orbit/guest";
 import { makeJelly } from "@/features/getting-started/orbit/jelly";
-import { createModel } from "@/features/getting-started/orbit/models";
+import { coatOf, createModel } from "@/features/getting-started/orbit/models";
 import { glaze } from "@/features/getting-started/orbit/models/parts";
 import {
   flat,
@@ -32,12 +36,14 @@ import {
   DISTANCE,
   FIELD,
   HEIGHT,
+  heroIn,
 } from "@/features/getting-started/orbit/wheel";
 import { createMonitor } from "@/lib/effects/monitor";
 import {
   getQuality,
   getTier,
   isForced,
+  isSuspect,
   reportStart,
   stepDown,
   subscribeTier,
@@ -66,12 +72,14 @@ const RING = {
   slack: 0.1,
   tube: 0.26,
 };
-/** Seconds. Between frames this close together at rest, one is left out. */
+/** Milliseconds. Between frames this close together at rest, one is left out. */
 const IDLE_MS = 10;
 const STEPS_PER_SECOND = 120;
 /** The dive: a hop, and then down faster than anything falls. */
 const HOP = 7;
 const FALL = 58;
+/** Seconds: by now it is far under the water, and nothing of the dive is left to draw. */
+const DIVE = 0.8;
 const LOST_FOR = 3000;
 
 /** Seconds: pressed down in the ring first, and then on its way for this long. */
@@ -112,7 +120,7 @@ const expectHero = (): Pick<Stand, "size" | "x" | "y"> => {
   const [from, to] = sideways ? [3 * rem, innerHeight] : [top, bottom];
   const height = Math.max(8.5 * rem, to - from);
   return {
-    size: Math.min(height * 0.46, width * 0.4),
+    size: heroIn(width, height),
     x: width / 2,
     y: from + height / 2,
   };
@@ -121,7 +129,7 @@ const expectHero = (): Pick<Stand, "size" | "x" | "y"> => {
 export interface Buddy {
   /** Head first into the water, and it does not come back up. */
   dive: () => void;
-  /** Does nothing once it has launched: it is no longer the page's. */
+  /** Takes its canvas along. Does nothing once it has launched: it is no longer the page's. */
   dispose: () => void;
   /** Out of the ring and up to where the carousel has its hero. Undefined if it cannot. */
   launch: () => Guest | undefined;
@@ -165,12 +173,9 @@ const makeRing = () => {
 
 const build = (
   renderer: WebGLRenderer,
-  {
-    canvas,
-    onFailed,
-    still,
-  }: { canvas: HTMLCanvasElement; onFailed: () => void; still: boolean }
+  { onFailed, still }: { onFailed: () => void; still: boolean }
 ): Buddy => {
+  const canvas = renderer.domElement;
   if (isSoftware(renderer)) {
     reportStart("low");
   }
@@ -182,7 +187,7 @@ const build = (
   const scene = new Scene();
   const camera = new PerspectiveCamera(FIELD, 1, 1, 60);
   camera.position.z = DISTANCE;
-  const surroundings = makeSurroundings(renderer);
+  let surroundings = makeSurroundings(renderer);
   scene.environment = surroundings.texture;
   scene.environmentIntensity = 0.75;
   const sun = new DirectionalLight("#fff4e2", 2.1);
@@ -195,6 +200,12 @@ const build = (
   ring.add(makeRing());
   const ringJelly = makeJelly(ring);
   scene.add(ring, robot.group);
+  const coatRing = coatOf(ring);
+  /** The ring is glazed as the robot is, and most of what is drawn. */
+  const coat = (on: boolean) => {
+    robot.setClearcoat(on);
+    coatRing(on);
+  };
 
   const rise = new Spring(still ? 1 : 0, 70, 8);
   rise.target = 1;
@@ -226,27 +237,36 @@ const build = (
   let unit = 1;
   let time = 0;
   let energy = 0;
+  /** From 1 to nothing where things are to stop moving by themselves. Nothing was seen yet. */
+  let life = quality.rests ? 0 : 1;
   let held = false;
   /** Seconds since the dive began. */
   let dived: number | undefined;
   let frame = 0;
   let last: number | undefined;
+  /** What is to be drawn has been compiled, and there is a context to draw it with. */
   let ready = false;
   let gone = false;
+  let failed = false;
   let inView = true;
   let outdated = false;
   let lost: number | undefined;
+  /** Counts the compilations: one that a lost context interrupted has no say any more. */
+  let compilation = 0;
 
   const isMoving = () =>
     held ||
     energy > 0 ||
-    dived !== undefined ||
+    (dived !== undefined && dived < DIVE) ||
     launched !== undefined ||
     springs.some((spring) => spring.moves());
 
   const move = (seconds: number) => {
     time += seconds;
     energy = Math.max(0, energy - seconds / 1.4);
+    if (quality.rests) {
+      life = Math.max(0, life - seconds);
+    }
     if (dived !== undefined) {
       dived += seconds;
     }
@@ -273,6 +293,24 @@ const build = (
     }
   };
 
+  const across = (px: number) => (px - width / 2) * unit;
+  const up = (px: number) => (height / 2 - px) * unit;
+
+  /**
+   * Where the hero is, in the units here. The carousel says where it is seen (guest.ts): that
+   * far in front of the page, it is smaller than it looks and closer to the middle.
+   */
+  const placeOf = ({ size, x, y, z }: Stand) => {
+    const depth = z * unit;
+    const share = (DISTANCE - depth) / DISTANCE;
+    return {
+      size: size * unit * share,
+      x: across(x) * share,
+      y: up(y) * share,
+      z: depth,
+    };
+  };
+
   /**
    * On its way to be the hero: from where it floats, over an arch and once around, to where the
    * hero is expected, and on to where that is. Returns its size, and how much it still moves by
@@ -285,26 +323,26 @@ const build = (
     const { group } = robot;
     const share = ease((launched - CROUCH) / FLIGHT);
     const joining = stand ? ease(joined / JOIN) : 0;
-    const across = (px: number) => (px - width / 2) * unit;
-    const up = (px: number) => (height / 2 - px) * unit;
-    const end = stand ?? goal;
-    const size = mix(
-      mix(radius, goal.size * unit, share),
-      end.size * unit,
-      joining
-    );
+    const expected = {
+      size: goal.size * unit,
+      x: across(goal.x),
+      y: up(goal.y),
+      z: 0,
+    };
+    const end = stand ? placeOf(stand) : expected;
+    const size = mix(mix(radius, expected.size, share), end.size, joining);
     const { x: turnX, y: turnY, z: turnZ } = group.rotation;
     const [endX, endY, endZ] = stand?.turn ?? [turnX, turnY, turnZ];
     const wobble = mix(squash.value, 1, joining);
     group.position.set(
-      mix(mix(group.position.x, across(goal.x), share), across(end.x), joining),
+      mix(mix(group.position.x, expected.x, share), end.x, joining),
       mix(
-        mix(group.position.y, up(goal.y), share) +
+        mix(group.position.y, expected.y, share) +
           Math.sin(share * Math.PI) * ARCH * radius,
-        up(end.y),
+        end.y,
         joining
       ),
-      mix(share * 0.4 * size, (stand?.z ?? 0) * unit, joining)
+      mix(share * 0.4 * size, end.z, joining)
     );
     const wide = size / Math.sqrt(Math.max(0.3, wobble));
     group.scale.set(wide, size * wobble, wide);
@@ -317,7 +355,7 @@ const build = (
   };
 
   const pose = () => {
-    const alive = still || quality.rests ? 0 : 1;
+    const alive = still ? 0 : ease(life);
     const bob = Math.sin(time * 1.3) * alive;
     const x = spot.x + side.value * radius;
     const water = spot.water - (1 - rise.value) * radius * 3;
@@ -384,20 +422,34 @@ const build = (
     last = undefined;
     monitor.pause();
   };
+  /** It cannot be drawn, or not any more: nothing further is, and it is told once. */
   const fail = () => {
-    if (!gone) {
-      ready = false;
-      pause();
-      if (launched === undefined) {
-        onFailed();
-      } else {
-        dismissGuest();
-      }
+    if (gone || failed) {
+      return;
+    }
+    failed = true;
+    ready = false;
+    pause();
+    if (launched === undefined) {
+      onFailed();
+    } else {
+      dismissGuest();
     }
   };
+  // Three reports a shader that does not link here, and nowhere else: `compileAsync` resolves
+  // all the same.
   renderer.debug.onShaderError = (gl, program) => {
     console.error("A shader did not link", gl.getProgramInfoLog(program));
     fail();
+  };
+
+  /** Goes on after a wait. What is thrown there has nobody else to catch it. */
+  const attempt = async (work: () => Promise<void>) => {
+    try {
+      await work();
+    } catch {
+      fail();
+    }
   };
 
   const layOut = () => {
@@ -426,17 +478,50 @@ const build = (
     }
   };
 
-  const adapt = () => {
+  /**
+   * Compiles off the main path, so that nothing stutters. Until it is done nothing is drawn, and
+   * the last picture stays. False if there is nothing to go on with.
+   */
+  const compile = async () => {
+    compilation += 1;
+    const current = compilation;
+    // Not after a failure either: three reports a shader that does not link and resolves.
+    const isCurrent = () =>
+      !gone && !failed && lost === undefined && current === compilation;
+    ready = false;
+    pause();
+    try {
+      await renderer.compileAsync(scene, camera);
+    } catch {
+      if (isCurrent()) {
+        fail();
+      }
+      return false;
+    }
+    if (!isCurrent()) {
+      return false;
+    }
+    ready = true;
+    return true;
+  };
+
+  /** Draws from here on what the tier asks for. */
+  const adapt = async () => {
     outdated = false;
+    const before = quality;
     quality = getQuality();
-    robot.setClearcoat(quality.clearcoat);
+    coat(quality.clearcoat);
+    if (quality.clearcoat !== before.clearcoat && !(await compile())) {
+      return;
+    }
     layOut();
   };
 
   const run = (now: number) => {
     frame = 0;
     if (outdated) {
-      adapt();
+      void attempt(adapt);
+      return;
     }
     const moving = isMoving();
     if (
@@ -457,11 +542,36 @@ const build = (
     draw(Math.min(seconds, quality.longestFrame));
     if (
       still ||
-      (quality.rests && !moving && springs.every((spring) => spring.settled()))
+      (quality.rests &&
+        life === 0 &&
+        !moving &&
+        springs.every((spring) => spring.settled()))
     ) {
       pause();
     } else {
       wake();
+    }
+  };
+
+  /**
+   * Has the device show what it can do, before any of it is seen. There is less to draw here
+   * than in the carousel: what is slow even so is told, and what is quick is asked again there.
+   */
+  const tryOut = () => {
+    rise.jump(1);
+    const tier = audition(
+      timeDraw(renderer, () => {
+        draw(0);
+      })
+    );
+    if (!still) {
+      rise.jump(0);
+      rise.target = 1;
+    }
+    // What follows may have to compile first, and this would show until then.
+    renderer.clear();
+    if (tier !== "high") {
+      reportStart(tier);
     }
   };
 
@@ -526,10 +636,24 @@ const build = (
   canvas.addEventListener(
     "webglcontextlost",
     () => {
+      // On its way there is no waiting for it: the carousel shows its hero instead.
+      if (launched !== undefined) {
+        fail();
+        return;
+      }
       ready = false;
       pause();
       window.clearTimeout(lost);
       lost = window.setTimeout(fail, LOST_FOR);
+    },
+    { signal }
+  );
+  canvas.addEventListener(
+    "webglcontextrestored",
+    () => {
+      window.clearTimeout(lost);
+      lost = undefined;
+      void attempt(goOn);
     },
     { signal }
   );
@@ -557,24 +681,37 @@ const build = (
     wake();
   });
 
-  const begin = async () => {
-    robot.setClearcoat(quality.clearcoat);
-    layOut();
-    try {
-      await renderer.compileAsync(scene, camera);
-    } catch {
-      fail();
-      return;
-    }
-    if (!gone) {
-      ready = true;
+  /** Draws again with a context that came back. From here on nothing else waits for it. */
+  const goOn = async () => {
+    // Three uploads everything again but this: it was drawn, and there is nothing to upload.
+    surroundings.dispose();
+    surroundings = makeSurroundings(renderer);
+    scene.environment = surroundings.texture;
+    if (await compile()) {
       layOut();
     }
   };
-  void begin();
+  const begin = async () => {
+    if (!(await compile())) {
+      return;
+    }
+    if (isSuspect()) {
+      tryOut();
+    }
+    if (outdated) {
+      await adapt();
+    } else {
+      layOut();
+    }
+  };
+  coat(quality.clearcoat);
+  layOut();
+  void attempt(begin);
 
+  /** Takes it all down, the canvas too: that was made for this, wherever it is by now. */
   const end = () => {
     gone = true;
+    canvas.remove();
     pause();
     window.clearTimeout(lost);
     listeners.abort();
@@ -598,9 +735,7 @@ const build = (
     surroundings.dispose();
     renderer.dispose();
     // Browsers allow only a few contexts, and the carousel is about to ask for one.
-    if (!canvas.isConnected) {
-      renderer.forceContextLoss();
-    }
+    renderer.forceContextLoss();
   };
 
   /** Has the canvas fill the window, over both pages, without anything on it being seen to move. */
@@ -616,7 +751,6 @@ const build = (
     // Through the camera, so that it is straight in the picture whatever is in front.
     line.normal.set(0, DISTANCE, spot.water).normalize();
     line.constant = -line.normal.y * spot.water;
-    // The page takes itself off as a whole: it does not miss what has moved.
     canvas.className = "home-guest";
     document.body.append(canvas);
     layOut();
@@ -645,10 +779,7 @@ const build = (
             return joined >= JOIN;
           },
           id: "ai",
-          leave: () => {
-            canvas.remove();
-            end();
-          },
+          leave: end,
         };
       }
       return guest;
@@ -673,9 +804,15 @@ const build = (
   };
 };
 
-/** Throws where the browser has no WebGL. */
-export const createBuddy = (options: {
-  canvas: HTMLCanvasElement;
+/**
+ * Puts the robot in `host`, on a canvas of its own: React knows nothing of it, so it can be taken
+ * out of the page and over the next one. Throws where the browser has no WebGL.
+ */
+export const createBuddy = ({
+  host,
+  ...options
+}: {
+  host: HTMLElement;
   /** It cannot be drawn any more. */
   onFailed: () => void;
   still: boolean;
@@ -683,12 +820,16 @@ export const createBuddy = (options: {
   const renderer = new WebGLRenderer({
     alpha: true,
     antialias: true,
-    canvas: options.canvas,
     powerPreference: "high-performance",
   });
+  const canvas = renderer.domElement;
+  canvas.className = "home-buddy";
+  canvas.ariaHidden = "true";
+  host.append(canvas);
   try {
     return build(renderer, options);
   } catch (error) {
+    canvas.remove();
     renderer.dispose();
     throw error;
   }

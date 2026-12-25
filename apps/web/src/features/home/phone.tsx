@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { PhoneFrame } from "@/components/phone-frame";
+import { isOwnKey } from "@/features/getting-started/orbit/keys";
 import { vars } from "@/features/getting-started/orbit/looks";
 import { Buoy } from "@/features/watchlist/tide/buoy";
 import { settle, sizeOf } from "@/features/watchlist/tide/float";
@@ -126,7 +127,7 @@ const Screen = ({
   onLine,
   onPoke,
 }: {
-  /** Where the water is, for the page to go on with it. */
+  /** Where the water is, for the page to go on with it. Another function is told again. */
   onLine: (scene: HTMLElement, line: number) => void;
   onPoke: () => void;
 }) => {
@@ -138,6 +139,14 @@ const Screen = ({
   const sceneRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const { measure, scene } = useSceneSize();
+  // The same function every time: another one would have it measured again at every draw.
+  const sceneRefs = useCallback(
+    (element: HTMLElement | null) => {
+      sceneRef.current = element;
+      return measure(element);
+    },
+    [measure]
+  );
 
   const { average, changes, floating } = PICTURES[span];
   const tide = useMemo(
@@ -154,10 +163,10 @@ const Screen = ({
     }
   });
   useLayoutEffect(() => {
-    if (tide) {
-      onPlaced();
+    if (tide && sceneRef.current) {
+      onLine(sceneRef.current, tide.line);
     }
-  }, [tide]);
+  }, [onLine, tide]);
   // The phone can keep its size in a window that has another one, and still be elsewhere in it.
   useEffect(() => {
     const listener = () => {
@@ -189,8 +198,10 @@ const Screen = ({
     }
     wasOpen.current = opened;
   }, [opened]);
+  // On another control, such as the theme switcher, the key is that one's.
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === "Escape" && open && !event.defaultPrevented) {
+    if (event.key === "Escape" && open && isOwnKey(event, rootRef.current)) {
+      event.preventDefault();
       close();
     }
   });
@@ -275,11 +286,8 @@ const Screen = ({
           </fieldset>
         </div>
         <section
-          ref={(element) => {
-            sceneRef.current = element;
-            return measure(element);
-          }}
-          aria-label="Sample stocks"
+          ref={sceneRefs}
+          aria-label="Stocks"
           style={roomStyle}
           className="relative min-h-0 flex-1"
         >
@@ -441,20 +449,25 @@ export const TryPhone = ({
     }
   }, []);
 
-  const onLine = (scene: HTMLElement, line: number) => {
-    const { y } = placeOf(scene, scale, line);
-    onWater(y);
-    const lens = lensRef.current;
-    if (lens) {
-      const at = placeOf(lens);
-      depth.current = y - at.y;
-      const { style } = lens;
-      style.setProperty("--lens-x", `${at.x}px`);
-      style.setProperty("--lens-y", `${at.y}px`);
-      style.setProperty("--lens-w", `${at.page.offsetWidth}px`);
-      style.setProperty("--lens-h", `${at.page.offsetHeight}px`);
-    }
-  };
+  // Another one for another scale: the screen has the water placed again then, which a window
+  // that only got shorter would not see to.
+  const onLine = useCallback(
+    (scene: HTMLElement, line: number) => {
+      const { y } = placeOf(scene, scale, line);
+      onWater(y);
+      const lens = lensRef.current;
+      if (lens) {
+        const at = placeOf(lens);
+        depth.current = y - at.y;
+        const { style } = lens;
+        style.setProperty("--lens-x", `${at.x}px`);
+        style.setProperty("--lens-y", `${at.y}px`);
+        style.setProperty("--lens-w", `${at.page.offsetWidth}px`);
+        style.setProperty("--lens-h", `${at.page.offsetHeight}px`);
+      }
+    },
+    [onWater, scale]
+  );
 
   return (
     <div
@@ -512,7 +525,9 @@ export const TryPhone = ({
             {alert.on && (
               <span
                 key={alert.count}
-                className="home-island absolute top-[1.9%] left-1/2 grid h-[6%] w-[84%] place-items-center rounded-full bg-device px-3 text-sm font-bold text-white"
+                // As small as the screen is shown: in a short window it would not fit in one line.
+                style={{ fontSize: `${0.875 * scale}rem` }}
+                className="home-island absolute top-[1.9%] left-1/2 grid h-[6%] w-[84%] place-items-center rounded-full bg-device px-3 leading-none font-bold whitespace-nowrap text-white"
               >
                 {ALERTS[(alert.count - 1) % ALERTS.length]}
               </span>

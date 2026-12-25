@@ -8,9 +8,12 @@ import type { Buddy } from "./buddy";
 /** Not a static import: three is large, and the words do not wait for it. */
 const loadBuddy = async () => await import("./buddy");
 
-/** Keeps the robot on its canvas. The page is whole without it until its code is there. */
+/**
+ * Keeps the robot in the element that `hostRef` is on, which has nothing else in it. The page is
+ * whole without it until its code is there.
+ */
 export const useBuddy = (able: boolean) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const buddyRef = useRef<Buddy>(null);
   const still = useMediaQuery("(prefers-reduced-motion: reduce)");
 
@@ -19,9 +22,9 @@ export const useBuddy = (able: boolean) => {
     const start = async () => {
       try {
         const { createBuddy } = await loadBuddy();
-        if (!left && canvasRef.current) {
+        if (!left && hostRef.current) {
           buddyRef.current = createBuddy({
-            canvas: canvasRef.current,
+            host: hostRef.current,
             onFailed: markUnable,
             still,
           });
@@ -41,5 +44,5 @@ export const useBuddy = (able: boolean) => {
     };
   }, [able, still]);
 
-  return { buddyRef, canvasRef };
+  return { buddyRef, hostRef };
 };

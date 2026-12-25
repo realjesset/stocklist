@@ -101,6 +101,8 @@ export const SampleNews = () => {
               type="button"
               aria-expanded={open === id}
               aria-labelledby={`meme-${id}`}
+              // The joke is in what stands around the headline.
+              aria-describedby={`meme-${id}-top meme-${id}-bottom meme-${id}-source`}
               onClick={() => {
                 setOpen(open === id ? undefined : id);
                 if (!read.includes(id)) {
@@ -117,11 +119,23 @@ export const SampleNews = () => {
                 >
                   <Picture />
                 </svg>
-                <span className="home-caption top-2">{top}</span>
-                <span className="home-caption bottom-2">{bottom}</span>
+                <span id={`meme-${id}-top`} className="home-caption top-2">
+                  {top}
+                </span>
+                <span
+                  id={`meme-${id}-bottom`}
+                  className="home-caption bottom-2"
+                >
+                  {bottom}
+                </span>
               </span>
               <span className="block p-3.5">
-                <span className="block text-xs font-bold">{source}</span>
+                <span
+                  id={`meme-${id}-source`}
+                  className="block text-xs font-bold"
+                >
+                  {source}
+                </span>
                 <span
                   id={`meme-${id}`}
                   className="mt-1 block font-heading text-lg leading-tight font-extrabold"

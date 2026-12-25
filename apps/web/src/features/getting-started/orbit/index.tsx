@@ -21,7 +21,7 @@ import { performanceOf, previewOf } from "../model";
 import { Arrow, Dock, Next } from "./controls";
 import { markUnable } from "./drawable";
 import { Stamp, Tickers, Top, Unready } from "./frame";
-import { dismissGuest, hostGuest } from "./guest";
+import { dismissGuest, guestId, hostGuest } from "./guest";
 import { isOwnKey } from "./keys";
 import { dress, lookOf, vars } from "./looks";
 import { startIn } from "./start";
@@ -265,9 +265,21 @@ export const Orbit = (flow: FlowProps) => {
     }
   }, [failed]);
 
-  return flow.catalogue.status === "ready" ? (
-    <Carousel flow={flow} mode={mode} />
-  ) : (
-    <Unready flow={flow} title={TITLE} />
+  if (flow.catalogue.status === "ready") {
+    return <Carousel flow={flow} mode={mode} />;
+  }
+  const unready = <Unready flow={flow} title={TITLE} />;
+  // The same for as long as this is on the page: it is forgotten when this goes (guest.ts).
+  const coming = guestId();
+  if (coming === undefined) {
+    return unready;
+  }
+  // Already in the colours that the carousel opens in: the wait is not a third page between.
+  const look = lookOf(coming, mode);
+  return (
+    <div style={dress(look)} className="orbit">
+      <meta name="theme-color" content={look.page} />
+      {unready}
+    </div>
   );
 };

@@ -49,6 +49,10 @@ const GRABBED = { damping: 44, stiffness: 700 };
 /** Seconds that a throw carries on at its speed. */
 const THROW = 0.17;
 
+/** The hero's radius in the room that the page leaves for it. */
+export const heroIn = (width: number, height: number) =>
+  Math.min(height * 0.46, width * 0.4);
+
 /** What the page leaves for the hero, in units from the middle of the canvas. */
 export interface Room {
   /** Width over height of the canvas. */
@@ -475,7 +479,7 @@ export const createWheel = (
     setQuality,
     setRoom: (room) => {
       ({ aspect, middleX, middleY } = room);
-      radius = Math.min(room.height * 0.46, room.width * 0.4);
+      radius = heroIn(room.width, room.height);
       // On a narrow page the ones beside it look in from the edges.
       const beside = Math.min(1.6, ((room.width / 2) * 0.97) / radius);
       step = Math.asin(beside / WHEEL);

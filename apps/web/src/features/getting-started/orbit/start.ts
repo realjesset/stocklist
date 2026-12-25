@@ -4,7 +4,7 @@ import { getWatchlist } from "@/lib/watchlist/store";
 import { guestId } from "./guest";
 
 /**
- * The category that the carousel opens on: what came along from the page before, or where the
+ * The category that the carousel opens on: what the page before said it would, or where the
  * last pick was made, or else the first.
  */
 export const startIn = (categories: readonly Category[]) => {
