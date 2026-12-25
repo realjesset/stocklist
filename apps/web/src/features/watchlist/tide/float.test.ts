@@ -109,7 +109,30 @@ describe("settle", () => {
     expect(byHeight).toEqual(["B", "A", "C", "D"]);
   });
 
-  for (const count of [5, 10, 20, 30]) {
+  for (const [name, scene, count, logo] of [
+    ["phone", PHONE, 40, 4],
+    ["phone", PHONE, 80, 4],
+    ["phone", PHONE, 81, 0],
+    ["desktop", DESKTOP, 300, 0],
+  ] as const) {
+    test(`scrolls ${logo > 0 ? "with" : "without"} logos and leaves no empty rows: ${count}, ${name}`, () => {
+      for (const change of [wobble, () => 0.02, () => -0.02, () => 0]) {
+        const tide = settle(many(count, change), scene);
+        expect(tide.logo).toBe(logo);
+        expect(tide.height).toBeGreaterThan(scene.height);
+        const tops = [...tide.places.values()]
+          .map(({ y }) => y)
+          .toSorted((a, b) => a - b);
+        const row = (sizeOf(tide.logo).height + 0.375) * scene.rem;
+        // One row can be left out, next to the water, on a side without a stock.
+        for (const [index, top] of tops.slice(1).entries()) {
+          expect(top - (tops[index] ?? 0)).toBeLessThanOrEqual(row * 2);
+        }
+      }
+    });
+  }
+
+  for (const count of [5, 10, 20]) {
     test(`shows ${count} on a phone without scrolling, whichever way they went`, () => {
       for (const change of [
         wobble,

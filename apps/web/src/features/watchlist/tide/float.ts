@@ -42,7 +42,7 @@ export interface Settled {
   /** More than the scene has when there are too many to fit in it. */
   height: number;
   line: number;
-  /** The width of a logo, in rem. 0 when there is only room for the labels. */
+  /** The width of a logo, in rem. 0 when there are so many that only the labels are left. */
   logo: number;
   places: ReadonlyMap<string, Place>;
   /**
@@ -56,8 +56,12 @@ export interface Settled {
   sun: Place | undefined;
 }
 
-/** Widths of a logo, in rem, from the largest that is tried to none at all. */
+/** Widths of a logo, in rem, from the largest that is tried to the smallest. */
 const LOGOS = [5.5, 5, 4.5, 4, 3.5, 3] as const;
+/** The one in a scene that scrolls: as wide as a label, so a larger one would cost columns. */
+const SCROLLED_LOGO = 4;
+/** The most that scroll with their logos. More than this are labels alone, in half the height. */
+const MOST_SCROLLED = 80;
 /** What the label takes: its width, its height, and how much of that lies over the logo. */
 const LABEL = { height: 2.75, over: 0.875, width: 4 };
 export const SUN = 5.25;
@@ -84,7 +88,7 @@ const MOST_NUDGED = 0.6;
 const WIDE = 48;
 /** Spreads any number of them evenly across, each in the same column for good. */
 const GOLDEN = 0.618034;
-/** Of a column: what the sums of lengths that are no whole pixels may be short by. */
+/** Of a row or a column: what the sums of lengths that are no whole pixels may be short by. */
 const HAIR = 0.001;
 
 export const scaleOf = (floating: readonly Floating[]) =>
@@ -254,23 +258,29 @@ const rowsOf = (reaches: readonly number[], rows: number, columns: number) => {
     .toReversed();
 };
 
+/** How high a scene is, and where in it the water begins. */
+interface Water {
+  height: number;
+  line: number;
+}
+
 /**
  * In rows and columns, or nothing when they do not all fit. What is on the water takes the rows
  * on both sides of it in turn: no row of them is further up than another is down, as it would be
  * for a gain. One that is held there but reads as a gain or a loss is on the side it reads as.
- * The line goes by how many there are under it.
+ * The line goes by how many there are under it, and so does the height of a scene that scrolls.
  */
 const stack = (
   items: readonly Item[],
-  scene: Scene,
-  lineFor: (under: number) => number,
+  room: Scene,
+  waterFor: (under: number, columns: number) => Water,
   right: number
-): { line: number; places: readonly Place[] } | undefined => {
-  const side = SIDE * scene.rem;
+): (Water & { places: readonly Place[] }) | undefined => {
+  const side = SIDE * room.rem;
   const { height = 0, width = 0 } = items.at(0) ?? {};
   const columns = Math.floor((right - side) / width + HAIR);
   if (columns < 1) {
-    return items.length === 0 ? { line: lineFor(0), places: [] } : undefined;
+    return items.length === 0 ? { ...waterFor(0, 1), places: [] } : undefined;
   }
   const sunk = new Set(
     items
@@ -278,7 +288,9 @@ const stack = (
       .filter((_, index) => Math.floor(index / columns) % 2 === 1)
   );
   const isUnder = (item: Item) => item.side < 0 || sunk.has(item);
-  const line = lineFor(items.filter(isUnder).length);
+  const water = waterFor(items.filter(isUnder).length, columns);
+  const { line } = water;
+  const scene = { ...room, height: water.height };
   const step = columns === 1 ? 0 : (right - side - width) / (columns - 1);
   const places = new Map<Item, Place>();
   for (const under of [false, true]) {
@@ -286,7 +298,8 @@ const stack = (
       .filter((item) => isUnder(item) === under)
       .toSorted((a, b) => Math.abs(a.reach) - Math.abs(b.reach));
     const { far, near } = waysOf(height, under, scene, line);
-    const rows = Math.floor((under ? far - near : near - far) / height) + 1;
+    const rows =
+      Math.floor((under ? far - near : near - far) / height + HAIR) + 1;
     if (some.length > Math.max(0, rows) * columns) {
       return undefined;
     }
@@ -311,7 +324,7 @@ const stack = (
       places.set(item, placeOf({ height, left, top, width }, scene.rem));
     }
   }
-  return { line, places: items.flatMap((item) => places.get(item) ?? []) };
+  return { ...water, places: items.flatMap((item) => places.get(item) ?? []) };
 };
 
 /**
@@ -332,6 +345,29 @@ const lineOf = (
   return Math.round(
     Math.min(room - least(under), Math.max(least(over), room * share))
   );
+};
+
+/**
+ * For a scene that scrolls: as high as its rows take, and never less than what can be seen. A
+ * side without a stock has the room of one row, so that there is always a sky and a sea.
+ */
+const tallOf = (
+  under: number,
+  all: number,
+  columns: number,
+  { height, rem }: Scene,
+  size: number
+): Water => {
+  const rowsFor = (count: number) =>
+    Math.max(1, Math.ceil(count / columns)) * size;
+  const line = Math.ceil(rowsFor(all - under) - GAP * rem);
+  return {
+    height: Math.max(
+      height,
+      Math.ceil(line + rowsFor(under) + (GAP * 2 + FLOOR) * rem)
+    ),
+    line,
+  };
 };
 
 /**
@@ -466,26 +502,38 @@ export const settle = (
 
   const beside = scene.width >= WIDE * rem;
   const right = scene.width - (SIDE + (beside ? SUN + GAP : 0)) * rem;
-  for (const logo of [...LOGOS, 0]) {
-    const { items, lineFor } = measured(logo);
-    const stacked = stack(items, scene, lineFor, right);
+  const [fitted, scrolled] =
+    stocks.length > MOST_SCROLLED ? [[...LOGOS, 0], 0] : [LOGOS, SCROLLED_LOGO];
+  for (const [index, logo] of [...fitted, scrolled].entries()) {
+    const { height, items, lineFor } = measured(logo);
+    const scrolls = index === fitted.length;
+    const stacked = stack(
+      items,
+      scene,
+      (under, columns) =>
+        scrolls
+          ? tallOf(under, stocks.length, columns, scene, height)
+          : { height: scene.height, line: lineFor(under) },
+      right
+    );
     if (stacked) {
       return {
-        height: scene.height,
+        height: stacked.height,
         line: stacked.line,
         logo,
         places: named(stocks, stacked.places),
         rungs: [],
         stacked: true,
-        sun: beside ? pack([sun], scene, stacked.line)?.[0] : undefined,
+        sun: beside
+          ? pack([sun], { ...scene, height: stacked.height }, stacked.line)?.[0]
+          : undefined,
       };
     }
   }
-  // Not even the labels fit: a taller scene, which scrolls.
+  // Not even one column fits: a wider scene.
   return settle(floating, average, {
     ...scene,
-    height: scene.height * 1.2 + rem,
-    width: Math.max(scene.width, (LABEL.width + GAP + 2 * SIDE) * rem),
+    width: Math.max(scene.width + rem, (LABEL.width + GAP + 2 * SIDE) * rem),
   });
 };
 
