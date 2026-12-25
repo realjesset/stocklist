@@ -255,11 +255,8 @@ html:has([data-scale-with-window]) {
   font-size: clamp(100%, min(100vw / 90, 100svh / 56.25), 250%);
 }
 
-/*
- * A page where the window scrolls one part and another scrolls beside it. Two scrollbars, one of
- * them in the middle, are more than they are worth: what is cut off shows that there is more.
- */
-html:has([data-scrolls-in-parts]) {
+/* For a page that shows by what it cuts off that there is more. The window still scrolls. */
+html:has([data-hide-window-scrollbar]) {
   @apply no-scrollbar;
 }
 
