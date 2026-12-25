@@ -5,7 +5,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
 import { useId, useState } from "react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { useMediaQuery } from "@/lib/use-media-query";
 
@@ -31,8 +31,8 @@ const Choice = <Value extends string>({
   options,
   value,
 }: {
-  className?: string;
-  inert?: boolean;
+  className?: string | undefined;
+  inert?: boolean | undefined;
   legend: string;
   onChange: (value: Value) => void;
   options: readonly Option<Value>[];
@@ -113,35 +113,38 @@ const CHART_OPTIONS = [
   },
 ] as const;
 
-export const RangeChoice = ({
-  className,
-  inert,
-  onChange,
-  value,
+/** How far back, out of `ranges`. */
+export const RangeChoiceOf = <Offered extends View["range"]>({
+  ranges,
+  ...choice
 }: {
-  className?: string;
+  className?: string | undefined;
   /** Something lies over it. */
-  inert?: boolean;
-  onChange: (range: View["range"]) => void;
-  value: View["range"];
-}) => {
-  const hasRoom = useMediaQuery(ALL_RANGES);
+  inert?: boolean | undefined;
+  onChange: (range: Offered) => void;
+  ranges: readonly Offered[];
+  value: Offered;
+}) => (
+  <Choice
+    {...choice}
+    legend="How far back"
+    options={ranges.map((range) => ({
+      content: range,
+      name: RANGE_NAMES[range],
+      value: range,
+    }))}
+  />
+);
 
-  return (
-    <Choice
-      inert={inert}
-      legend="How far back"
-      options={rangesFor(hasRoom, value).map((range) => ({
-        content: range,
-        name: RANGE_NAMES[range],
-        value: range,
-      }))}
-      value={value}
-      onChange={onChange}
-      className={className}
-    />
-  );
-};
+/** How far back, out of the ranges that the window has room for. */
+export const RangeChoice = (
+  choice: Omit<ComponentProps<typeof RangeChoiceOf<View["range"]>>, "ranges">
+) => (
+  <RangeChoiceOf
+    {...choice}
+    ranges={rangesFor(useMediaQuery(ALL_RANGES), choice.value)}
+  />
+);
 
 export const ChartChoice = ({
   className,

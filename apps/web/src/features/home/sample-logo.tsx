@@ -21,12 +21,15 @@ export const SampleLogo = ({
     <span
       aria-hidden="true"
       className={cn(
-        "grid shrink-0 place-items-center rounded-full bg-[#ffe040] font-heading text-xs font-extrabold text-[#1b1712]",
+        "grid shrink-0 place-items-center rounded-xl bg-secondary font-heading text-xs font-semibold text-secondary-foreground orbit:rounded-full orbit:bg-[#ffe040] orbit:font-extrabold orbit:text-[#1b1712]",
         className
       )}
     >
       {symbol.slice(0, 4)}
     </span>
   ) : (
-    <StockLogo symbol={symbol} className={cn("rounded-full", className)} />
+    <StockLogo
+      symbol={symbol}
+      className={cn("orbit:rounded-full", className)}
+    />
   );

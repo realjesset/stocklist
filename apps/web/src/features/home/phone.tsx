@@ -1,10 +1,4 @@
-import {
-  Home01Icon,
-  News01Icon,
-  Search01Icon,
-} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { cn } from "cn";
 import {
   useCallback,
   useEffect,
@@ -15,8 +9,6 @@ import {
   useState,
 } from "react";
 
-import { PhoneFrame } from "@/components/phone-frame";
-import { isOwnKey } from "@/features/getting-started/orbit/keys";
 import { vars } from "@/features/getting-started/orbit/looks";
 import { Buoy } from "@/features/watchlist/tide/buoy";
 import { settle, sizeOf } from "@/features/watchlist/tide/float";
@@ -27,14 +19,15 @@ import { weatherOf } from "@/features/watchlist/tide/weather";
 import { meanOf, toMove } from "@/lib/stocks/figures";
 import { useAppliedTheme } from "@/lib/theme/store";
 
+import { PlayPhone, fitOf } from "./play-phone";
 import { SampleDrawer } from "./sample-drawer";
 import { dollars } from "./sample-logo";
 import { SampleNews } from "./sample-news";
 import { SampleSearch } from "./sample-search";
-import { SAMPLES, SPANS, sampleOf } from "./samples";
+import { SAMPLES, SPANS } from "./samples";
 import type { Span } from "./samples";
 import { Sea } from "./sea";
-import { useDrag } from "./use-drag";
+import { TABS, focusOn, useSampleApp } from "./use-sample-app";
 
 /** The screen is laid out as wide as this, in rem, and then made to fit the phone. */
 const SCREEN = 20;
@@ -49,21 +42,6 @@ const PARTS = [
   ["words", 0.13],
   ["range", 0.195],
 ] as const;
-const TABS = [
-  { icon: Home01Icon, id: "home", label: "Watchlist" },
-  { icon: Search01Icon, id: "search", label: "Search" },
-  { icon: News01Icon, id: "news", label: "News" },
-] as const;
-type Tab = (typeof TABS)[number]["id"];
-/** What the island has to say when it is tapped, in turn. */
-const ALERTS = [
-  "You found the island",
-  "1 missed call: your broker",
-  "Focus: buying the dip",
-  "Low battery, high hopes",
-  "Portfolio hidden. You're welcome",
-];
-const ALERT_MS = 2400;
 /** The phone is off its place by more than this, in pixels: its scale of heights is wrong. */
 const AWAY = 6;
 
@@ -94,12 +72,6 @@ const nothing = () => {
 };
 /** Its prices do not change: whether it is in sight makes no difference. */
 const notObserved = () => nothing;
-
-const focusOn = (list: HTMLElement | null | undefined, symbol: string) => {
-  list
-    ?.querySelector<HTMLElement>(`[data-row="${symbol}"] button`)
-    ?.focus({ preventScroll: true });
-};
 
 const pictureOf = (span: Span) => {
   const changes = SAMPLES.map((sample) => sample.changes[span]);
@@ -133,9 +105,7 @@ const Screen = ({
 }) => {
   const { mode } = useAppliedTheme();
   const [span, setSpan] = useState<Span>("day");
-  const [opened, setOpened] = useState<string>();
-  const [tab, setTab] = useState<Tab>("home");
-  const rootRef = useRef<HTMLDivElement>(null);
+  const { close, open, openStock, rootRef, setTab, tab } = useSampleApp(onPoke);
   const sceneRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const { measure, scene } = useSceneSize();
@@ -154,7 +124,6 @@ const Screen = ({
     [average, floating, scene]
   );
   const weather = weatherOf(false, mode);
-  const open = sampleOf(opened);
 
   const line = tide?.line;
   const onPlaced = useEffectEvent(() => {
@@ -175,43 +144,6 @@ const Screen = ({
     window.addEventListener("resize", listener);
     return () => {
       window.removeEventListener("resize", listener);
-    };
-  }, []);
-
-  const close = () => {
-    setOpened(undefined);
-  };
-  const poke = useEffectEvent(onPoke);
-  const goBackTo = useEffectEvent((symbol: string) => {
-    focusOn(
-      rootRef.current?.querySelector<HTMLElement>(`[data-layer="${tab}"]`),
-      symbol
-    );
-  });
-  const wasOpen = useRef<string>(undefined);
-  useEffect(() => {
-    if (opened !== undefined) {
-      poke();
-    } else if (wasOpen.current !== undefined) {
-      // Back to the stock, now that it can be reached again.
-      goBackTo(wasOpen.current);
-    }
-    wasOpen.current = opened;
-  }, [opened]);
-  // On another control, such as the theme switcher, the key is that one's.
-  const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === "Escape" && open && isOwnKey(event, rootRef.current)) {
-      event.preventDefault();
-      close();
-    }
-  });
-  useEffect(() => {
-    const listener = (event: KeyboardEvent) => {
-      onEscape(event);
-    };
-    window.addEventListener("keydown", listener);
-    return () => {
-      window.removeEventListener("keydown", listener);
     };
   }, []);
 
@@ -314,8 +246,8 @@ const Screen = ({
                         logo={tide.logo}
                         observe={notObserved}
                         onArrow={onArrow}
-                        onOpen={setOpened}
-                        open={symbol === opened}
+                        onOpen={openStock}
+                        open={symbol === open?.symbol}
                         reachable
                         stale={false}
                         symbol={symbol}
@@ -339,7 +271,7 @@ const Screen = ({
           className="home-panel absolute inset-0 z-10"
         >
           {tab === "search" ? (
-            <SampleSearch onOpen={setOpened} span={span} />
+            <SampleSearch onOpen={openStock} span={span} />
           ) : (
             <SampleNews />
           )}
@@ -358,7 +290,6 @@ const Screen = ({
             aria-pressed={tab === id}
             onClick={() => {
               setTab(id);
-              onPoke();
             }}
             className="grid h-11 place-items-center rounded-full opacity-65 outline-hidden hover:opacity-100 focus-visible:ring-3 focus-visible:ring-[#ffe040] aria-pressed:bg-white/16 aria-pressed:opacity-100"
           >
@@ -373,7 +304,7 @@ const Screen = ({
             aria-hidden="true"
             tabIndex={-1}
             onClick={close}
-            className="home-dim absolute inset-0 z-20 cursor-default! bg-black/35"
+            className="phone-dim absolute inset-0 z-20 cursor-default! bg-black/35"
           />
           <SampleDrawer
             key={open.symbol}
@@ -399,42 +330,12 @@ export const TryPhone = ({
   /** Its waterline, in pixels from the top of `[data-water]`. */
   onWater: (y: number) => void;
 }) => {
-  const phoneRef = useRef<HTMLDivElement>(null);
   const [touched, setTouched] = useState(false);
-  /** How often the island was tapped, and whether it still shows what it said. */
-  const [alert, setAlert] = useState({ count: 0, on: false });
   const lensRef = useRef<HTMLDivElement>(null);
   /** From the top of the phone's screen, where it belongs, down to the water. */
   const depth = useRef(Infinity);
-  const grip = useDrag(phoneRef, {
-    onMove: (y) => {
-      const phone = phoneRef.current;
-      if (phone) {
-        phone.toggleAttribute("data-away", Math.abs(y) > AWAY);
-        phone.dataset.under = PARTS.filter(
-          ([, at]) => depth.current - y < phone.offsetHeight * at
-        )
-          .map(([part]) => part)
-          .join(" ");
-      }
-    },
-    onTap: () => {
-      setAlert(({ count }) => ({ count: count + 1, on: true }));
-    },
-  });
   const { measure, scene: room } = useSceneSize();
-  const scale = room ? room.width / (SCREEN * room.rem) : 1;
-
-  useEffect(() => {
-    const timer = alert.on
-      ? window.setTimeout(() => {
-          setAlert(({ count }) => ({ count, on: false }));
-        }, ALERT_MS)
-      : undefined;
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [alert]);
+  const scale = fitOf(room, SCREEN);
 
   // The waves in the phone go on from those beside it, even if it came later.
   useEffect(() => {
@@ -469,80 +370,49 @@ export const TryPhone = ({
     [onWater, scale]
   );
 
+  const onMove = (phone: HTMLElement, y: number) => {
+    phone.toggleAttribute("data-away", Math.abs(y) > AWAY);
+    phone.dataset.under = PARTS.filter(
+      ([, at]) => depth.current - y < phone.offsetHeight * at
+    )
+      .map(([part]) => part)
+      .join(" ");
+  };
+
   return (
-    <div
-      ref={phoneRef}
+    <PlayPhone
       data-exit="phone"
-      className={cn("home-held relative", className)}
-    >
-      <div className="home-phone h-full">
-        <div className="relative h-full">
-          <PhoneFrame
-            label="StockSlop on a phone, to try out"
-            className="h-full"
-            backdrop={
-              <div ref={lensRef} className="home-lens">
-                <div>
-                  <Sea />
-                </div>
-              </div>
-            }
-          >
-            <div
-              ref={measure}
-              className="absolute inset-x-0 top-0 -bottom-3 overflow-clip"
-            >
-              {room && (
-                <div
-                  data-screen=""
-                  style={vars({
-                    "--fit": scale,
-                    height: `${room.height / scale}px`,
-                    transform: `scale(${scale})`,
-                    width: `${SCREEN}rem`,
-                  })}
-                  className="relative origin-top-left"
-                >
-                  <Screen
-                    onLine={onLine}
-                    onPoke={() => {
-                      setTouched(true);
-                      onNudge();
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          </PhoneFrame>
-          {/* All of the top of the phone, down to where the app begins. */}
-          <button
-            type="button"
-            aria-label="Move the phone, with the arrow keys too"
-            {...grip}
-            className="home-grip absolute inset-x-0 top-0 h-[8%] outline-hidden"
-          />
-          <output>
-            {alert.on && (
-              <span
-                key={alert.count}
-                // As small as the screen is shown: in a short window it would not fit in one line.
-                style={{ fontSize: `${0.875 * scale}rem` }}
-                className="home-island absolute top-[1.9%] left-1/2 grid h-[6%] w-[84%] place-items-center rounded-full bg-device px-3 leading-none font-bold whitespace-nowrap text-white"
-              >
-                {ALERTS[(alert.count - 1) % ALERTS.length]}
-              </span>
-            )}
-          </output>
+      className={className}
+      bodyClassName="home-phone"
+      measure={measure}
+      onMove={onMove}
+      room={room}
+      width={SCREEN}
+      backdrop={
+        <div ref={lensRef} className="home-lens">
+          <div>
+            <Sea />
+          </div>
         </div>
-        {!touched && (
+      }
+      hint={
+        !touched && (
           <span
             aria-hidden="true"
             className="home-poke pointer-events-none absolute -top-4 -left-16 rounded-full bg-[#ffe040] px-4 py-2 font-heading text-lg font-extrabold text-[#1b1712]"
           >
             Poke a stock
           </span>
-        )}
-      </div>
-    </div>
+        )
+      }
+    >
+      <Screen
+        onLine={onLine}
+        onPoke={() => {
+          setTouched(true);
+          onNudge();
+        }}
+      />
+    </PlayPhone>
   );
 };

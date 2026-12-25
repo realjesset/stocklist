@@ -40,7 +40,7 @@ interface Press {
 
 /**
  * Moves `targetRef` about by a handle, and leaves it where it is let go of. How far it is and how
- * it hangs are on it as --dx, --dy and --home-turn, for its styles to go by. The handlers go on
+ * it hangs are on it as --dx, --dy and --phone-turn, for its styles to go by. The handlers go on
  * the handle. A resized window puts it back: it could be out of reach there.
  */
 export const useDrag = (
@@ -60,7 +60,7 @@ export const useDrag = (
     onMove(y);
   };
   const swing = (degrees: number) => {
-    targetRef.current?.style.setProperty("--home-turn", `${degrees}deg`);
+    targetRef.current?.style.setProperty("--phone-turn", `${degrees}deg`);
   };
   const homeOf = (handle: HTMLElement) => {
     const { height, left, top, width } = handle.getBoundingClientRect();
