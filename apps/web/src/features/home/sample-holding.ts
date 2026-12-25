@@ -1,5 +1,6 @@
 import type { Holding } from "@/features/stock/stocks";
 import type { Bar, Range } from "@/lib/api/queries";
+import { toMove } from "@/lib/stocks/figures";
 
 import { pathOf } from "./samples";
 import type { Sample, Span } from "./samples";
@@ -17,6 +18,12 @@ const SPAN_OF = {
 } as const satisfies Partial<Record<Range, Span>>;
 export type SampleRange = keyof typeof SPAN_OF;
 export const SAMPLE_RANGES: readonly SampleRange[] = ["1D", "1W", "1M"];
+
+const changeOf = ({ changes }: Sample, range: SampleRange) =>
+  changes[SPAN_OF[range]];
+/** As the sample says it. One that is free goes up as well, and no price would show that. */
+export const moveOf = (sample: Sample, range: SampleRange) =>
+  toMove(changeOf(sample, range));
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -60,11 +67,9 @@ const jitter = (symbol: string, at: number) => {
 const JITTER = 0.14;
 const CALM = 0.004;
 
-const barsOf = (
-  { changes, price, symbol }: Sample,
-  range: SampleRange
-): Bar[] => {
-  const change = changes[SPAN_OF[range]];
+const barsOf = (sample: Sample, range: SampleRange): Bar[] => {
+  const { price, symbol } = sample;
+  const change = changeOf(sample, range);
   const times = TIMES[range];
   const began = price / (1 + change);
   // Without it, some of the jokes would cost less than nothing.

@@ -1,9 +1,14 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 
 import { useSceneSize } from "@/features/watchlist/tide/use-scene-size";
 
-import { ClassicScreen } from "./classic-screen";
 import { PlayPhone } from "./play-phone";
+
+/** By itself: a small window has no phone on this page, and does not load what is on it. */
+const ClassicScreen = lazy(async () => {
+  const { ClassicScreen: Screen } = await import("./classic-screen");
+  return { default: Screen };
+});
 
 /** The screen is laid out as wide as this, in rem, and then made to fit the phone. */
 const SCREEN = 22;
@@ -30,11 +35,13 @@ export const ClassicPhone = ({ className }: { className?: string }) => {
         )
       }
     >
-      <ClassicScreen
-        onPoke={() => {
-          setTouched(true);
-        }}
-      />
+      <Suspense>
+        <ClassicScreen
+          onPoke={() => {
+            setTouched(true);
+          }}
+        />
+      </Suspense>
     </PlayPhone>
   );
 };

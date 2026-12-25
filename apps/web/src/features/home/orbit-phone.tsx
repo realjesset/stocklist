@@ -19,11 +19,11 @@ import { weatherOf } from "@/features/watchlist/tide/weather";
 import { meanOf, toMove } from "@/lib/stocks/figures";
 import { useAppliedTheme } from "@/lib/theme/store";
 
+import { OrbitDrawer } from "./orbit-drawer";
+import { OrbitNews } from "./orbit-news";
+import { OrbitSearch } from "./orbit-search";
 import { PlayPhone, fitOf } from "./play-phone";
-import { SampleDrawer } from "./sample-drawer";
 import { dollars } from "./sample-logo";
-import { SampleNews } from "./sample-news";
-import { SampleSearch } from "./sample-search";
 import { SAMPLES, SPANS } from "./samples";
 import type { Span } from "./samples";
 import { Sea } from "./sea";
@@ -271,9 +271,9 @@ const Screen = ({
           className="home-panel absolute inset-0 z-10"
         >
           {tab === "search" ? (
-            <SampleSearch onOpen={openStock} span={span} />
+            <OrbitSearch onOpen={openStock} span={span} />
           ) : (
-            <SampleNews />
+            <OrbitNews />
           )}
         </div>
       )}
@@ -306,7 +306,7 @@ const Screen = ({
             onClick={close}
             className="phone-dim absolute inset-0 z-20 cursor-default! bg-black/35"
           />
-          <SampleDrawer
+          <OrbitDrawer
             key={open.symbol}
             onClose={close}
             sample={open}
@@ -319,7 +319,7 @@ const Screen = ({
 };
 
 /** A phone with the app on it, or as much of that as there is to try before starting. */
-export const TryPhone = ({
+export const OrbitPhone = ({
   className,
   onNudge,
   onWater,

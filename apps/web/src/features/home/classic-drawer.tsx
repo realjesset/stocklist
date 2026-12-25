@@ -9,11 +9,11 @@ import { Facts } from "@/features/stock/facts";
 import { useFigures } from "@/features/stock/figures";
 import { RANGE_NAMES } from "@/features/stock/view";
 import type { ChartKind } from "@/features/stock/view";
-import { priceOf, toneOf } from "@/lib/stocks/figures";
+import { toneOf } from "@/lib/stocks/figures";
 
-import { holdingOf } from "./sample-holding";
+import { holdingOf, moveOf } from "./sample-holding";
 import type { SampleRange } from "./sample-holding";
-import { SampleLogo } from "./sample-logo";
+import { SampleLogo, dollars } from "./sample-logo";
 import type { Sample } from "./samples";
 
 /** The stock that was pressed, with its chart to read, over most of the phone's screen. */
@@ -31,19 +31,21 @@ export const ClassicDrawer = ({
   range: SampleRange;
   sample: Sample;
 }) => {
-  const { joke, name, symbol } = sample;
+  const { joke, name, price, symbol } = sample;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const figures = useFigures(holdingOf(sample, range));
-  const { move, snapshot } = figures;
+  const move = moveOf(sample, range);
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
   }, []);
 
   return (
-    <section
+    // Not modal: the rest of the page can still be used.
+    <dialog
+      open
       aria-labelledby="sample-stock"
-      className="phone-sheet absolute inset-x-0 bottom-0 z-20 rounded-t-3xl bg-card px-5 pt-5 pb-9 text-card-foreground"
+      className="phone-sheet absolute inset-x-0 top-auto bottom-0 z-20 m-0 w-full max-w-none rounded-t-3xl bg-card px-5 pt-5 pb-9 text-card-foreground"
     >
       <div className="flex items-center gap-3">
         <SampleLogo
@@ -77,13 +79,11 @@ export const ClassicDrawer = ({
       </div>
       <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
         <span className="font-heading text-4xl leading-none font-semibold tracking-tight">
-          {priceOf(snapshot)}
+          {dollars.format(price)}
         </span>
-        {move && (
-          <span className={cn("text-lg font-medium", toneOf(move))}>
-            {move.text}
-          </span>
-        )}
+        <span className={cn("text-lg font-medium", toneOf(move))}>
+          {move.text}
+        </span>
         <span className="w-full text-sm text-muted-foreground">
           {RANGE_NAMES[range]}
         </span>
@@ -101,6 +101,6 @@ export const ClassicDrawer = ({
       ) : (
         <p className="mt-4 text-pretty text-muted-foreground">{joke}</p>
       )}
-    </section>
+    </dialog>
   );
 };

@@ -139,12 +139,13 @@ export const RangeChoiceOf = <Offered extends View["range"]>({
 /** How far back, out of the ranges that the window has room for. */
 export const RangeChoice = (
   choice: Omit<ComponentProps<typeof RangeChoiceOf<View["range"]>>, "ranges">
-) => (
-  <RangeChoiceOf
-    {...choice}
-    ranges={rangesFor(useMediaQuery(ALL_RANGES), choice.value)}
-  />
-);
+) => {
+  const hasRoom = useMediaQuery(ALL_RANGES);
+
+  return (
+    <RangeChoiceOf {...choice} ranges={rangesFor(hasRoom, choice.value)} />
+  );
+};
 
 export const ChartChoice = ({
   className,

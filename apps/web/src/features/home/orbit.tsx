@@ -25,7 +25,7 @@ import { useWide } from "@/lib/wide";
 
 import { leaveHome } from "./leave";
 import type { Exit } from "./leave";
-import { TryPhone } from "./phone";
+import { OrbitPhone } from "./orbit-phone";
 import { Sea } from "./sea";
 import { useBuddy } from "./use-buddy";
 
@@ -182,7 +182,7 @@ export const OrbitHome = () => {
           </Link>
         </div>
         {wide && (
-          <TryPhone
+          <OrbitPhone
             className="home-place h-[min(44rem,calc(100svh-10rem))] min-[82rem]:h-[min(44rem,calc(100svh-6rem))]"
             onNudge={() => {
               buddyRef.current?.nudge();

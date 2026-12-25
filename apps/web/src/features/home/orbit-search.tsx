@@ -1,28 +1,21 @@
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useRef, useState } from "react";
 
 import { toMove } from "@/lib/stocks/figures";
 
 import { SampleLogo, dollars } from "./sample-logo";
-import { findSamples } from "./samples";
 import type { Span } from "./samples";
+import { useSampleSearch } from "./use-sample-search";
 
 /** The phone's search: under water, as the app's own. */
-export const SampleSearch = ({
+export const OrbitSearch = ({
   onOpen,
   span,
 }: {
   onOpen: (symbol: string) => void;
   span: Span;
 }) => {
-  const fieldRef = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState("");
-  const found = findSamples(query);
-
-  useEffect(() => {
-    fieldRef.current?.focus({ preventScroll: true });
-  }, []);
+  const { fieldRef, found, query, said, setQuery } = useSampleSearch();
 
   return (
     <div className="flex h-full flex-col px-4 pt-3">
@@ -46,9 +39,7 @@ export const SampleSearch = ({
           className="min-w-0 flex-1 bg-transparent font-bold outline-hidden placeholder:font-medium placeholder:text-[#1b1712]/65"
         />
       </label>
-      <output className="sr-only">
-        {found.length === 1 ? "1 result" : `${found.length} results`}
-      </output>
+      <output className="sr-only">{said}</output>
       {found.length === 0 ? (
         <div className="px-4 pt-14 text-center">
           <p className="font-heading text-2xl leading-tight font-extrabold">

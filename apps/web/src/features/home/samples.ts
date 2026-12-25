@@ -134,10 +134,15 @@ const SECRETS: readonly { sample: Sample; words: readonly string[] }[] = [
 const ALL = [...SAMPLES, ...OTHERS];
 
 /** Enough for a list that scrolls, by symbol as in the app. */
-export const LISTED: readonly Sample[] = ALL.slice(0, 11).toSorted((a, b) =>
-  a.symbol.localeCompare(b.symbol)
-);
-const EVERY = [...ALL, ...SECRETS.map((secret) => secret.sample)];
+export const LISTED: readonly Sample[] = [
+  ...SAMPLES,
+  ...OTHERS.slice(0, 5),
+].toSorted((a, b) => a.symbol.localeCompare(b.symbol));
+/** The ones that only a search finds, too. */
+export const EVERY: readonly Sample[] = [
+  ...ALL,
+  ...SECRETS.map((secret) => secret.sample),
+];
 
 export const sampleOf = (symbol: string | undefined) =>
   EVERY.find((other) => other.symbol === symbol);

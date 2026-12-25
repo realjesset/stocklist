@@ -44,41 +44,51 @@ export const ClassicScreen = ({ onPoke }: { onPoke: () => void }) => {
   );
 
   return (
-    <div ref={rootRef} className="relative h-full overflow-clip bg-background">
+    <div
+      ref={rootRef}
+      className="phone-screen relative h-full overflow-clip bg-background"
+    >
       <ChartDefs />
+      {/* It stays under the other two, and keeps its place in the list. */}
       <div
-        key={tab}
-        data-layer={tab}
-        inert={open !== undefined}
-        className="h-full"
+        data-layer="home"
+        inert={open !== undefined || tab !== "home"}
+        className="flex h-full flex-col px-4 pt-2"
       >
-        {tab === "home" && (
-          <div className="flex h-full flex-col px-4 pt-2">
-            {controls}
-            <ul
-              aria-label="Stocks"
-              className="mt-2 no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain pb-24"
+        {controls}
+        <ul
+          aria-label="Stocks"
+          className="mt-2 no-scrollbar flex min-h-0 flex-1 scroll-pb-24 flex-col gap-2 overflow-y-auto overscroll-contain pb-24"
+        >
+          {LISTED.map((sample) => (
+            <li
+              key={sample.symbol}
+              data-row={sample.symbol}
+              className="shrink-0 rounded-2xl border bg-card"
             >
-              {LISTED.map((sample) => (
-                <li
-                  key={sample.symbol}
-                  data-row={sample.symbol}
-                  className="shrink-0 rounded-2xl border bg-card"
-                >
-                  <StockCard
-                    {...holdingOf(sample, range)}
-                    kind={kind}
-                    near
-                    onChoose={openStock}
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {tab === "search" && <ClassicSearch onOpen={openStock} range={range} />}
-        {tab === "news" && <ClassicNews />}
+              <StockCard
+                {...holdingOf(sample, range)}
+                kind={kind}
+                near
+                onChoose={openStock}
+              />
+            </li>
+          ))}
+        </ul>
       </div>
+      {tab !== "home" && (
+        <div
+          data-layer={tab}
+          inert={open !== undefined}
+          className="absolute inset-0 bg-background"
+        >
+          {tab === "search" ? (
+            <ClassicSearch onOpen={openStock} range={range} />
+          ) : (
+            <ClassicNews />
+          )}
+        </div>
+      )}
       <nav
         aria-label="Phone"
         inert={open !== undefined}

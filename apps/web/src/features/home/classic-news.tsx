@@ -1,11 +1,11 @@
-import { MEMES, useStories } from "./sample-stories";
+import { STORIES, useStories } from "./sample-stories";
 
 /** The phone's news, as the app lists it. A story says more once it is pressed. */
 export const ClassicNews = () => {
   const { ending, onPress, open } = useStories();
 
   return (
-    <div className="no-scrollbar h-full overflow-y-auto overscroll-contain px-4 pt-3 pb-24">
+    <div className="no-scrollbar h-full scroll-pb-24 overflow-y-auto overscroll-contain px-4 pt-3 pb-24">
       <h2 className="font-heading text-2xl leading-tight font-semibold tracking-tight">
         News
       </h2>
@@ -13,7 +13,7 @@ export const ClassicNews = () => {
         Not financial advice. Not news.
       </p>
       <ul className="mt-2">
-        {MEMES.map(({ headline, id, source, story }) => (
+        {STORIES.map(({ headline, id, source, story }) => (
           <li key={id} className="border-b last:border-b-0">
             <button
               type="button"

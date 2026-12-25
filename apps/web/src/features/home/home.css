@@ -270,7 +270,7 @@
 [data-away] .tide-rung {
   opacity: 0;
 }
-/* What is under water at the top of the phone (PARTS in phone.tsx). */
+/* What is under water at the top of the phone (PARTS in orbit-phone.tsx). */
 [data-under~="clock"] .home-phone figure:has([data-tab="home"]) {
   --foreground: #fff4dc;
 }
@@ -310,6 +310,7 @@
 .home-phone figure:has([data-tab="search"], [data-tab="news"]) .home-lens {
   visibility: hidden;
 }
+/* They come up as the sheet of either phone does (play-phone.css). */
 .home-panel {
   background-color: var(--background);
   color: var(--foreground);
