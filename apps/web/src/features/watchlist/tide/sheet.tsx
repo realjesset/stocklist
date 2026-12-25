@@ -49,7 +49,7 @@ export const Sheet = ({
       aria-labelledby={OPEN_STOCK_ID}
       className="tide-sheet fixed z-40 bg-card text-card-foreground"
     >
-      <header className="sticky -top-4 z-10 -mt-4 flex shrink-0 items-center gap-2 bg-card pt-4 pb-3 lg:-top-6 lg:-mt-6 lg:pt-6">
+      <header className="tide-head sticky z-10 flex shrink-0 items-center gap-2">
         <StockLogo symbol={symbol} className="mr-1 size-12 rounded-full" />
         <div className="min-w-0 flex-1">
           <h2
