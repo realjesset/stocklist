@@ -1,10 +1,8 @@
-import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { memo } from "react";
 import type { ComponentProps } from "react";
 
 import { StockLogo } from "@/components/stock-logo";
-import { buttonVariants } from "@/components/ui/button";
 import { ChartChoice, RangeChoice } from "@/features/stock/controls";
 import { useFigures } from "@/features/stock/figures";
 import { Incomplete } from "@/features/stock/parts";
@@ -110,35 +108,24 @@ export const Phone = ({
   view,
 }: PageProps) => (
   <main className="mx-auto min-h-svh w-full max-w-3xl px-4 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))]">
-    <header className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="flex gap-x-2 text-sm text-muted-foreground">
-          {RANGE_NAMES["1D"]}
-          {overall && (
-            <span className={cn("font-medium tabular-nums", toneOf(overall))}>
-              <span className="sr-only">On average </span>
-              {overall.text}
-            </span>
-          )}
-        </p>
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="font-heading text-[min(1.75rem,8vw)] leading-tight font-semibold tracking-tight outline-hidden"
-        >
-          {headlineOf(overall)}
-        </h1>
-      </div>
-      <Link
-        to="/getting-started/$step"
-        params={{ step: "stocks" }}
-        className={cn(
-          buttonVariants({ variant: "ghost" }),
-          "-mr-2 h-11 px-2 text-base font-medium"
+    {/* Only the orbit skin shows it. The classic one starts with the list. */}
+    <header className="sr-only orbit:not-sr-only">
+      <p className="flex gap-x-2 text-sm text-muted-foreground">
+        {RANGE_NAMES["1D"]}
+        {overall && (
+          <span className={cn("font-medium tabular-nums", toneOf(overall))}>
+            <span className="sr-only">On average </span>
+            {overall.text}
+          </span>
         )}
+      </p>
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="font-heading text-[min(1.75rem,8vw)] leading-tight font-semibold tracking-tight outline-hidden"
       >
-        Edit
-      </Link>
+        {headlineOf(overall)}
+      </h1>
     </header>
     <div
       ref={coverRef}
