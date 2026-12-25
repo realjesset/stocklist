@@ -9,6 +9,7 @@ import type { Move } from "@/lib/stocks/figures";
 import { WITHIN_A_DAY, priceLines, readingOf, timeLabels } from "./axes";
 import { merge } from "./chart";
 import type { Point } from "./figures";
+import { OPEN_CHART_ID } from "./view";
 import type { ChartKind } from "./view";
 
 /*
@@ -289,6 +290,7 @@ export const LargeChart = ({
           {/* Unseen, over all of it: the pointer reads a point by being there, the keyboard by the arrow keys. */}
           {/* A finger reads along the chart, and still scrolls the page or the drawer up and down. */}
           <input
+            id={OPEN_CHART_ID}
             type="range"
             min={0}
             max={last}
@@ -313,7 +315,8 @@ export const LargeChart = ({
             onBlur={() => {
               setPointed(null);
             }}
-            className="absolute inset-0 m-0 size-full cursor-crosshair touch-pan-y opacity-0"
+            // Whoever comes to it from further down gets to see the price above it too.
+            className="absolute inset-0 m-0 size-full cursor-crosshair touch-pan-y scroll-mt-56 opacity-0"
           />
         </div>
         <div

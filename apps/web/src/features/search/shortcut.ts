@@ -1,16 +1,10 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
+import { closeStock } from "@/features/stock/use-view";
 import { isWide } from "@/lib/wide";
 
 import { isSearchOpen, setSearchOpen } from "./open";
-
-declare module "@tanstack/react-router" {
-  interface HistoryState {
-    /** Its shortcut led to the search page: whoever uses that is about to type. */
-    bySearchShortcut?: boolean;
-  }
-}
 
 const isMac = /Mac|iPhone|iPad/u.test(navigator.userAgent);
 
@@ -19,6 +13,15 @@ export const MOD = isMac ? "⌘" : "Ctrl";
 
 /** The `id` of the text field on the search page. The one in the dialog has none. */
 export const SEARCH_FIELD_ID = "search-field";
+
+let isFieldAwaited = false;
+
+/** Whether the shortcut led to the search page, whose text field was not there yet. Asks once. */
+export const takeAwaitedField = () => {
+  const wasAwaited = isFieldAwaited;
+  isFieldAwaited = false;
+  return wasAwaited;
+};
 
 /** Command or Control and K: the search from anywhere, and back. A small window has a page for it. */
 export const useSearchShortcut = () => {
@@ -42,22 +45,18 @@ export const useSearchShortcut = () => {
         setSearchOpen(!isSearchOpen());
         return;
       }
-      const { pathname, state } = router.state.location;
+      const { pathname, search } = router.state.location;
       if (pathname !== "/search") {
-        // The page takes the focus itself once it is there.
-        void router.navigate({
-          state: { bySearchShortcut: true },
-          to: "/search",
-        });
+        isFieldAwaited = true;
+        void router.navigate({ to: "/search" });
         return;
       }
-      // Back from a stock that is open over the page.
-      if (state.openedStock === true) {
-        router.history.back();
-      } else {
-        void router.navigate({ replace: true, to: "/search" });
+      if (search.stock !== undefined) {
+        closeStock(router);
       }
-      document.querySelector<HTMLElement>(`#${SEARCH_FIELD_ID}`)?.focus();
+      const field = document.querySelector<HTMLElement>(`#${SEARCH_FIELD_ID}`);
+      field?.focus();
+      isFieldAwaited = field === null;
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {

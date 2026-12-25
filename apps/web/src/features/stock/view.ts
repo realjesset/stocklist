@@ -36,6 +36,9 @@ export interface View {
 /** The `id` of the open stock's name on a large window, where the search leads. */
 export const OPEN_STOCK_ID = "open-stock";
 
+/** The `id` of the open stock's chart, where the keyboard reads it. */
+export const OPEN_CHART_ID = "open-chart";
+
 /** What the address leaves out. */
 export const DEFAULT_VIEW = { chart: "line", range: "1D" } satisfies View;
 
