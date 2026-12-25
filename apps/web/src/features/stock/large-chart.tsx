@@ -315,8 +315,9 @@ export const LargeChart = ({
             onBlur={() => {
               setPointed(null);
             }}
-            // Whoever comes to it from further down gets to see the price above it too.
-            className="absolute inset-0 m-0 size-full cursor-crosshair touch-pan-y scroll-mt-56 opacity-0"
+            // Whoever comes to it from further down gets to see the price above it too. With more than
+            // there is above it, the page would move as well.
+            className="absolute inset-0 m-0 size-full cursor-crosshair touch-pan-y scroll-mt-48 opacity-0"
           />
         </div>
         <div
