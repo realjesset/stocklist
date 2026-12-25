@@ -1,4 +1,4 @@
-import type { Scene, Vector3 } from "three";
+import type { Group, Scene, Vector3 } from "three";
 
 import type { Quality } from "@/lib/effects/tuning";
 import { Spring } from "@/lib/spring";
@@ -49,6 +49,10 @@ const GRABBED = { damping: 44, stiffness: 700 };
 /** Seconds that a throw carries on at its speed. */
 const THROW = 0.17;
 
+/** The hero's radius in the room that the page leaves for it. */
+export const heroIn = (width: number, height: number) =>
+  Math.min(height * 0.46, width * 0.4);
+
 /** What the page leaves for the hero, in units from the middle of the canvas. */
 export interface Room {
   /** Width over height of the canvas. */
@@ -75,6 +79,8 @@ export interface Wheel {
   /** Turns to the category, the short way round. */
   goTo: (index: number) => void;
   grab: () => void;
+  /** The object that the wheel started with, wherever it is by now. */
+  hero: () => Group | undefined;
   /** The next frame would be the same as this one. */
   isAsleep: () => boolean;
   /** Nothing moves but what does so by itself all the time, and that is slow. */
@@ -85,6 +91,8 @@ export interface Wheel {
    * slow ones of the turn.
    */
   isMoving: () => boolean;
+  /** The guest has gone (guest.ts): the hero is there from now on, and moves on from `clock`. */
+  greet: (clock: number | undefined) => void;
   /** Turns the hero to the mouse: from -0.5 to 0.5 across the canvas. */
   lookAt: (x: number, y: number) => void;
   setMode: (mode: Mode) => void;
@@ -98,6 +106,8 @@ export interface Wheel {
 }
 
 export interface WheelOptions {
+  /** A guest stands in for the first hero, which is in its place at once but is not shown. */
+  hosting: boolean;
   ids: readonly string[];
   mode: Mode;
   /** Another category is in front, or about to be. `way` is 1 if the wheel turns to the next. */
@@ -123,6 +133,7 @@ const mix = (from: number, to: number, share: number) =>
 export const createWheel = (
   scene: Scene,
   {
+    hosting,
     ids,
     mode: firstMode,
     onFront,
@@ -159,6 +170,7 @@ export const createWheel = (
   const springs = [position, entrance, tiltX, tiltY];
 
   let front = start;
+  let hidden = hosting;
   let time = 0;
   let rests = false;
   /** From 1 to nothing where things are to stop moving by themselves. */
@@ -310,11 +322,16 @@ export const createWheel = (
     // Along the arc all the way, so that the one that comes and the one that goes stay apart.
     group.position.set(
       arcX,
-      mix(arcY, middleY - sunk * radius, near) + lift,
+      mix(
+        arcY,
+        middleY - (hosting && index === start ? 0 : sunk) * radius,
+        near
+      ) + lift,
       mix(-radius * 0.45, radius * 0.4, near)
     );
-    group.visible = isInWindow(group.position, size * MODEL_REACH);
-    if (group.visible) {
+    const shown = isInWindow(group.position, size * MODEL_REACH);
+    group.visible = shown && !(hidden && index === start);
+    if (shown) {
       const wide = 1 / Math.sqrt(Math.max(0.3, squash.value));
       group.scale.set(size * wide, size * squash.value, size * wide);
       // A shake of the head when it is dropped.
@@ -417,6 +434,14 @@ export const createWheel = (
     grab: () => {
       from = position.value;
     },
+    greet: (clock) => {
+      hidden = false;
+      const item = items[start];
+      if (item && clock !== undefined) {
+        item.clock = clock;
+      }
+    },
+    hero: () => items[start]?.model.group,
     isAsleep,
     isIdle,
     isMoving,
@@ -454,7 +479,7 @@ export const createWheel = (
     setQuality,
     setRoom: (room) => {
       ({ aspect, middleX, middleY } = room);
-      radius = Math.min(room.height * 0.46, room.width * 0.4);
+      radius = heroIn(room.width, room.height);
       // On a narrow page the ones beside it look in from the edges.
       const beside = Math.min(1.6, ((room.width / 2) * 0.97) / radius);
       step = Math.asin(beside / WHEEL);

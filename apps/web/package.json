@@ -1,5 +1,5 @@
 {
-  "name": "@slopwatch/web",
+  "name": "@stockslop/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -32,8 +32,8 @@
     "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
-    "@slopwatch/api": "workspace:*",
-    "@slopwatch/tsconfig": "workspace:*",
+    "@stockslop/api": "workspace:*",
+    "@stockslop/tsconfig": "workspace:*",
     "@tanstack/devtools-vite": "^0.8.8",
     "@tanstack/react-devtools": "^0.10.17",
     "@tanstack/react-query-devtools": "^5.108.9",

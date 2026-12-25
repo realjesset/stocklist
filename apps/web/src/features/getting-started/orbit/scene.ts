@@ -26,6 +26,7 @@ import type { Mode } from "@/lib/theme/store";
 
 import { audition, isSoftware, timeDraw } from "./audition";
 import { listen } from "./gestures";
+import { dismissGuest, guestOf } from "./guest";
 import { makeSurroundings } from "./pieces";
 import { DISTANCE, FIELD, HEIGHT, createWheel } from "./wheel";
 import type { WheelOptions } from "./wheel";
@@ -55,7 +56,10 @@ export interface OrbitScene {
   setPicked: (picked: ReadonlySet<string>) => void;
 }
 
-export interface OrbitOptions extends Omit<WheelOptions, "quality"> {
+export interface OrbitOptions extends Omit<
+  WheelOptions,
+  "hosting" | "quality"
+> {
   canvas: HTMLCanvasElement;
   /** It cannot be drawn any more. */
   onFailed: () => void;
@@ -89,7 +93,14 @@ const build = (
   sun.position.set(-5, 8, 9);
   scene.add(sun, new HemisphereLight("#ffffff", "#c9b8a0", 0.5));
 
-  const wheel = createWheel(scene, { ...options, quality });
+  const guestId = options.ids[options.start];
+  /** Until the guest that came along from the page before has handed over (guest.ts). */
+  let hosting = !still && guestOf(guestId) !== undefined;
+  if (!hosting) {
+    // It is none of the categories here, or nothing is to move.
+    dismissGuest();
+  }
+  const wheel = createWheel(scene, { ...options, hosting, quality });
 
   let frame = 0;
   /** When the frame before was, unless there was none just before. */
@@ -112,6 +123,33 @@ const build = (
   let width = 0;
   let height = 0;
   let fitted = { height: 0, ratio: 0, width: 0 };
+
+  /** Tells the guest where the hero is, and shows that instead once the guest is there. */
+  const receive = () => {
+    const guest = guestOf(guestId);
+    const hero = wheel.hero();
+    if (guest && hero) {
+      const page = canvas.getBoundingClientRect();
+      const { position, rotation, scale } = hero;
+      // As the camera has it: in front of the page it is larger, and further from the middle.
+      // The guest's camera has its middle elsewhere wherever the canvas does not fill the window.
+      const seen = DISTANCE / (DISTANCE - position.z) / unit;
+      const there = guest.follow({
+        size: scale.y * seen,
+        turn: [rotation.x, rotation.y, rotation.z],
+        x: page.left + width / 2 + position.x * seen,
+        y: page.top + height / 2 - position.y * seen,
+        z: position.z / unit,
+      });
+      if (!there) {
+        return;
+      }
+    }
+    hosting = false;
+    wheel.greet(guest?.clock());
+    wheel.advance(0);
+    dismissGuest();
+  };
 
   const draw = (seconds: number) => {
     wheel.advance(seconds);
@@ -285,8 +323,11 @@ const build = (
       wake();
       return;
     }
+    if (hosting) {
+      receive();
+    }
     draw(Math.min(seconds, quality.longestFrame));
-    if (wheel.isAsleep()) {
+    if (wheel.isAsleep() && !hosting) {
       pause();
     } else {
       wake();

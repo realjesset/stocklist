@@ -1,9 +1,9 @@
 ---
 name: run-locally
-description: Sets up and runs Stocklist on someone's own machine. Asks for the environment variables and ports first, then installs, writes apps/api/.env, starts the API and the web app, and checks that stocks and prices load. Use when asked to run, start, install or set up this project locally, or when it runs but shows no stocks or prices.
+description: Sets up and runs StockSlop on someone's own machine. Asks for the environment variables and ports first, then installs, writes apps/api/.env, starts the API and the web app, and checks that stocks and prices load. Use when asked to run, start, install or set up this project locally, or when it runs but shows no stocks or prices.
 ---
 
-# Run Stocklist locally
+# Run StockSlop locally
 
 Two processes: the API (`apps/api`, Bun) and the web app (`apps/web`, Vite). The browser reaches the API through the web app, which forwards `/api` to it.
 
