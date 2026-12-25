@@ -90,7 +90,7 @@ const Card = memo(
         data-row={content.symbol}
         className={cn(
           // Far outside the window, cards are not laid out: a long list stays light.
-          "swipe-row relative min-h-16 rounded-2xl transition-opacity duration-200 [contain-intrinsic-size:auto_4rem] [content-visibility:auto] motion-reduce:transition-none",
+          "unwatch-row relative min-h-16 rounded-2xl transition-opacity duration-200 [contain-intrinsic-size:auto_4rem] [content-visibility:auto] motion-reduce:transition-none",
           stale && "opacity-50"
         )}
       >

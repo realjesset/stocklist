@@ -18,7 +18,7 @@ const SQUEEZED = 30;
 /** Puts the stage over a row, which cannot be seen for as long as it has one. */
 const raiseStage = (row: SwipeRow, gap: number, mouth: number) => {
   const element = document.createElement("div");
-  element.className = "swipe-stage";
+  element.className = "unwatch-stage";
   element.inert = true;
   element.ariaHidden = "true";
   element.append(
@@ -44,12 +44,12 @@ const cutCard = (stage: SwipeRow, width: number, height: number) => {
     reach,
   };
   const box = document.createElement("div");
-  box.className = "swipe-strips";
+  box.className = "unwatch-strips";
   box.style.clipPath = `inset(0 ${width - funnel.mouth}px 0 0)`;
   const { card } = stage.parts;
   const strips = Array.from({ length: count }, (_, index) => {
     const strip = document.createElement("div");
-    strip.className = "swipe-strip";
+    strip.className = "unwatch-strip";
     // A pixel over the next one, or the background would show between them.
     strip.style.width = `${each + 1}px`;
     const copy = card.cloneNode(true);

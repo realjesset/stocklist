@@ -14,22 +14,22 @@ export const SwipeCard = ({
   name: string;
 }) => (
   <>
-    <div data-part="tray" className="swipe-tray">
-      <div data-part="hot" className="swipe-hot" />
+    <div data-part="tray" className="unwatch-tray">
+      <div data-part="hot" className="unwatch-hot" />
     </div>
-    <div data-part="card" className="swipe-card border bg-card">
+    <div data-part="card" className="unwatch-card border bg-card">
       {children}
     </div>
     <button
       type="button"
       data-part="remove"
       aria-label={`Remove ${name}`}
-      className="swipe-remove"
+      className="unwatch-remove"
     >
-      <span data-part="disc" className="swipe-disc">
-        <span data-part="face" className="swipe-face">
-          <span data-part="bar" className="swipe-bar" />
-          <span data-part="mouth" className="swipe-mouth" />
+      <span data-part="disc" className="unwatch-disc">
+        <span data-part="face" className="unwatch-face">
+          <span data-part="bar" className="unwatch-bar" />
+          <span data-part="mouth" className="unwatch-mouth" />
         </span>
       </span>
     </button>

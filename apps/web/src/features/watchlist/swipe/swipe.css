@@ -3,64 +3,64 @@
  * that removes it. The script moves the parts (row.ts), and puts a stage in the row's place for
  * the card's way into the button (pour.ts).
  */
-.swipe-row,
-.swipe-stage {
+.unwatch-row,
+.unwatch-stage {
   --tray: color-mix(in oklab, var(--destructive) 9%, var(--card));
   --tray-hot: color-mix(in oklab, var(--destructive) 24%, var(--card));
   --disc: var(--destructive);
   --disc-line: var(--destructive-foreground);
   border-radius: var(--radius-2xl);
 }
-.dark :is(.swipe-row, .swipe-stage) {
+.dark :is(.unwatch-row, .unwatch-stage) {
   --tray: color-mix(in oklab, var(--destructive) 16%, var(--card));
   --tray-hot: color-mix(in oklab, var(--destructive) 34%, var(--card));
 }
-[data-skin="orbit"] :is(.swipe-row, .swipe-stage) {
+[data-skin="orbit"] :is(.unwatch-row, .unwatch-stage) {
   --tray: #ffd9c2;
   --tray-hot: #ffb08a;
   --disc: #ff5a36;
   --disc-line: #1b1712;
 }
-[data-skin="orbit"].dark :is(.swipe-row, .swipe-stage) {
+[data-skin="orbit"].dark :is(.unwatch-row, .unwatch-stage) {
   --tray: #5a3018;
   --tray-hot: #8f3d1c;
 }
 
-.swipe-row {
+.unwatch-row {
   /* Sideways is the row's. Up and down stay the page's, and two fingers still zoom. */
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-touch-callout: none;
 }
 /* Otherwise it cuts off a card that swings past its place. */
-.swipe-row[data-moving] {
+.unwatch-row[data-moving] {
   content-visibility: visible;
 }
-.swipe-row img {
+.unwatch-row img {
   -webkit-user-drag: none;
   pointer-events: none;
 }
 
-.swipe-tray,
-.swipe-hot {
+.unwatch-tray,
+.unwatch-hot {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background: var(--tray);
   opacity: 0;
 }
-.swipe-hot {
+.unwatch-hot {
   background: var(--tray-hot);
 }
 
-.swipe-card {
+.unwatch-card {
   position: relative;
   z-index: 1;
   min-height: 4rem;
   border-radius: var(--radius-2xl);
 }
 /* Lifted off the tray. */
-.swipe-card::after {
+.unwatch-card::after {
   position: absolute;
   inset: -1px;
   border-radius: inherit;
@@ -70,20 +70,20 @@
   pointer-events: none;
   transition: opacity 120ms;
 }
-:is(.swipe-row[data-held], .swipe-row[data-open], .swipe-strip)
-  .swipe-card::after {
+:is(.unwatch-row[data-held], .unwatch-row[data-open], .unwatch-strip)
+  .unwatch-card::after {
   opacity: 1;
 }
-.swipe-row:is([data-held], [data-open]) .swipe-card {
+.unwatch-row:is([data-held], [data-open]) .unwatch-card {
   will-change: transform;
 }
 /* It is dragged, not pressed. */
-.swipe-row:is([data-held], [data-open]) .swipe-card > button {
+.unwatch-row:is([data-held], [data-open]) .unwatch-card > button {
   background: none;
 }
 
 /* All that the card leaves free can be pressed. The disc on it is what is seen. */
-.swipe-remove {
+.unwatch-remove {
   position: absolute;
   inset: 0 0 0 auto;
   z-index: 3;
@@ -94,15 +94,15 @@
   outline: 0;
   pointer-events: none;
 }
-.swipe-row[data-open] .swipe-remove {
+.unwatch-row[data-open] .unwatch-remove {
   pointer-events: auto;
 }
-.swipe-disc {
+.unwatch-disc {
   width: 44px;
   height: 44px;
   opacity: 0;
 }
-.swipe-face {
+.unwatch-face {
   display: grid;
   width: 100%;
   height: 100%;
@@ -110,44 +110,44 @@
   border-radius: 50%;
   background: var(--disc);
 }
-.swipe-bar,
-.swipe-mouth {
+.unwatch-bar,
+.unwatch-mouth {
   width: 18px;
   height: 4px;
   grid-area: 1 / 1;
   border-radius: 4px;
   background: var(--disc-line);
 }
-.swipe-mouth {
+.unwatch-mouth {
   height: 14px;
   border-radius: 50%;
   opacity: 0;
 }
-.swipe-remove:focus-visible .swipe-face {
+.unwatch-remove:focus-visible .unwatch-face {
   box-shadow:
     0 0 0 3px var(--card),
     0 0 0 6px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
 /* While the stage is on, it is all that is seen of the row. */
-.swipe-row[data-staged] > :not(.swipe-stage) {
+.unwatch-row[data-staged] > :not(.unwatch-stage) {
   visibility: hidden;
 }
-.swipe-stage {
+.unwatch-stage {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 /* What a copy is put on the page with has been seen: the chart does not fade in again. */
-.swipe-stage [class] {
+.unwatch-stage [class] {
   animation: none;
 }
-.swipe-strips {
+.unwatch-strips {
   position: absolute;
   inset: 0;
   z-index: 2;
 }
-.swipe-strip {
+.unwatch-strip {
   position: absolute;
   top: 0;
   left: 0;
@@ -157,31 +157,31 @@
   transform-origin: 0 0;
   will-change: transform;
 }
-.swipe-strip > .swipe-card {
+.unwatch-strip > .unwatch-card {
   height: 100%;
 }
 
 /* Orbit: a thick line of ink around whatever is picked up, as on its deck of cards. */
-[data-skin="orbit"] .swipe-tray {
+[data-skin="orbit"] .unwatch-tray {
   box-shadow: inset 0 0 0 2px var(--foreground);
 }
-[data-skin="orbit"] .swipe-card::after {
+[data-skin="orbit"] .unwatch-card::after {
   box-shadow: inset 0 0 0 2px var(--foreground);
 }
-[data-skin="orbit"] .swipe-face {
+[data-skin="orbit"] .unwatch-face {
   box-shadow:
     inset 0 0 0 2px var(--foreground),
     0 3px 0 var(--foreground);
 }
-[data-skin="orbit"] .swipe-bar {
+[data-skin="orbit"] .unwatch-bar {
   width: 20px;
   height: 5px;
 }
-[data-skin="orbit"] .swipe-mouth {
+[data-skin="orbit"] .unwatch-mouth {
   width: 20px;
   height: 17px;
 }
-[data-skin="orbit"] .swipe-remove:focus-visible .swipe-face {
+[data-skin="orbit"] .unwatch-remove:focus-visible .unwatch-face {
   box-shadow:
     inset 0 0 0 2px var(--foreground),
     0 0 0 3px var(--tray),
@@ -204,7 +204,7 @@
     transform: none;
     transition: none;
   }
-  .swipe-card::after {
+  .unwatch-card::after {
     transition: none;
   }
 }
