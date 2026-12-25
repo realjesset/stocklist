@@ -109,15 +109,123 @@ describe("settle", () => {
     expect(byHeight).toEqual(["B", "A", "C", "D"]);
   });
 
-  for (const count of [5, 10, 20, 30]) {
-    test(`shows ${count} on a phone without scrolling, whichever way they went`, () => {
+  for (const [name, scene, count, logo] of [
+    ["phone", PHONE, 40, 4],
+    ["phone", PHONE, 80, 4],
+    ["phone", PHONE, 81, 0],
+    ["text of no whole size", { height: 640, rem: 17.04, width: 390 }, 40, 4],
+    ["desktop", DESKTOP, 300, 0],
+  ] as const) {
+    test(`scrolls ${logo > 0 ? "with" : "without"} logos and is no higher than its rows: ${count}, ${name}`, () => {
+      for (const change of [wobble, () => 0.02, () => -0.02, () => 0]) {
+        const tide = settle(many(count, change), scene);
+        expect(tide.logo).toBe(logo);
+        expect(tide.height).toBeGreaterThan(scene.height);
+        const { rem } = scene;
+        const gap = 0.375 * rem;
+        const tall = sizeOf(tide.logo).height * rem;
+        const tops = [...tide.places.values()]
+          .map(({ y }) => y)
+          .toSorted((a, b) => a - b);
+        const sky = tops.filter((top) => top < tide.line);
+        const sea = tops.filter((top) => top > tide.line);
+        // No row is left out on a side, and none between the two but the water.
+        for (const side of [sky, sea]) {
+          for (const [index, top] of side.slice(1).entries()) {
+            expect(top - (side[index] ?? 0)).toBeLessThanOrEqual(
+              tall + gap + 1
+            );
+          }
+        }
+        if (sky.length > 0 && sea.length > 0) {
+          expect((sea[0] ?? 0) - (sky.at(-1) ?? 0)).toBeLessThanOrEqual(
+            tall + gap * 2 + 1
+          );
+        }
+        // A side without a stock has one row, or what the sun takes where it is beside them.
+        const empty =
+          Math.max(
+            tall + gap,
+            scene.width >= 48 * rem ? (SUN + 0.375) * rem : 0
+          ) + gap;
+        const free = (side: readonly number[]) =>
+          (side.length === 0 ? empty : 0) + gap / 2 + 2;
+        expect(tops[0] ?? 0).toBeLessThanOrEqual(free(sky));
+        expect(
+          tide.height - FLOOR * rem - ((tops.at(-1) ?? 0) + tall)
+        ).toBeLessThanOrEqual(free(sea));
+      }
+    });
+  }
+
+  for (const count of [81, 200]) {
+    test(`has labels alone for ${count}, also where logos fit on one screen`, () => {
+      for (const scene of [DESKTOP, { height: 1300, rem: 16, width: 2560 }]) {
+        const tide = settle(many(count), scene);
+        expect(tide.logo).toBe(0);
+        expect(tide.stacked).toBe(true);
+        expect(tide.height).toBe(scene.height);
+      }
+    });
+  }
+
+  test("has room for the sun beside rows that scroll, however few are on its side", () => {
+    for (const sign of [1, -1]) {
+      // One row on the side of the average, which is lower than the sun.
+      const tide = settleAround(
+        many(300, (index) => (index < 15 ? 0.1 : -0.002) * sign),
+        0.0031 * sign,
+        DESKTOP
+      );
+      expect(tide.height).toBeGreaterThan(DESKTOP.height);
+      expect(overlapsIn(tide, DESKTOP.rem)).toEqual([]);
+      const top = tide.sun?.y ?? Number.NaN;
+      expect(top).toBeGreaterThanOrEqual(0);
+      expect(top + SUN * DESKTOP.rem).toBeLessThanOrEqual(
+        tide.height - FLOOR * DESKTOP.rem
+      );
+      expect(top > tide.line).toBe(sign < 0);
+    }
+  });
+
+  test("moves the water before it scrolls or leaves the logos out", () => {
+    // Two rows up and one down: more than the sky has where the water is wanted.
+    const scene = { height: 360, rem: 16, width: 320 };
+    const tide = settle(
+      many(6, (index) => (index === 0 ? -0.02 : 0.02)),
+      scene
+    );
+    expect(tide.height).toBe(scene.height);
+    expect(tide.logo).toBe(3);
+    expect(overlapsIn(tide, scene.rem)).toEqual([]);
+    for (const box of boxesOf(tide, scene.rem)) {
+      expect(box.top).toBeGreaterThanOrEqual(0);
+      expect(box.bottom).toBeLessThanOrEqual(tide.height - FLOOR * scene.rem);
+    }
+    // Six rows on one side, and a line that is still in the scene with none on the other.
+    for (const change of [0.02, -0.02]) {
+      const onOneSide = settle(
+        many(30, () => change),
+        PHONE
+      );
+      expect(onOneSide.height).toBe(PHONE.height);
+      expect(onOneSide.logo).toBe(3);
+      expect(onOneSide.line).toBeGreaterThan(0);
+      expect(onOneSide.line).toBeLessThan(PHONE.height - FLOOR * PHONE.rem);
+    }
+  });
+
+  for (const count of [5, 10, 20]) {
+    test(`shows ${count} on a phone with logos and without scrolling, whichever way they went`, () => {
       for (const change of [
         wobble,
         () => 0.02,
         () => -0.02,
         (index: number) => Math.abs(wobble(index)),
       ]) {
-        expect(settle(many(count, change), PHONE).height).toBe(PHONE.height);
+        const tide = settle(many(count, change), PHONE);
+        expect(tide.height).toBe(PHONE.height);
+        expect(tide.logo).toBeGreaterThan(0);
       }
     });
   }
@@ -159,9 +267,10 @@ describe("settle", () => {
     expect(heights).toEqual(heights.toSorted((a, b) => a - b));
   });
 
-  test("has a logo for each of ten on a phone, and of thirty on a desktop", () => {
+  test("has a logo for each of ten on a phone, and of up to eighty on a desktop", () => {
     expect(settle(many(10), PHONE).logo).toBeGreaterThan(0);
     expect(settle(many(30), DESKTOP).logo).toBeGreaterThan(0);
+    expect(settle(many(80), DESKTOP).logo).toBeGreaterThan(0);
   });
 
   test("marks round changes where a stock with that change is", () => {
