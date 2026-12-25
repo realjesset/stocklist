@@ -161,26 +161,34 @@
 }
 
 .tide-sheet {
+  --pad: 1rem;
   right: max(0.5rem, env(safe-area-inset-right));
   bottom: 0;
   left: max(0.5rem, env(safe-area-inset-left));
   height: min(30rem, 64svh);
-  padding: 1rem 1rem calc(5.5rem + env(safe-area-inset-bottom));
+  padding: var(--pad) var(--pad) calc(5.5rem + env(safe-area-inset-bottom));
   border-radius: 2rem 2rem 0 0;
   box-shadow: 0 0 0 2px var(--tide-ink);
   animation: tide-open 420ms cubic-bezier(0.2, 0.9, 0.3, 1);
   /* On a window too short for all of it, it scrolls: the chart keeps a height to read it at. */
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* It would run through the round corners. The start of the news shows that there is more. */
+  /* It would run through the round corners. */
   scrollbar-width: none;
 }
 .tide-sheet::-webkit-scrollbar {
   display: none;
 }
+/* As wide as the sheet, so that nothing that goes under it shows beside it. It fades out there. */
+.tide-head {
+  top: calc(-1 * var(--pad));
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+  padding: var(--pad) var(--pad) 0.75rem;
+  background: linear-gradient(var(--card) calc(100% - 0.5rem), transparent);
+}
 /* All that can be seen at first, but for the header and the name of what comes under it. */
 .tide-first {
-  min-height: calc(100% - 6.25rem);
+  min-height: calc(100% - 6.75rem);
 }
 .tide-chart {
   min-height: 13rem;
@@ -229,13 +237,14 @@
   }
   .tide-sheet {
     --from: 3rem 0;
+    --pad: 1.5rem;
     top: 1.5rem;
     right: 1.5rem;
     bottom: 5.5rem;
     left: auto;
     width: 31.5rem;
     height: auto;
-    padding: 1.5rem;
+    padding: var(--pad);
     border-radius: 2rem;
     box-shadow:
       0 0 0 2px var(--tide-ink),
