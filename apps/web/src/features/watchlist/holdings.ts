@@ -79,7 +79,7 @@ export const useHoldings = ({
   chosen: string | undefined;
   /** How many pixels at the top of the window hide the rows under them. */
   covered: number;
-  /** Something else is over the list: the live prices go to that. */
+  /** Something else is over the list, and is what is kept up to date. */
   paused: boolean;
   range: Range;
   /** In the order of the list. */
@@ -109,7 +109,13 @@ export const useHoldings = ({
   }, [chosen, paused, rows.visible, symbols]);
 
   const trades = useLivePrices(followed);
-  const listed = useStocks({ needed, range, symbols, trades });
+  const listed = useStocks({
+    isKept: !paused,
+    needed,
+    range,
+    symbols,
+    trades,
+  });
   const visiting = useStocks({ needed, range, symbols: guests, trades });
 
   return {

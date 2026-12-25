@@ -23,7 +23,7 @@ const isSaving = () =>
  */
 export const useWarmRanges = (blocks: readonly (readonly string[])[]) => {
   useEffect(() => {
-    let isOn = blocks.length > 0 && !isSaving();
+    let isOn = true;
     const warm = async () => {
       const queries = blocks.flatMap((block) =>
         rangesShown().map((range) => historyQuery(block, range))
@@ -42,9 +42,12 @@ export const useWarmRanges = (blocks: readonly (readonly string[])[]) => {
         }
       }
     };
-    const timer = window.setTimeout(() => {
-      void warm();
-    }, REST_MS);
+    const timer =
+      blocks.length === 0 || isSaving()
+        ? undefined
+        : window.setTimeout(() => {
+            void warm();
+          }, REST_MS);
     return () => {
       isOn = false;
       window.clearTimeout(timer);

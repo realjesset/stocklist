@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import { useLivePrices } from "@/lib/api/live-prices";
+import { useLivePrice } from "@/lib/api/live-prices";
 import type { LivePrice } from "@/lib/api/live-prices";
 import {
   historyQuery,
@@ -71,7 +71,7 @@ const useBars = (
   symbols: readonly string[],
   asked: Range,
   needed: ReadonlySet<string>,
-  isWarm: boolean
+  isKept: boolean
 ) => {
   // The latest first. Each block falls back on the last one it has bars for.
   const [ranges, setRanges] = useState<readonly Range[]>([asked]);
@@ -88,13 +88,14 @@ const useBars = (
         return {
           ...historyQuery(block, asked),
           enabled,
+          ...(isKept ? {} : { refetchInterval: false as const }),
           // Until the range asked for is here, the charts stay on the one before it.
           placeholderData: enabled
             ? () => standInFor(block, ranges)
             : undefined,
         };
       }),
-    [asked, blocks, needed, ranges]
+    [asked, blocks, isKept, needed, ranges]
   );
   const answers = useQueries({ queries });
   const isLoading = answers.some(
@@ -105,12 +106,12 @@ const useBars = (
   useWarmRanges(
     useMemo(
       () =>
-        isLoading || !isWarm
+        isLoading || !isKept
           ? NO_BLOCKS
           : blocks.filter((block) =>
               block.some((symbol) => needed.has(symbol))
             ),
-      [blocks, isLoading, isWarm, needed]
+      [blocks, isKept, isLoading, needed]
     )
   );
 
@@ -140,22 +141,22 @@ const useBars = (
  * a needed one.
  */
 export const useStocks = ({
-  isWarm = true,
+  isKept = true,
   needed,
   range: asked,
   symbols,
   trades,
 }: {
-  /** Whether the bars of the other ranges are loaded ahead too. */
-  isWarm?: boolean;
+  /** Whether they are kept up to date, and the bars of the other ranges loaded ahead. */
+  isKept?: boolean;
   needed: ReadonlySet<string>;
   range: Range;
   symbols: readonly string[];
   trades: ReadonlyMap<string, LivePrice>;
 }): { requests: readonly Request[]; stocks: readonly Holding[] } => {
   const names = useQuery(stocksBySymbolsQuery(symbols));
-  const prices = usePrices(symbols);
-  const { answers, bars } = useBars(symbols, asked, needed, isWarm);
+  const prices = usePrices(symbols, isKept);
+  const { answers, bars } = useBars(symbols, asked, needed, isKept);
   const nameOf = useMemo(
     () => new Map(names.data?.stocks.map(({ name, symbol }) => [symbol, name])),
     [names.data]
@@ -189,18 +190,20 @@ export const stateOf = (requests: readonly Request[]) => {
   };
 };
 
-const NO_SYMBOLS: readonly string[] = [];
-
 /**
- * One stock by itself, which may be any the API knows. Only the open one follows its live price
- * and loads other ranges ahead: its neighbours just have to be there when they are swiped to.
+ * One stock by itself, which may be any the API knows. Only the current one is kept up to date:
+ * its neighbours just have to be there when they are swiped to.
  */
-export const useStock = (symbol: string, range: Range, isOpen: boolean) => {
+export const useStock = (symbol: string, range: Range, isCurrent: boolean) => {
   const symbols = useMemo(() => [symbol], [symbol]);
   const needed = useMemo(() => new Set(symbols), [symbols]);
-  const trades = useLivePrices(isOpen ? symbols : NO_SYMBOLS);
+  const trade = useLivePrice(symbol, isCurrent);
+  const trades = useMemo(
+    () => new Map(trade && [[symbol, trade]]),
+    [symbol, trade]
+  );
   const { requests, stocks } = useStocks({
-    isWarm: isOpen,
+    isKept: isCurrent,
     needed,
     range,
     symbols,

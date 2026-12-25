@@ -3,7 +3,7 @@ import { Drawer } from "@base-ui/react/drawer";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { StockNews } from "@/features/news/stock-news";
@@ -27,18 +27,18 @@ import type { View } from "./view";
 
 const Body = ({
   holding,
-  isOpen,
+  isCurrent,
   onView,
   view,
 }: {
   holding: Holding;
-  isOpen: boolean;
+  isCurrent: boolean;
   onView: (change: Partial<View>) => void;
   view: View;
 }) => {
   const { range, symbol } = holding;
   const figures = useFigures(holding);
-  const wasOpened = useEver(isOpen);
+  const wasCurrent = useEver(isCurrent);
 
   return (
     <>
@@ -75,7 +75,7 @@ const Body = ({
         />
       </div>
       <Facts figures={figures} range={range} className="mt-4" />
-      <StockNews symbol={symbol} waits={!wasOpened} className="mt-7" />
+      <StockNews symbol={symbol} waits={!wasCurrent} className="mt-7" />
     </>
   );
 };
@@ -83,75 +83,87 @@ const Body = ({
 /** On a phone on its side, a button that stays in view would take the place of the chart. */
 const TALL = "(min-height: 30rem)";
 
-/** A stock in the drawer: the open one, or a neighbour that a swipe leads to. */
-const Content = ({
-  headingRef,
-  isOpen,
-  symbol,
-}: {
-  headingRef: RefObject<HTMLHeadingElement | null>;
-  isOpen: boolean;
-  symbol: string;
-}) => {
-  const { onView, view } = useView();
-  const { incomplete, onRetry, stock } = useStock(symbol, view.range, isOpen);
-  // Where the button is stays as it was on the way in: it does not move from under a finger.
-  const wasOn = useMemo(
-    () => getWatchlist().symbols.includes(symbol),
-    [symbol]
-  );
-  const isKnown = stock?.isKnown;
-  const isTall = useMediaQuery(TALL);
-  const isPinned = isTall && !wasOn && isKnown !== false;
+/** A stock in the drawer: the current one, or a neighbour that a swipe leads to. */
+const Content = memo(
+  ({
+    headingRef,
+    isCurrent,
+    symbol,
+  }: {
+    headingRef: RefObject<HTMLHeadingElement | null>;
+    isCurrent: boolean;
+    symbol: string;
+  }) => {
+    const { onView, view } = useView();
+    const { incomplete, onRetry, stock } = useStock(
+      symbol,
+      view.range,
+      isCurrent
+    );
+    // Where the button is stays as it was on the way in: it does not move from under a finger.
+    const wasOn = useMemo(
+      () => getWatchlist().symbols.includes(symbol),
+      [symbol]
+    );
+    const isKnown = stock?.isKnown;
+    const isTall = useMediaQuery(TALL);
+    const isPinned = isTall && !wasOn && isKnown !== false;
 
-  return (
-    <>
-      <header className="flex items-center gap-2 px-5 pb-3">
-        <StockName
-          headingRef={isOpen ? headingRef : undefined}
-          id={isOpen ? OPEN_STOCK_ID : undefined}
-          name={stock?.name ?? BLANK}
-          symbol={symbol}
-          className="flex-1"
-        />
-        {isKnown !== false && <ShareButton symbol={symbol} />}
-        <Drawer.Close
-          aria-label="Close"
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-muted outline-hidden transition-colors duration-150 hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
-        >
-          <HugeiconsIcon
-            icon={Cancel01Icon}
-            strokeWidth={2}
-            className="size-5"
-          />
-        </Drawer.Close>
-      </header>
-      <Drawer.Content className="min-h-0 flex-1 touch-auto overflow-y-auto overscroll-y-contain px-5 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-        {incomplete && <Incomplete onRetry={onRetry} />}
-        {stock && isKnown !== false && (
-          <Body holding={stock} isOpen={isOpen} onView={onView} view={view} />
-        )}
-        {isKnown === false && <UnknownStock symbol={symbol} />}
-        {!isPinned && (
-          <WatchButton
-            isKnown={isKnown}
+    return (
+      <>
+        <header className="flex items-center gap-2 px-5 pb-3">
+          <StockName
+            headingRef={isCurrent ? headingRef : undefined}
+            id={isCurrent ? OPEN_STOCK_ID : undefined}
+            name={stock?.name ?? BLANK}
             symbol={symbol}
-            className="mt-6 w-full"
+            className="flex-1"
           />
+          {isKnown !== false && <ShareButton symbol={symbol} />}
+          <Drawer.Close
+            aria-label="Close"
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-muted outline-hidden transition-colors duration-150 hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
+          >
+            <HugeiconsIcon
+              icon={Cancel01Icon}
+              strokeWidth={2}
+              className="size-5"
+            />
+          </Drawer.Close>
+        </header>
+        <Drawer.Content className="min-h-0 flex-1 touch-auto overflow-y-auto overscroll-y-contain px-5 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+          {incomplete && <Incomplete onRetry={onRetry} />}
+          {stock && isKnown !== false && (
+            <Body
+              holding={stock}
+              isCurrent={isCurrent}
+              onView={onView}
+              view={view}
+            />
+          )}
+          {isKnown === false && <UnknownStock symbol={symbol} />}
+          {!isPinned && (
+            <WatchButton
+              isKnown={isKnown}
+              symbol={symbol}
+              className="mt-6 w-full"
+            />
+          )}
+        </Drawer.Content>
+        {isPinned && (
+          <footer className="border-t px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+            <WatchButton
+              isKnown={isKnown}
+              symbol={symbol}
+              className="h-12.5 w-full text-lg"
+            />
+          </footer>
         )}
-      </Drawer.Content>
-      {isPinned && (
-        <footer className="border-t px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-          <WatchButton
-            isKnown={isKnown}
-            symbol={symbol}
-            className="h-12.5 w-full text-lg"
-          />
-        </footer>
-      )}
-    </>
-  );
-};
+      </>
+    );
+  }
+);
+Content.displayName = "Content";
 
 const NO_PAGES: readonly string[] = [];
 
@@ -159,6 +171,26 @@ const NO_PAGES: readonly string[] = [];
 const pagesAround = (stock: string) => {
   const { symbols } = getWatchlist();
   return symbols.includes(stock) ? inOrder(symbols) : [stock];
+};
+
+/** The stock in the drawer, and those one can swipe to from there. */
+const usePages = (stock: string | undefined) => {
+  // While it goes down, it still shows the stock that the address no longer has.
+  const [shown, setShown] = useState(stock);
+  if (stock !== undefined && stock !== shown) {
+    setShown(stock);
+  }
+  // They stay the same while it is open, also when a stock is taken off the watchlist.
+  const [order, setOrder] = useState(NO_PAGES);
+  const [wasOpen, setWasOpen] = useState(false);
+  const isOpen = stock !== undefined;
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+  }
+  if (isOpen && (!wasOpen || !order.includes(stock))) {
+    setOrder(pagesAround(stock));
+  }
+  return { isOpen, order, shown };
 };
 
 /** The button of the stock in the list under the drawer, if it is there. */
@@ -180,21 +212,7 @@ export const StockDrawer = () => {
   } = useView();
   const { close } = useOpenStock();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  // While it goes down, it still shows the stock that the address no longer has.
-  const [shown, setShown] = useState(stock);
-  if (stock !== undefined && stock !== shown) {
-    setShown(stock);
-  }
-  // The pages stay the same while it is open, also when a stock is taken off the watchlist.
-  const [order, setOrder] = useState(NO_PAGES);
-  const isOpen = stock !== undefined;
-  const [wasOpen, setWasOpen] = useState(false);
-  if (isOpen !== wasOpen) {
-    setWasOpen(isOpen);
-  }
-  if (isOpen && (!wasOpen || !order.includes(stock))) {
-    setOrder(pagesAround(stock));
-  }
+  const { isOpen, order, shown } = usePages(stock);
 
   // The page that had the focus is out of sight after a swipe.
   const readRef = useRef(stock);
@@ -231,16 +249,17 @@ export const StockDrawer = () => {
             />
             {shown !== undefined && (
               <StockPages
+                isOpen={isOpen}
                 order={order}
                 symbol={shown}
                 onSymbol={(next) => {
                   onView({ stock: next });
                 }}
               >
-                {(symbol, isOn) => (
+                {(symbol, isCurrent) => (
                   <Content
                     headingRef={headingRef}
-                    isOpen={isOn}
+                    isCurrent={isCurrent}
                     symbol={symbol}
                   />
                 )}

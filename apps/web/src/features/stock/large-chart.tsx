@@ -274,7 +274,8 @@ export const LargeChart = ({
           )}
           {kind === "line" && shown && (
             <span
-              ref={endRef}
+              // The line moves it while it bends, unless it is where someone points.
+              ref={at === null ? endRef : undefined}
               style={{
                 left: `${x(at ?? last)}%`,
                 top: `${y(shown.close)}%`,

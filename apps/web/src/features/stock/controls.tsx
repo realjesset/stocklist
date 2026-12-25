@@ -37,11 +37,12 @@ const Choice = <Value extends string>({
   value: Value;
 }) => {
   const group = useId();
-  const [pressed, setPressed] = useState<Value>();
-  if (pressed === value) {
+  const [pressed, setPressed] = useState<{ before: Value; now: Value }>();
+  // Whatever it has become, by the press or by something else, is what counts from here.
+  if (pressed && pressed.before !== value) {
     setPressed(undefined);
   }
-  const on = pressed ?? value;
+  const on = pressed?.now ?? value;
 
   return (
     <fieldset
@@ -72,7 +73,7 @@ const Choice = <Value extends string>({
             checked={own === on}
             aria-label={name}
             onChange={() => {
-              setPressed(own);
+              setPressed({ before: value, now: own });
               onChange(own);
             }}
             className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
@@ -117,19 +118,23 @@ export const RangeChoice = ({
   className?: string;
   onChange: (range: View["range"]) => void;
   value: View["range"];
-}) => (
-  <Choice
-    legend="How far back"
-    options={rangesFor(useMediaQuery(ALL_RANGES), value).map((range) => ({
-      content: range,
-      name: RANGE_NAMES[range],
-      value: range,
-    }))}
-    value={value}
-    onChange={onChange}
-    className={className}
-  />
-);
+}) => {
+  const hasRoom = useMediaQuery(ALL_RANGES);
+
+  return (
+    <Choice
+      legend="How far back"
+      options={rangesFor(hasRoom, value).map((range) => ({
+        content: range,
+        name: RANGE_NAMES[range],
+        value: range,
+      }))}
+      value={value}
+      onChange={onChange}
+      className={className}
+    />
+  );
+};
 
 export const ChartChoice = ({
   className,

@@ -1,18 +1,13 @@
-import { memo, useLayoutEffect, useRef } from "react";
+import { memo, useCallback, useRef } from "react";
 import type { RefObject } from "react";
 
 import type { Range } from "@/lib/api/queries";
-import { getTier } from "@/lib/effects/quality";
-import { isCalm } from "@/lib/motion";
 import type { Move } from "@/lib/stocks/figures";
 
-import { easeOut, mix, sample } from "./morph";
+import { useBend } from "./use-bend";
 
 /** The square that charts are drawn on, before it is stretched over their box. */
 const SIZE = 100;
-const MORPH_MS = 280;
-/** `easeOut`, for what the browser moves along with the line. */
-const EASE_OUT = "cubic-bezier(0.33, 1, 0.68, 1)";
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -28,11 +23,7 @@ const lineThrough = (levels: readonly number[]) =>
 const strokeOf = (line: string) => `M${line}`;
 const areaOf = (line: string) => `M${line}L${SIZE} ${SIZE}L0 ${SIZE}Z`;
 
-/**
- * A line through evenly spaced levels, with the shading under it. When it is to show another
- * range, it bends from the one shape into the other. Everything else is drawn at once: a trade
- * only moves its end.
- */
+/** A line through evenly spaced levels, with the shading under it. */
 export const Curve = memo(
   ({
     endRef,
@@ -51,52 +42,19 @@ export const Curve = memo(
   }) => {
     const areaRef = useRef<SVGPathElement>(null);
     const strokeRef = useRef<SVGPathElement>(null);
-    /** What is seen, which may be on its way from one shape to another. */
-    const seenRef = useRef<{ levels: readonly number[]; range: Range }>(null);
-    /** Set for as long as it bends. A trade in between only moves where it bends to. */
-    const bendRef = useRef<{ from: readonly number[]; start?: number }>(null);
 
-    useLayoutEffect(() => {
-      const seen = seenRef.current;
-      seenRef.current = { levels, range };
-      if (seen && seen.range !== range && !isCalm() && getTier() !== "low") {
-        const from = sample(seen.levels);
-        bendRef.current = { from };
-        endRef?.current?.animate(
-          { offset: 0, top: `${from.at(-1) ?? 0}%` },
-          { duration: MORPH_MS, easing: EASE_OUT }
-        );
-      }
-
-      const bend = bendRef.current;
-      let frame = 0;
-      if (bend) {
-        const to = sample(levels);
-        const draw = (now?: number) => {
-          // It starts with the first frame, however long the page took to get there.
-          bend.start ??= now;
-          const passed =
-            now === undefined || bend.start === undefined
-              ? 0
-              : (now - bend.start) / MORPH_MS;
-          const isDone = passed >= 1;
-          const shape = isDone ? levels : mix(bend.from, to, easeOut(passed));
-          const line = lineThrough(shape);
-          areaRef.current?.setAttribute("d", areaOf(line));
-          strokeRef.current?.setAttribute("d", strokeOf(line));
-          seenRef.current = { levels: shape, range };
-          if (isDone) {
-            bendRef.current = null;
-          } else {
-            frame = requestAnimationFrame(draw);
-          }
-        };
-        draw(bend.start === undefined ? undefined : performance.now());
-      }
-      return () => {
-        cancelAnimationFrame(frame);
-      };
-    }, [endRef, levels, range]);
+    const onShape = useCallback(
+      (shape: readonly number[]) => {
+        const line = lineThrough(shape);
+        areaRef.current?.setAttribute("d", areaOf(line));
+        strokeRef.current?.setAttribute("d", strokeOf(line));
+        if (endRef?.current) {
+          endRef.current.style.top = `${shape.at(-1) ?? 0}%`;
+        }
+      },
+      [endRef]
+    );
+    useBend(levels, range, onShape);
 
     const line = lineThrough(levels);
     return (

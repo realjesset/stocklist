@@ -11,6 +11,10 @@ import { priceOf, toneOf } from "@/lib/stocks/figures";
 
 /* What a row has in both layouts. The space each takes is up to the layout. */
 
+/** What still shows the range from before, once that takes longer than a moment. */
+const staleInRow =
+  "transition-opacity duration-200 group-data-stale/row:opacity-50 group-data-stale/row:delay-300 motion-reduce:transition-none";
+
 export const SmallChart = ({
   className,
   figures: { bars, drawn, waited, waiting },
@@ -28,13 +32,7 @@ export const SmallChart = ({
   near: boolean;
   range: Range;
 }) => (
-  <span
-    className={cn(
-      // The row still shows the range from before, and that takes longer than a moment.
-      "relative grid h-9 shrink-0 transition-opacity duration-200 group-data-stale/row:opacity-50 group-data-stale/row:delay-300 motion-reduce:transition-none",
-      className
-    )}
-  >
+  <span className={cn("relative grid h-9 shrink-0", staleInRow, className)}>
     {near && bars && drawn && (
       <Chart
         bars={bars}
@@ -78,7 +76,7 @@ export const PriceAndMove = ({
       )}
     </span>
     {snapshot !== null && (
-      <span className={cn("text-sm", move && toneOf(move))}>
+      <span className={cn("text-sm", staleInRow, move && toneOf(move))}>
         {move === NO_CHANGE && (
           <>
             <span aria-hidden="true">–</span>

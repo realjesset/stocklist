@@ -1,7 +1,7 @@
 /* How a line gets from one shape to another that has more points, or fewer. */
 
-/** Points that a line has while it bends: more could not be told apart in so short a time. */
-const SAMPLES = 60;
+/** Points that a line has while it bends: enough that no peak is seen to come back at the end. */
+const SAMPLES = 121;
 
 /** The height of the line at a share of its way across, between two of its points. */
 const levelAt = (levels: readonly number[], share: number) => {

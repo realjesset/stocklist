@@ -7,10 +7,16 @@ import type { Snapshot } from "@/lib/api/queries";
 /** By symbol: null for a stock without a price, and nothing for one still on its way. */
 export type Prices = ReadonlyMap<string, Snapshot | null>;
 
-/** The prices of the symbols, in the same map until one of them changes. */
-export const usePrices = (symbols: readonly string[]) => {
+/**
+ * The prices of the symbols, in the same map until one of them changes. They are asked for again
+ * for as long as they are kept up to date.
+ */
+export const usePrices = (symbols: readonly string[], isKept = true) => {
   const { data, isError, isLoadingError, isPlaceholderData, refetch } =
-    useQuery(snapshotsQuery(symbols));
+    useQuery({
+      ...snapshotsQuery(symbols),
+      ...(isKept ? {} : { refetchInterval: false as const }),
+    });
   // Whatever an answer for these symbols leaves out has no price.
   const settled = isLoadingError || (data !== undefined && !isPlaceholderData);
   const prices = useMemo(() => {

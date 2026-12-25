@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { buzz } from "@/lib/motion";
@@ -14,24 +14,24 @@ const SLOP = 8;
  */
 export const useHoldToRead = (
   areaRef: RefObject<HTMLElement | null>,
-  /** Where it is across the window, or null when it is gone. The same function throughout. */
+  /** Where it is across the window, or null when it is gone. */
   onPoint: (x: number | null) => void
 ) => {
-  const isReadingRef = useRef(false);
+  // It changes when a trade adds a point, and a finger that is down has to stay on the chart.
+  const onPointRef = useRef(onPoint);
+  useLayoutEffect(() => {
+    onPointRef.current = onPoint;
+  }, [onPoint]);
 
   useEffect(() => {
     const area = areaRef.current;
     const controller = new AbortController();
     const { signal } = controller;
+    let isReading = false;
     let timer: number | undefined;
+    /** Where a finger came down, until it moves away from there. */
     let start: { x: number; y: number } | undefined;
 
-    const stop = () => {
-      window.clearTimeout(timer);
-      start = undefined;
-      isReadingRef.current = false;
-      onPoint(null);
-    };
     area?.addEventListener(
       "pointerdown",
       ({ clientX, clientY, isPrimary, pointerType }) => {
@@ -41,30 +41,42 @@ export const useHoldToRead = (
         start = { x: clientX, y: clientY };
         window.clearTimeout(timer);
         timer = window.setTimeout(() => {
-          isReadingRef.current = true;
+          isReading = true;
           buzz(8);
-          onPoint(clientX);
+          onPointRef.current(clientX);
         }, HOLD_MS);
       },
       { signal }
     );
     area?.addEventListener(
       "pointermove",
-      ({ clientX, clientY, pointerType }) => {
-        if (pointerType !== "touch" || isReadingRef.current) {
-          onPoint(clientX);
+      ({ clientX, clientY, isPrimary, pointerType }) => {
+        if (!isPrimary) {
+          return;
+        }
+        if (pointerType !== "touch" || isReading) {
+          onPointRef.current(clientX);
         } else if (
           start &&
           Math.hypot(clientX - start.x, clientY - start.y) > SLOP
         ) {
           window.clearTimeout(timer);
+          start = undefined;
         }
       },
       { signal }
     );
-    for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
-      area?.addEventListener(type, stop, { signal });
-    }
+    const onGone = ({ isPrimary }: PointerEvent) => {
+      if (isPrimary) {
+        window.clearTimeout(timer);
+        isReading = false;
+        start = undefined;
+        onPointRef.current(null);
+      }
+    };
+    area?.addEventListener("pointerup", onGone, { signal });
+    area?.addEventListener("pointercancel", onGone, { signal });
+    area?.addEventListener("pointerleave", onGone, { signal });
     // Resting there is not for a menu.
     area?.addEventListener(
       "contextmenu",
@@ -76,11 +88,12 @@ export const useHoldToRead = (
       { signal }
     );
     // While it reads, the finger moves nothing else. The drawer listens on the document, and this
-    // has to come before that.
+    // has to come before that. It is there all the time: Safari does not let a listener that is
+    // added during a touch keep that touch from scrolling.
     window.addEventListener(
       "touchmove",
       (event) => {
-        if (isReadingRef.current) {
+        if (isReading && event.cancelable) {
           event.preventDefault();
           event.stopPropagation();
         }
@@ -91,5 +104,5 @@ export const useHoldToRead = (
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [areaRef, onPoint]);
+  }, [areaRef]);
 };
