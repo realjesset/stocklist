@@ -146,7 +146,7 @@ const Reading = ({
     <p
       // Moved by as much of its own width as it is across: it ends where the chart does.
       style={{ left: `${left}%`, transform: `translateX(-${left}%)` }}
-      className="pointer-events-none absolute bottom-1 flex w-max max-w-full flex-wrap gap-x-3 rounded-md bg-foreground px-2.5 py-1 text-xs whitespace-nowrap text-background tabular-nums lg:text-sm"
+      className="pointer-events-none absolute bottom-1 flex w-max max-w-full flex-wrap gap-x-3 rounded-md bg-foreground px-2.5 py-1 text-xs whitespace-nowrap text-background tabular-nums lg:@sm:text-sm"
     >
       <span className="opacity-70">{when}</span>
       {figures.map(({ name, text }) => (
@@ -224,8 +224,9 @@ export const LargeChart = ({
   const reading = shown ? readingOf(shown, kind, range) : undefined;
 
   return (
-    <div className={cn("flex min-h-0 flex-col", className)}>
-      <div className="relative h-11 shrink-0 max-[22.5rem]:h-15 lg:mr-16 lg:h-9">
+    <div className={cn("@container flex min-h-0 flex-col", className)}>
+      {/* In a large window by the chart's own width: the first page has a phone drawn in one. */}
+      <div className="relative h-11 shrink-0 max-[22.5rem]:h-15 lg:@max-xs:h-15 lg:@sm:mr-16 lg:@sm:h-9">
         {at !== null && shown && (
           <Reading bar={shown} kind={kind} left={x(at)} range={range} />
         )}

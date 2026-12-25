@@ -132,7 +132,17 @@ const SECRETS: readonly { sample: Sample; words: readonly string[] }[] = [
 ];
 
 const ALL = [...SAMPLES, ...OTHERS];
-const EVERY = [...ALL, ...SECRETS.map((secret) => secret.sample)];
+
+/** Enough for a list that scrolls, by symbol as in the app. */
+export const LISTED: readonly Sample[] = [
+  ...SAMPLES,
+  ...OTHERS.slice(0, 5),
+].toSorted((a, b) => a.symbol.localeCompare(b.symbol));
+/** The ones that only a search finds, too. */
+export const EVERY: readonly Sample[] = [
+  ...ALL,
+  ...SECRETS.map((secret) => secret.sample),
+];
 
 export const sampleOf = (symbol: string | undefined) =>
   EVERY.find((other) => other.symbol === symbol);
@@ -154,20 +164,28 @@ export const findSamples = (query: string): readonly Sample[] => {
   return [...secrets.map((secret) => secret.sample), ...bySymbol, ...byName];
 };
 
-const POINTS = 28;
-const LINE = { height: 72, inset: 6, width: 240 };
-
-/** A chart that ends as far from where it began as the stock did, with a wobble of its own. */
-export const lineOf = (symbol: string, change: number) => {
+/**
+ * How a stock got to its change, as fractions of the price that it began at: from 0 to `change`,
+ * with a wobble of its own.
+ */
+export const pathOf = (symbol: string, change: number, points: number) => {
   const index = EVERY.findIndex((other) => other.symbol === symbol);
   const size = Math.max(Math.abs(change), 0.004);
-  const values = Array.from({ length: POINTS }, (_, at) => {
-    const share = at / (POINTS - 1);
+  return Array.from({ length: points }, (_, at) => {
+    const share = at / (points - 1);
     const wobble =
       Math.sin(share * 9 + index * 1.9) + Math.sin(share * 23 + index) * 0.5;
     // None at either end.
     return change * share + wobble * size * 0.32 * Math.sin(share * Math.PI);
   });
+};
+
+const POINTS = 28;
+const LINE = { height: 72, inset: 6, width: 240 };
+
+/** The same as the outline of a chart. */
+export const lineOf = (symbol: string, change: number) => {
+  const values = pathOf(symbol, change, POINTS);
   const low = Math.min(...values);
   const span = Math.max(...values) - low;
   return values

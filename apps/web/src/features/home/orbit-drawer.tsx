@@ -10,7 +10,7 @@ import { LINE_BOX, lineOf } from "./samples";
 import type { Sample, Span } from "./samples";
 
 /** The stock that was pressed, over the bottom of the phone's screen. */
-export const SampleDrawer = ({
+export const OrbitDrawer = ({
   onClose,
   sample: { changes, joke, name, price, symbol },
   span,

@@ -9,6 +9,8 @@ import type { MouseEvent } from "react";
 
 import { focusSearchField } from "@/features/search/field";
 
+import { NavDot } from "./nav-dot";
+
 const onSearch = ({ altKey, ctrlKey, metaKey, shiftKey }: MouseEvent) => {
   // With one of these, the browser does something else with the link.
   if (!altKey && !ctrlKey && !metaKey && !shiftKey) {
@@ -58,14 +60,7 @@ export const AppNav = () => {
             />
           </Link>
         ))}
-        {/* One dot for all of them: it goes from the page that was left to the one that is on. */}
-        <span
-          aria-hidden="true"
-          style={{ translate: `${here * 100}%` }}
-          className="pointer-events-none absolute bottom-1 left-0 grid w-1/3 place-items-center transition-[translate] duration-350 ease-[cubic-bezier(0.3,1.3,0.5,1)] motion-reduce:transition-none"
-        >
-          <span className="size-1.5 rounded-full bg-current" />
-        </span>
+        <NavDot at={here} />
       </div>
     </nav>
   );
