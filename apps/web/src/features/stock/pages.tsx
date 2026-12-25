@@ -164,7 +164,7 @@ export const StockPages = ({
           waitForRest();
         }}
         onTouchStart={onTouchStart}
-        className="flex min-h-0 flex-1 touch-pan-x snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overflow-y-hidden overscroll-x-contain outline-hidden [&::-webkit-scrollbar]:hidden"
+        className="no-scrollbar flex min-h-0 flex-1 touch-pan-x snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain outline-hidden"
       >
         {order.map((each, index) => (
           <div

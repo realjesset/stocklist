@@ -47,7 +47,10 @@ export const StockPane = ({
   return (
     <section
       aria-labelledby={OPEN_STOCK_ID}
-      className={cn("h-svh overflow-y-auto overscroll-y-none", className)}
+      className={cn(
+        "no-scrollbar h-svh overflow-y-auto overscroll-y-none",
+        className
+      )}
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-6 bg-card px-10 pt-6 pb-2 max-xl:px-6">
         <StockName id={OPEN_STOCK_ID} name={name} symbol={symbol} />

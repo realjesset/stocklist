@@ -256,6 +256,14 @@ html:has([data-scale-with-window]) {
 }
 
 /*
+ * A page where the window scrolls one part and another scrolls beside it. Two scrollbars, one of
+ * them in the middle, are more than they are worth: what is cut off shows that there is more.
+ */
+html:has([data-scrolls-in-parts]) {
+  @apply no-scrollbar;
+}
+
+/*
  * Theme switcher thumb. It sits between two insets, and the edge facing the way it travels
  * moves first, so it stretches towards its new side and then pulls the rest of itself over.
  */

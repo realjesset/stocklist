@@ -26,7 +26,10 @@ export const Desktop = ({
   onView,
   view,
 }: PageProps) => (
-  <main className="grid min-h-svh w-full grid-cols-[clamp(24rem,31vw,29rem)_minmax(0,1fr)] grid-rows-[auto_1fr]">
+  <main
+    data-scrolls-in-parts=""
+    className="grid min-h-svh w-full grid-cols-[clamp(24rem,31vw,29rem)_minmax(0,1fr)] grid-rows-[auto_1fr]"
+  >
     {/* Over both rows, so that it can stay at the top for as long as there is a list. */}
     <div
       ref={coverRef}
