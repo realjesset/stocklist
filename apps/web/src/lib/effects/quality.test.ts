@@ -33,7 +33,7 @@ describe("a remembered step down", () => {
   const hints = { cores: 2, memory: 2 };
 
   test("holds for an hour, whatever the hints", () => {
-    const kept = { at: NOW - 59 * MINUTE, tier: "low" } as const;
+    const kept = { at: NOW - 59 * MINUTE, falls: 1, tier: "low" } as const;
     expect(chooseStart(kept, hints, NOW)).toEqual({
       kept,
       suspect: false,
@@ -43,7 +43,7 @@ describe("a remembered step down", () => {
 
   test("then climbs one tier at a time, an hour each", () => {
     const first = chooseStart(
-      { at: NOW - 61 * MINUTE, tier: "low" },
+      { at: NOW - 61 * MINUTE, falls: 1, tier: "low" },
       hints,
       NOW
     );
@@ -51,16 +51,36 @@ describe("a remembered step down", () => {
     expect(chooseStart(first.kept, hints, NOW + 30 * MINUTE).tier).toBe("mid");
     const second = chooseStart(first.kept, hints, NOW + 61 * MINUTE);
     expect(second.tier).toBe("high");
-    expect(second.kept).toBeUndefined();
+    // Forgotten only once it has kept up on the highest for as long.
+    expect(second.kept?.falls).toBe(1);
+    const third = chooseStart(second.kept, hints, NOW + 122 * MINUTE);
+    expect(third).toEqual({ kept: undefined, suspect: false, tier: "high" });
+  });
+
+  test("holds for a day from the second time on", () => {
+    for (const falls of [2, 3, 50]) {
+      const kept = { at: NOW, falls, tier: "low" } as const;
+      const at = (minutes: number) =>
+        chooseStart(kept, hints, NOW + minutes * MINUTE).tier;
+      expect([at(61), at(23 * 60), at(25 * 60)]).toEqual(["low", "low", "mid"]);
+    }
   });
 
   test("does not hold for ever when the clock was set back", () => {
-    const kept = { at: NOW + 600 * MINUTE, tier: "low" } as const;
+    const kept = { at: NOW + 600 * MINUTE, falls: 1, tier: "low" } as const;
     expect(chooseStart(kept, hints, NOW).tier).toBe("mid");
   });
 
   test("is read only if it is one", () => {
-    expect(parseKept('{"tier":"mid","at":5}')).toEqual({ at: 5, tier: "mid" });
+    expect(parseKept('{"tier":"mid","at":5,"falls":3}')).toEqual({
+      at: 5,
+      falls: 3,
+      tier: "mid",
+    });
+    // From before they were counted, or not a count.
+    for (const falls of ["", ',"falls":0', ',"falls":-1', ',"falls":"2"']) {
+      expect(parseKept(`{"tier":"mid","at":5${falls}}`)?.falls).toBe(1);
+    }
     for (const saved of [
       "",
       "low",

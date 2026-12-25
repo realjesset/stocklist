@@ -1,44 +1,22 @@
 /*
  * The page of the orbit skin's first step. It wears the colours of the category in front
- * (looks.ts, set by index.tsx), and fades from one set to the next: the colours are
- * registered, so that they can be.
+ * (looks.ts, set by index.tsx), and fades from one set to the next. What is large or bright
+ * fades by itself. The colours are not animated: all of the page inherits them, and would be
+ * styled again in every frame.
  */
-@property --orbit-page {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #f6f1e7;
+
+/* Only what they are set on reads these, so a new value is no news to what is inside. */
+@property --turning {
+  syntax: "*";
+  inherits: false;
 }
-@property --orbit-ink {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #1b1712;
-}
-@property --orbit-pop {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #1b1712;
-}
-@property --orbit-on-pop {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #f6f1e7;
+@property --speed {
+  syntax: "*";
+  inherits: false;
 }
 
 .orbit {
   position: relative;
-  /* A spring that swings past twice. */
-  --spring: linear(
-    0,
-    0.22 6%,
-    0.86 16%,
-    1.17 25%,
-    1.18 30%,
-    1.04 41%,
-    0.96 50%,
-    0.97 58%,
-    1.01 70%,
-    1
-  );
   --background: var(--orbit-page);
   --foreground: var(--orbit-ink);
   --muted-foreground: color-mix(
@@ -50,11 +28,7 @@
   --ring: var(--orbit-ink);
   background-color: var(--orbit-page);
   color: var(--orbit-ink);
-  transition:
-    --orbit-page 360ms ease-out,
-    --orbit-ink 240ms ease-out,
-    --orbit-pop 360ms ease-out,
-    --orbit-on-pop 240ms ease-out;
+  transition: background-color 360ms ease-out;
 }
 
 /* One picture that fills the window. On a phone on its side the words go beside the object. */
@@ -244,7 +218,9 @@
   color: var(--orbit-on-pop);
   transition:
     transform 420ms var(--spring),
-    box-shadow 420ms var(--spring);
+    box-shadow 420ms var(--spring),
+    background-color 360ms ease-out,
+    color 240ms ease-out;
 }
 @media (hover: hover) and (pointer: fine) {
   .orbit-pick:hover {
@@ -325,13 +301,9 @@
 }
 
 /*
- * Tier downgrades (`lib/effects/quality.ts`). `mid` drops the four inherited colour transitions
- * (fading only `.orbit`'s own background) and variable font-stretch; `low` also stills the
- * background tickers, sticker spin, and letter entrance.
+ * Tier downgrades (`lib/effects/quality.ts`). `mid` drops variable font-stretch; `low` also
+ * stills the background tickers, sticker spin, and letter entrance.
  */
-:is([data-effects="mid"], [data-effects="low"]) .orbit {
-  transition: background-color 360ms ease-out;
-}
 :is([data-effects="mid"], [data-effects="low"]) .orbit-name {
   font-stretch: normal;
 }

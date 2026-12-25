@@ -1,0 +1,269 @@
+/*
+ * The search of the orbit skin. The colours are the weather over the watchlist
+ * (features/watchlist/tide/weather.ts). Nothing here moves by itself: it does for a letter that
+ * is typed, a stock that is found, and one that is put on the watchlist.
+ */
+.dive {
+  --face: #fff4dc;
+  --line: #1b1712;
+  background-color: var(--dive-sea);
+  overflow-x: clip;
+}
+.dive-sky {
+  --foreground: var(--dive-ink);
+  --muted: color-mix(in oklab, var(--dive-ink) 13%, transparent);
+  --muted-foreground: var(--dive-ink);
+  --ring: var(--dive-ink);
+  background-color: var(--dive-sky);
+  color: var(--dive-ink);
+}
+.dive-sea {
+  --background: transparent;
+  --foreground: #fff;
+  --muted: rgb(255 255 255 / 18%);
+  --muted-foreground: rgb(255 255 255 / 88%);
+  --border: rgb(255 255 255 / 60%);
+  --input: rgb(255 255 255 / 60%);
+  --ring: #fff;
+  color: #fff;
+}
+/* The keys: 4.5:1 on the lightest of the seas too, which the 88% on 18% of the rest is not. */
+.dive-sea kbd {
+  background-color: rgb(255 255 255 / 12%);
+  color: #fff;
+}
+.dive-air {
+  fill: var(--dive-sky);
+}
+/* It ends where it looks the same as where it began. */
+.dive-crest {
+  animation: dive-stir 1200ms cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+
+/* Paper with an outline, in the light and in the dark: what the watchlist's labels are made of. */
+.dive-card {
+  --foreground: var(--line);
+  --muted-foreground: #5d5345;
+  --chart-1: #0b5c2c;
+  --destructive: #a01c00;
+  --ring: var(--line);
+  background-color: var(--face);
+  box-shadow:
+    0 0 0 2px var(--line),
+    0 0.25rem 0 var(--line);
+  color: var(--line);
+}
+.dive-field:focus-within {
+  box-shadow:
+    0 0 0 3px var(--line),
+    0 0.3125rem 0 var(--line);
+}
+.dive-flower {
+  fill: var(--dive-sun);
+  stroke: var(--line);
+  stroke-width: 1.1;
+  transition: rotate 480ms var(--spring);
+}
+.dive-logo {
+  background-color: var(--face);
+  box-shadow: 0 0 0 2px var(--line);
+  /* The letters of a stock without a logo: the page's own are light in the dark. */
+  color: var(--line);
+}
+
+.dive-catch {
+  animation: dive-found 460ms var(--spring) var(--wait) backwards;
+}
+.dive-tag {
+  transition:
+    background-color 120ms,
+    transform 320ms var(--spring);
+}
+.dive-tag .dive-logo {
+  transition: transform 320ms var(--spring);
+}
+.dive-tag:active {
+  transform: translateY(0.1875rem);
+}
+@media (pointer: fine) {
+  .dive-tag[data-highlighted] {
+    background-color: var(--dive-sun);
+    --muted-foreground: #3d3527;
+  }
+  .dive-tag[data-highlighted] .dive-logo {
+    transform: rotate(-8deg) scale(1.06);
+  }
+}
+.dive-knob {
+  background-color: #fff;
+  box-shadow: 0 0 0 2px var(--line);
+  color: var(--line);
+  transition: transform 260ms var(--spring);
+}
+.dive-knob[data-on] {
+  background-color: #0b5c2c;
+  color: #fff;
+}
+.group:active > .dive-knob {
+  transform: scale(0.82);
+}
+.dive-mark {
+  animation: dive-mark 320ms var(--spring);
+}
+
+/* Glass: a rim, and the light of the sky on its shoulder. */
+.dive-bubble {
+  background: radial-gradient(
+    circle at 32% 24%,
+    rgb(255 255 255 / 42%),
+    rgb(255 255 255 / 10%) 38%,
+    rgb(255 255 255 / 16%)
+  );
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 75%);
+}
+.dive-bubble::after {
+  position: absolute;
+  top: 7%;
+  left: 17%;
+  width: 20%;
+  height: 9%;
+  border-radius: 50%;
+  background-color: #fff;
+  content: "";
+  rotate: -38deg;
+}
+.dive-hero {
+  animation: dive-pop 520ms var(--spring);
+}
+.dive-press {
+  background-color: var(--face);
+  box-shadow:
+    0 0 0 2px var(--line),
+    0 0.25rem 0 var(--line);
+  color: var(--line);
+  transition: transform 120ms;
+}
+.dive-press-first {
+  background-color: var(--dive-sun);
+}
+.dive-press:active {
+  transform: translateY(0.1875rem);
+}
+.dive-press:disabled {
+  opacity: 0.6;
+}
+.dive :is(.dive-press, .dive-close):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+}
+/* It is on the sky, where white is too little in the light. */
+.dive .dive-close:focus-visible {
+  outline-color: var(--dive-ink);
+}
+
+.dive-float {
+  transform: translateX(var(--x));
+  transition: transform 520ms var(--spring);
+}
+.dive-rise {
+  animation: dive-rise 820ms var(--spring) var(--wait) backwards;
+}
+/* As many as there is room for. */
+@media (width < 48rem) {
+  .dive-float:nth-child(n + 7) {
+    display: none;
+  }
+}
+@media (width < 22.5rem) {
+  .dive-float:nth-child(n + 6) {
+    display: none;
+  }
+}
+
+.dive-bubbles > span {
+  width: var(--size);
+  height: var(--size);
+  border: 2px solid rgb(255 255 255 / 55%);
+  opacity: 0;
+  animation: dive-up 1100ms cubic-bezier(0.3, 0.2, 0.6, 1) var(--wait);
+}
+
+/* The dialog: the water comes up over the page, and goes down again. */
+.dive-popup {
+  transition: transform 460ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.dive-popup[data-starting-style],
+.dive-popup[data-ending-style] {
+  transform: translateY(100%);
+}
+.dive-popup[data-ending-style] {
+  transition: transform 260ms cubic-bezier(0.5, 0, 0.9, 0.5);
+}
+
+/*
+ * Lower tiers (`lib/effects/quality.ts`): `mid` has no bubbles, and all that is found comes at
+ * once. `low` has no spring either, and a still surface.
+ */
+:is([data-effects="mid"], [data-effects="low"]) .dive-bubbles {
+  display: none;
+}
+[data-effects="mid"] :is(.dive-catch, .dive-rise) {
+  animation-delay: 0s;
+}
+[data-effects="low"]
+  :is(.dive-catch, .dive-rise, .dive-hero, .dive-mark, .dive-crest) {
+  animation: none;
+}
+[data-effects="low"] :is(.dive-float, .dive-flower, .dive-tag, .dive-logo) {
+  transition: none;
+}
+
+@keyframes dive-stir {
+  from {
+    transform: translateX(-25%);
+  }
+}
+@keyframes dive-found {
+  from {
+    opacity: 0;
+    transform: translateY(3.5rem) scale(0.94);
+  }
+}
+@keyframes dive-mark {
+  from {
+    transform: rotate(-90deg) scale(0.3);
+  }
+}
+@keyframes dive-pop {
+  from {
+    opacity: 0;
+    transform: translateY(2rem) scale(0.8);
+  }
+}
+@keyframes dive-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14rem) scale(0.4);
+  }
+}
+@keyframes dive-up {
+  from {
+    opacity: 1;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-34rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dive-popup,
+  .dive *,
+  .dive *::before,
+  .dive *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}

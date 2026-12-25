@@ -7,7 +7,7 @@ import type { Holdings } from "./holdings";
 
 /** What the page hands to the layout for the size of the window. */
 export interface PageProps {
-  /** The stock on the large chart, on a window that has room for one. */
+  /** The stock on the large chart: where one is always open, or once one was pressed. */
   chosen: string | undefined;
   /** For what stays over the rows while they scroll: those under it cannot be seen. */
   coverRef: ReturnType<typeof useHeight>["measure"];

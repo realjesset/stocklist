@@ -12,6 +12,10 @@
   transform: translateY(var(--drawer-swipe-movement-y));
   transition: transform 400ms cubic-bezier(0.32, 0.72, 0, 1);
 }
+/* The outline that everything in the orbit skin has. */
+[data-skin="orbit"] .stock-drawer {
+  box-shadow: 0 0 0 2px var(--foreground);
+}
 /* All pages are as high, whatever is on them. */
 .stock-drawer[data-paged] {
   height: var(--tallest);

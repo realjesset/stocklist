@@ -4,6 +4,7 @@ import {
   lazyRouteComponent,
   retainSearchParams,
   stripSearchParams,
+  useLocation,
 } from "@tanstack/react-router";
 import { Suspense } from "react";
 
@@ -13,6 +14,7 @@ import { useSearchShortcut } from "@/features/search/shortcut";
 import { ChartDefs } from "@/features/stock/chart";
 import { useStockInPlace } from "@/features/stock/use-view";
 import { DEFAULT_VIEW, readView } from "@/features/stock/view";
+import { useAppliedTheme } from "@/lib/theme/store";
 import { useWide } from "@/lib/wide";
 
 /*
@@ -34,6 +36,11 @@ const StockDrawer = lazyRouteComponent(
  */
 const AppLayout = () => {
   const wide = useWide();
+  const { skin } = useAppliedTheme();
+  // The orbit skin's watchlist shows the open stock itself, on a window of any size.
+  const isShown = useLocation({
+    select: ({ pathname }) => skin === "orbit" && pathname === "/watchlist",
+  });
   useSearchShortcut();
   useStockInPlace(wide);
 
@@ -47,7 +54,10 @@ const AppLayout = () => {
       <AppNav />
       <ThemeSwitcher />
       {/* A small window has a page for the search, and a large one a place for the stock. */}
-      <Suspense>{wide ? <SearchDialog /> : <StockDrawer />}</Suspense>
+      <Suspense>
+        {wide && <SearchDialog />}
+        {!wide && !isShown && <StockDrawer />}
+      </Suspense>
     </div>
   );
 };

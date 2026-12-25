@@ -174,8 +174,30 @@
  * It must stay below `.dark`: the two selectors weigh the same, and this one has to win.
  * Tokens it leaves out (charts, sidebar) fall through to the classic values.
  */
+[data-skin="orbit"]
+  :is(input, textarea, [contenteditable]:not([contenteditable="false"])) {
+  /* What is typed into still takes a caret and a selection: Safari hands the rule down to it. */
+  -webkit-user-select: text;
+  user-select: text;
+}
 [data-skin="orbit"] {
+  /* Played with like a toy, so a drag or a long press never selects text. */
+  -webkit-user-select: none;
+  user-select: none;
   --skin-font-heading: "Bricolage Grotesque Variable", var(--skin-font-sans);
+  /* A spring that swings past twice. */
+  --spring: linear(
+    0,
+    0.22 6%,
+    0.86 16%,
+    1.17 25%,
+    1.18 30%,
+    1.04 41%,
+    0.96 50%,
+    0.97 58%,
+    1.01 70%,
+    1
+  );
   --radius: 1rem;
   --background: #f6f1e7;
   --foreground: #1b1712;

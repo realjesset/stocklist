@@ -25,12 +25,14 @@ interface Option<Value extends string> {
  */
 const Choice = <Value extends string>({
   className,
+  inert,
   legend,
   onChange,
   options,
   value,
 }: {
   className?: string;
+  inert?: boolean;
   legend: string;
   onChange: (value: Value) => void;
   options: readonly Option<Value>[];
@@ -46,6 +48,7 @@ const Choice = <Value extends string>({
 
   return (
     <fieldset
+      inert={inert}
       className={cn(
         "relative flex min-w-0 rounded-xl bg-muted p-0.5",
         className
@@ -112,10 +115,13 @@ const CHART_OPTIONS = [
 
 export const RangeChoice = ({
   className,
+  inert,
   onChange,
   value,
 }: {
   className?: string;
+  /** Something lies over it. */
+  inert?: boolean;
   onChange: (range: View["range"]) => void;
   value: View["range"];
 }) => {
@@ -123,6 +129,7 @@ export const RangeChoice = ({
 
   return (
     <Choice
+      inert={inert}
       legend="How far back"
       options={rangesFor(hasRoom, value).map((range) => ({
         content: range,

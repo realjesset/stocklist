@@ -24,6 +24,8 @@ export const BLOCK = 20;
  * that takes them one by one is only drawn again for news about its own stock.
  */
 export interface Holding {
+  /** Its bars could not be fetched, which is not the same as having none. */
+  failed: boolean;
   /** The bars as they were asked for. Undefined while they load, null when there are none. */
   history: StockHistory | null | undefined;
   /** Whether there is such a stock. Undefined until the API has said. */
@@ -115,7 +117,7 @@ const useBars = (
     )
   );
 
-  const bars = new Map<string, Pick<Holding, "history" | "range">>();
+  const bars = new Map<string, Pick<Holding, "failed" | "history" | "range">>();
   for (const [index, block] of blocks.entries()) {
     const answer = answers.at(index);
     const read = new Map(
@@ -128,6 +130,7 @@ const useBars = (
         (answer.data !== undefined && !answer.isPlaceholderData));
     for (const symbol of block) {
       bars.set(symbol, {
+        failed: answer?.isLoadingError === true,
         history: read.get(symbol) ?? (settled ? null : undefined),
         range: answer?.data?.range ?? asked,
       });
@@ -166,6 +169,7 @@ export const useStocks = ({
   return {
     requests: [names, prices, ...answers],
     stocks: symbols.map((symbol) => ({
+      failed: bars.get(symbol)?.failed === true,
       history: bars.get(symbol)?.history,
       isKnown: nameOf.has(symbol) || (isAnswered ? false : undefined),
       name: nameOf.get(symbol) ?? BLANK,

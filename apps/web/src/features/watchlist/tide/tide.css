@@ -1,0 +1,326 @@
+/*
+ * The watchlist of the orbit skin. The weather (weather.ts) sets the four colours. Nothing here
+ * moves by itself: it does when a stock is pressed, or when they go to other heights.
+ */
+@property --tide-sky {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #74acff;
+}
+@property --tide-sea {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1c30c0;
+}
+
+.tide {
+  --face: #fff4dc;
+  --line: #1b1712;
+  background-color: var(--tide-sky);
+  transition:
+    --tide-sky 480ms ease-out,
+    --tide-sea 480ms ease-out;
+}
+.tide-main {
+  --background: var(--tide-sky);
+  --foreground: var(--tide-ink);
+  --primary: var(--tide-ink);
+  --primary-foreground: var(--tide-sky);
+  --muted: color-mix(in oklab, var(--tide-ink) 13%, transparent);
+  --muted-foreground: color-mix(in oklab, var(--tide-ink) 88%, var(--tide-sky));
+  --ring: var(--tide-ink);
+  color: var(--tide-ink);
+}
+/* The sea goes on behind the chart that is beside it. */
+.tide {
+  overflow-x: clip;
+}
+.tide-scene {
+  overflow-y: clip;
+}
+/* A long list is taller than the page it is on: the sky goes all the way down with it. */
+.tide-scene::before {
+  position: absolute;
+  inset: 0 -34rem 0 0;
+  background-color: var(--tide-sky);
+  content: "";
+}
+.tide-sea,
+.tide-rung {
+  right: -34rem;
+}
+
+/* A stock, or the sun: its middle is at --x, its top at --y. */
+.tide-place {
+  transform: translate(calc(var(--x) - 50%), var(--y));
+  transition: transform 720ms var(--spring) var(--wait, 0ms);
+  /* For the focus that an arrow key moves: clear of the edge, and of what lies over the bottom. */
+  scroll-margin: 1rem 0 6.5rem;
+}
+/* What is over the crest of the svg is sky, and the sea itself begins under it. */
+.tide-sea {
+  clip-path: inset(-0.5rem 0 0);
+  background: linear-gradient(var(--tide-sea), var(--tide-sea)) 0 0.4375rem
+    no-repeat;
+  color: var(--tide-ink);
+  transform: translateY(var(--y));
+  transition: transform 720ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+.tide-fill {
+  fill: var(--tide-sea);
+}
+/* It ends where it looks the same as where it began. */
+.tide-crest {
+  animation: tide-stir 1600ms cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+
+.tide-rung {
+  border-color: color-mix(in oklab, var(--tide-ink) 32%, transparent);
+  transform: translateY(var(--y));
+  transition: transform 720ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+.tide-rung[data-under] {
+  border-color: rgb(255 255 255 / 36%);
+  color: #fff;
+}
+
+.tide-sun {
+  color: #1b1712;
+}
+.tide-sun > svg {
+  fill: var(--tide-sun);
+  stroke: var(--line);
+  stroke-width: 0.6;
+  animation: tide-turn 900ms var(--spring);
+}
+
+.tide-buoy {
+  animation: tide-launch 760ms var(--spring) var(--wait) backwards;
+  -webkit-tap-highlight-color: transparent;
+}
+.tide-logo {
+  background-color: var(--face);
+  box-shadow: 0 0 0 2px var(--line);
+  transition: transform 420ms var(--spring);
+}
+.tide-label {
+  position: relative;
+  background-color: var(--face);
+  box-shadow:
+    0 0 0 2px var(--line),
+    0 0.25rem 0 var(--line);
+  color: var(--line);
+  transition:
+    transform 420ms var(--spring),
+    background-color 160ms;
+}
+.tide-move[data-dir="up"] {
+  color: #0b5c2c;
+}
+.tide-move[data-dir="down"] {
+  color: #a01c00;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tide-buoy:hover > .tide-logo {
+    transform: translateY(-0.25rem) rotate(-6deg);
+  }
+  .tide-buoy:hover > .tide-label {
+    transform: rotate(3deg);
+  }
+}
+.tide-buoy:active > * {
+  transform: scale(0.92);
+}
+.tide-buoy[aria-expanded="true"] > .tide-label {
+  background-color: var(--tide-sun);
+}
+/* Darker on the sun, which is orange at night: 4.5:1 on each of its colours. */
+.tide-buoy[aria-expanded="true"] .tide-move[data-dir="up"] {
+  color: #084a22;
+}
+.tide-buoy[aria-expanded="true"] .tide-move[data-dir="down"] {
+  color: #7a1400;
+}
+/* Light inside dark: one of the two stands out on every sky and sea. */
+.tide-buoy:focus-visible > .tide-label {
+  outline: 3px solid var(--line);
+  outline-offset: 5px;
+  box-shadow:
+    0 0 0 2px var(--line),
+    0 0 0 5px var(--face);
+}
+/* The page's own ring is half of the ink, which is too little on a light sky. */
+.tide-main :is(:focus-visible, label:has(:focus-visible)) {
+  --tw-ring-color: var(--tide-ink);
+}
+
+.tide-splash {
+  border: 3px solid var(--face);
+  opacity: 0;
+  animation: tide-splash 620ms ease-out calc(var(--wait) + 80ms);
+}
+
+.tide-sheet {
+  right: max(0.5rem, env(safe-area-inset-right));
+  bottom: 0;
+  left: max(0.5rem, env(safe-area-inset-left));
+  height: min(30rem, 64svh);
+  padding: 1rem 1rem calc(5.5rem + env(safe-area-inset-bottom));
+  border-radius: 2rem 2rem 0 0;
+  box-shadow: 0 0 0 2px var(--tide-ink);
+  animation: tide-open 420ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  /* On a window too short for all of it, it scrolls: the chart keeps a height to read it at. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* All that can be seen at first, but for the header and the name of what comes under it. */
+.tide-first {
+  min-height: calc(100% - 6.75rem);
+}
+.tide-chart {
+  min-height: 13rem;
+}
+/* On the list it is quiet, and off it the one thing to press. */
+.tide-watch {
+  box-shadow: 0 0 0 2px var(--line);
+}
+.tide-search {
+  background-color: var(--face);
+  box-shadow:
+    0 0 0 2px var(--line),
+    0 0.25rem 0 var(--line);
+  color: var(--line);
+}
+.tide-watch:not([data-on]) {
+  background-color: #ffe040;
+  color: var(--line);
+}
+/* Their outlines are shadows, which the page's ring is one too: these stand in for it. */
+.tide-search:focus-visible {
+  outline: 3px solid var(--tide-ink);
+  outline-offset: 5px;
+}
+.tide-watch:focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 3px;
+}
+/*
+ * Under the chart that lies over the bottom, the scene goes on: what it hides can be scrolled up.
+ * It is on the scene itself, which is laid over its section: the room that was measured stays.
+ */
+@media (width < 64rem) {
+  .tide[data-open] .tide-scene {
+    box-sizing: content-box;
+    padding-bottom: min(30rem, 64svh);
+  }
+  .tide[data-open] .tide-place {
+    scroll-margin-bottom: calc(min(30rem, 64svh) + 1rem);
+  }
+}
+/* Beside the scene, which makes room for it. */
+@media (min-width: 64rem) {
+  .tide[data-open] > .tide-main {
+    margin-right: 34rem;
+  }
+  .tide-sheet {
+    --from: 3rem 0;
+    top: 1.5rem;
+    right: 1.5rem;
+    bottom: 5.5rem;
+    left: auto;
+    width: 31.5rem;
+    height: auto;
+    padding: 1.5rem;
+    border-radius: 2rem;
+    box-shadow:
+      0 0 0 2px var(--tide-ink),
+      0 0.5rem 0 var(--tide-ink);
+  }
+}
+/* On a phone on its side, over the right half. */
+@media (orientation: landscape) and (height < 34rem) and (width < 64rem) {
+  .tide-sheet {
+    top: 0.5rem;
+    left: 45%;
+    height: auto;
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+  .tide[data-open] .tide-scene {
+    padding-bottom: 0;
+  }
+  .tide[data-open] .tide-place {
+    scroll-margin-bottom: 6.5rem;
+  }
+}
+
+/*
+ * Lower tiers (`lib/effects/quality.ts`): `mid` changes the weather at once, without splashes,
+ * and has the stocks set off together, so that all of it is over sooner. `low` has no spring
+ * either, and a sea that stays still.
+ */
+:is([data-effects="mid"], [data-effects="low"]) .tide {
+  transition: none;
+}
+:is([data-effects="mid"], [data-effects="low"]) .tide-splash {
+  display: none;
+}
+[data-effects="mid"] .tide-place {
+  transition-delay: 0s;
+}
+[data-effects="mid"] .tide-buoy {
+  animation-delay: 0s;
+}
+[data-effects="low"] .tide-place {
+  transition: transform 260ms ease-out;
+}
+[data-effects="low"] :is(.tide-sea, .tide-rung) {
+  transition: none;
+}
+[data-effects="low"]
+  :is(.tide-buoy, .tide-crest, .tide-sun > svg, .tide-sheet) {
+  animation: none;
+}
+
+@keyframes tide-stir {
+  from {
+    transform: translateX(-25%);
+  }
+}
+@keyframes tide-turn {
+  from {
+    transform: rotate(-120deg);
+  }
+}
+@keyframes tide-launch {
+  from {
+    opacity: 0;
+    transform: translateY(var(--dive)) scale(0.4);
+  }
+}
+@keyframes tide-splash {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+@keyframes tide-open {
+  from {
+    opacity: 0;
+    translate: var(--from, 0 5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tide,
+  .tide *,
+  .tide *::before,
+  .tide *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}

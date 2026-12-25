@@ -77,6 +77,8 @@ export interface Wheel {
   grab: () => void;
   /** The next frame would be the same as this one. */
   isAsleep: () => boolean;
+  /** Nothing moves but what does so by itself all the time, and that is slow. */
+  isIdle: () => boolean;
   /**
    * Something is seen to turn or fly, or is held, other than what moves by itself all the time.
    * What can no longer be seen does not count: those frames are quick, and would make up for the
@@ -201,6 +203,8 @@ export const createWheel = (
     position.moves() ||
     entrance.moves() ||
     items.some(isBusy);
+
+  const isIdle = () => !isMoving() && tiltX.settled() && tiltY.settled();
 
   const isAsleep = () =>
     still ||
@@ -414,6 +418,7 @@ export const createWheel = (
       from = position.value;
     },
     isAsleep,
+    isIdle,
     isMoving,
     lookAt: (x, y) => {
       tiltY.target = x * 0.9;

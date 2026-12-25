@@ -10,7 +10,7 @@ const FAR = 90;
 /** So does one that is thrown, in pixels per millisecond. */
 const THROWN = 0.3;
 
-const DRAG_VARS = ["--x", "--y", "--tilt", "--lean"] as const;
+const DRAG_VARS = ["--x", "--y", "--tilt"] as const;
 
 interface Press {
   at: number;
@@ -19,19 +19,24 @@ interface Press {
   id: number;
   moved: number;
   speed: number;
+  /** What shows on the card how far it leans. */
+  stamps: NodeListOf<HTMLElement>;
   /** 1 when it is held above its middle, and -1 below: it swings from where it is held. */
   swing: number;
   x: number;
   y: number;
 }
 
-const clearPress = ({ dragging, element, id }: Press) => {
+const clearPress = ({ dragging, element, id, stamps }: Press) => {
   if (dragging && element.hasPointerCapture(id)) {
     element.releasePointerCapture(id);
   }
   // From here the stylesheet has it, which moves it on from where it is.
   for (const name of DRAG_VARS) {
     element.style.removeProperty(name);
+  }
+  for (const stamp of stamps) {
+    stamp.style.removeProperty("--lean");
   }
   delete element.dataset.dragging;
 };
@@ -112,6 +117,7 @@ export const useDrag = ({
       id: event.pointerId,
       moved: 0,
       speed: 0,
+      stamps: element.querySelectorAll<HTMLElement>(".swipe-stamp"),
       swing: event.clientY > top + height * 0.6 ? -1 : 1,
       x: event.clientX,
       y: event.clientY,
@@ -147,7 +153,9 @@ export const useDrag = ({
     element.style.setProperty("--x", `${moved}px`);
     element.style.setProperty("--y", `${(event.clientY - held.y) * 0.4}px`);
     element.style.setProperty("--tilt", `${moved * 0.055 * held.swing}deg`);
-    element.style.setProperty("--lean", lean.toFixed(3));
+    for (const stamp of held.stamps) {
+      stamp.style.setProperty("--lean", lean.toFixed(3));
+    }
     onLean(lean);
   };
 

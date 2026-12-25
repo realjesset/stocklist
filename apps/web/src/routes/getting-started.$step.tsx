@@ -5,6 +5,8 @@ import { GettingStarted } from "@/features/getting-started";
 import { warmCatalogue } from "@/features/getting-started/catalogue";
 import { Pending } from "@/features/getting-started/classic/pending";
 import { bare, isStep } from "@/features/getting-started/flow";
+import { warmScene } from "@/features/getting-started/orbit/load-scene";
+import { getThemeState } from "@/lib/theme/store";
 import { getWatchlist } from "@/lib/watchlist/store";
 
 /**
@@ -62,9 +64,13 @@ export const Route = createFileRoute("/getting-started/$step")({
   // Nothing waits for this: the page shows what has loaded. The home page preloads this route, so
   // it has mostly run by the time someone gets here.
   // Between the steps there is nothing to add: the page is there and asks for itself.
-  loader: ({ cause, context: { queryClient } }) => {
+  loader: ({ cause, context: { queryClient }, params: { step } }) => {
     if (cause !== "stay") {
       void warmCatalogue(queryClient);
+      // The carousel only asks for its code once it is there, which is after the categories.
+      if (step === "categories" && getThemeState().applied.skin === "orbit") {
+        void warmScene();
+      }
     }
   },
   component: GettingStartedPage,

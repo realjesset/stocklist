@@ -1,7 +1,9 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useSearchOpen } from "@/features/search/open";
 import { useOpenStock, useView } from "@/features/stock/use-view";
+import { useAppliedTheme } from "@/lib/theme/store";
 import { useHeight } from "@/lib/use-height";
 import { inOrder, useWatchlist } from "@/lib/watchlist/store";
 import { useWide } from "@/lib/wide";
@@ -11,6 +13,9 @@ import { EmptyWatchlist } from "./empty";
 import { useHoldings } from "./holdings";
 import { Phone } from "./phone";
 import { RemovedStatus } from "./swipe/undo-bar";
+import { Tide } from "./tide";
+import { carriedBack } from "./tide/carry";
+import type { Carried } from "./tide/carry";
 
 /** The home page of someone who has picked: how their stocks are doing. */
 export const Watchlist = () => {
@@ -20,27 +25,46 @@ export const Watchlist = () => {
   const { symbols: picked } = useWatchlist();
   const symbols = useMemo(() => inOrder(picked), [picked]);
   const wide = useWide();
-  // Under the drawer the list stays as it was: closing that leads back to it.
-  const isCovered = !wide && current.stock !== undefined;
+  const floats = useAppliedTheme().skin === "orbit";
+  // Under the drawer the list stays as it was: closing that leads back to it. The scene has a
+  // place of its own for the open stock.
+  const isCovered = !wide && !floats && current.stock !== undefined;
   const [before, setBefore] = useState(current);
+  // The scene's range is the page's own. Until the address has it again, it is shown already.
+  const [carried, setCarried] = useState<Carried>();
   if (!isCovered && before !== current) {
     setBefore(current);
+    setCarried(floats ? carriedBack(before, current) : undefined);
   }
-  const view = isCovered ? before : current;
-  const Layout = wide ? Desktop : Phone;
+  useEffect(() => {
+    if (carried) {
+      onView(carried);
+    }
+  }, [carried, onView]);
+  const shown = useMemo(
+    () => (carried ? { ...current, ...carried } : current),
+    [carried, current]
+  );
+  const view = isCovered ? before : shown;
+  const List = wide ? Desktop : Phone;
+  const Layout = floats ? Tide : List;
   // Until one is opened, it is the one that was first. Taken off the list, it is still that one.
   const [first, setFirst] = useState(symbols.at(0));
   if (first === undefined && symbols.length > 0) {
     setFirst(symbols[0]);
   }
-  const chosen = wide ? (view.stock ?? first) : undefined;
+  const large = wide ? (view.stock ?? first) : undefined;
+  const chosen = floats ? view.stock : large;
   const cover = useHeight();
+  // The search of the orbit skin fills the window: nobody sees a price change behind it.
+  const isUnderSearch = useSearchOpen() && floats;
   const holdings = useHoldings({
     chosen,
     covered: cover.height,
-    paused: isCovered,
+    paused: isCovered || isUnderSearch,
     range: view.range,
     symbols,
+    whole: floats,
   });
   const headingRef = useRef<HTMLHeadingElement>(null);
 
