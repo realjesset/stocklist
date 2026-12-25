@@ -161,21 +161,28 @@ export const Tide = ({
     };
   }, []);
   // The one that was pressed comes out from behind its chart, and so does the one that the
-  // address opens, once every stock has a change and is sent to its place. Never for a price
-  // after that: a tick does not ask this.
-  const ready =
-    tide !== undefined && floating.every(({ change }) => change !== undefined);
-  const onShow = useEffectEvent((symbol: string) => {
-    const place = tide?.places.get(symbol);
-    if (place) {
+  // address opens, once every stock has a change and is sent to its place. Once more when the
+  // scene has another width, as it has beside a chart on a large window: every stock is
+  // somewhere else then. With the chart gone, it is the one that has the focus back. Never for
+  // a price after that: a tick does not ask this.
+  const placedIn = floating.every(({ change }) => change !== undefined)
+    ? scene?.width
+    : undefined;
+  const onShow = useEffectEvent((opened: string | undefined) => {
+    const symbol =
+      opened ??
+      listRef.current?.querySelector<HTMLElement>(":scope > :focus-within")
+        ?.dataset.row;
+    const place = symbol === undefined ? undefined : tide?.places.get(symbol);
+    if (symbol !== undefined && place) {
       showAt(listRef.current, symbol, place.y);
     }
   });
   useEffect(() => {
-    if (ready && chosen !== undefined) {
+    if (placedIn !== undefined) {
       onShow(chosen);
     }
-  }, [chosen, ready]);
+  }, [chosen, placedIn]);
 
   // Weak devices are found out here too, though not by the launch: the monitor judges nothing
   // in its first seconds, when things still load. It goes by the moves to other heights after
@@ -233,9 +240,16 @@ export const Tide = ({
       className="tide"
     >
       <meta name="theme-color" content={weather.sky} />
-      <main className="tide-main flex min-h-svh flex-col">
+      {/*
+       * Without a scrollbar: a long scene would get one, and be narrower by it. Where that takes
+       * the sun from beside the rows, it would fit with one and scroll without one, in turns.
+       */}
+      <main
+        data-hide-window-scrollbar=""
+        className="tide-main flex min-h-svh flex-col"
+      >
         <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pt-3 pb-3 lg:px-8 lg:pt-6">
-          <div className="min-w-0 max-sm:flex-1">
+          <div className="min-w-0">
             <h1
               ref={headingRef}
               tabIndex={-1}
@@ -294,7 +308,7 @@ export const Tide = ({
               style={{
                 height:
                   scene && tide.height > scene.height
-                    ? `${Math.ceil(tide.height)}px`
+                    ? `${tide.height}px`
                     : "100%",
               }}
               className="tide-scene absolute inset-x-0 top-0"
