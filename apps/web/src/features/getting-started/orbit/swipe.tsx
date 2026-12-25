@@ -1,15 +1,8 @@
 import "./swipe.css";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { createMonitor, watchMotion } from "@/lib/effects/monitor";
-import type { Monitor } from "@/lib/effects/monitor";
-import {
-  getTier,
-  isForced,
-  showTier,
-  stepDown,
-  subscribeTier,
-} from "@/lib/effects/quality";
+import { showTier } from "@/lib/effects/quality";
+import { useMotionWatch } from "@/lib/effects/use-motion-watch";
 import { useAppliedTheme } from "@/lib/theme/store";
 
 import { useHistories } from "../catalogue";
@@ -64,75 +57,15 @@ const Deck = ({ flow }: { flow: FlowProps }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const answersRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
-  const monitorRef = useRef<Monitor>(null);
-  const stopMotionRef = useRef<() => void>(null);
-  const reducedRef = useRef<MediaQueryList>(null);
 
   // Before the first paint: the stylesheets go by the tier, also for someone who lands here.
   useLayoutEffect(showTier, []);
 
-  useEffect(() => {
-    let cleanup: (() => void) | undefined;
-    // Nothing is watched where there is nothing to find out: on the lowest tier, or a held one.
-    if (getTier() !== "low" && !isForced()) {
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-      reducedRef.current = reduced;
-      const monitor = createMonitor(stepDown);
-      monitorRef.current = monitor;
-      const stopMotion = () => {
-        stopMotionRef.current?.();
-        stopMotionRef.current = null;
-      };
-      const hold = () => {
-        monitor.hold();
-      };
-      const onReduced = () => {
-        if (reduced.matches) {
-          stopMotion();
-        }
-      };
-      const unsubscribe = subscribeTier(() => {
-        if (getTier() === "low") {
-          stopMotion();
-          monitorRef.current = null;
-        } else {
-          monitor.hold();
-        }
-      });
-      const controller = new AbortController();
-      document.addEventListener("visibilitychange", hold, {
-        signal: controller.signal,
-      });
-      window.addEventListener("resize", hold, { signal: controller.signal });
-      reduced.addEventListener("change", onReduced, {
-        signal: controller.signal,
-      });
-      cleanup = () => {
-        unsubscribe();
-        controller.abort();
-        stopMotion();
-        monitorRef.current = null;
-        reducedRef.current = null;
-      };
-    }
-    return cleanup;
-  }, []);
-
-  const watch = () => {
-    if (
-      !monitorRef.current ||
-      reducedRef.current?.matches === true ||
-      getTier() === "low"
-    ) {
-      return;
-    }
-    stopMotionRef.current?.();
-    stopMotionRef.current = watchMotion(monitorRef.current, {
-      isHeld: () => draggingRef.current,
-      ms: MOTION_MS,
-      settleMs: SETTLE_MS,
-    });
-  };
+  const watch = useMotionWatch({
+    isHeld: () => draggingRef.current,
+    ms: MOTION_MS,
+    settleMs: SETTLE_MS,
+  });
 
   const {
     at,
@@ -211,10 +144,13 @@ const Deck = ({ flow }: { flow: FlowProps }) => {
                     watch();
                   }}
                   onLean={(lean) => {
-                    answersRef.current?.style.setProperty(
-                      "--lean",
-                      lean.toFixed(3)
-                    );
+                    const answers =
+                      answersRef.current?.querySelectorAll<HTMLElement>(
+                        ".swipe-yes, .swipe-no"
+                      ) ?? [];
+                    for (const answer of answers) {
+                      answer.style.setProperty("--lean", lean.toFixed(3));
+                    }
                   }}
                   onRange={setRange}
                   onRetry={() => {

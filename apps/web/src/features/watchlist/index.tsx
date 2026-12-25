@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useSearchOpen } from "@/features/search/open";
 import { useOpenStock, useView } from "@/features/stock/use-view";
 import { useAppliedTheme } from "@/lib/theme/store";
 import { useHeight } from "@/lib/use-height";
@@ -40,10 +41,12 @@ export const Watchlist = () => {
   const large = wide ? (view.stock ?? first) : undefined;
   const chosen = floats ? view.stock : large;
   const cover = useHeight();
+  // The search of the orbit skin fills the window: nobody sees a price change behind it.
+  const isUnderSearch = useSearchOpen() && floats;
   const holdings = useHoldings({
     chosen,
     covered: cover.height,
-    paused: isCovered,
+    paused: isCovered || isUnderSearch,
     range: view.range,
     symbols,
     whole: floats,

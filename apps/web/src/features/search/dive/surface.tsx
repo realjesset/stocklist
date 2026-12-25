@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { memo } from "react";
 
 import { StockLogo } from "@/components/stock-logo";
 import { vars } from "@/features/getting-started/orbit/looks";
@@ -21,7 +22,7 @@ const STEP_REM = 3.25;
  * The waterline, with the latest of the watchlist floating on it: one that is added comes up
  * from below to the others. Everything under it scrolls away behind the wave.
  */
-export const Surface = ({ symbols }: { symbols: readonly string[] }) => (
+export const Surface = memo(({ symbols }: { symbols: readonly string[] }) => (
   <div className="relative mt-3 h-8">
     <p
       className={cn(
@@ -76,4 +77,5 @@ export const Surface = ({ symbols }: { symbols: readonly string[] }) => (
       ))}
     </ul>
   </div>
-);
+));
+Surface.displayName = "Surface";

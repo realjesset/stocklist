@@ -61,8 +61,8 @@ describe("a tier that is held", () => {
   test("stays when the device is slow, and when it was measured before it showed", () => {
     for (const tier of TIERS) {
       const held = startGrade(tier, { suspect: false, tier: "high" });
-      expect(gradeLower(held)).toBe(held);
-      expect(gradeLower(gradeLower(held))).toBe(held);
+      expect(gradeLower(held, false)).toBe(held);
+      expect(gradeLower(held, true)).toBe(held);
       for (const measured of TIERS) {
         expect(gradeMeasured(held, measured)).toBe(held);
       }
@@ -91,9 +91,14 @@ describe("a tier that is not held", () => {
 
   test("steps down one tier at a time, and not below the lowest", () => {
     const high = startGrade(undefined, { suspect: false, tier: "high" });
-    const mid = gradeLower(high);
-    const low = gradeLower(mid);
+    const mid = gradeLower(high, false);
+    const low = gradeLower(mid, false);
     expect([mid.tier, low.tier]).toEqual(["mid", "low"]);
-    expect(gradeLower(low)).toBe(low);
+    expect(gradeLower(low, false)).toBe(low);
+  });
+
+  test("steps down to the lowest at once when it was severe", () => {
+    const high = startGrade(undefined, { suspect: false, tier: "high" });
+    expect(gradeLower(high, true).tier).toBe("low");
   });
 });

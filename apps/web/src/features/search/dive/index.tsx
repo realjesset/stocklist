@@ -3,7 +3,7 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
-import { useLayoutEffect, useMemo } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { Bar, Wave } from "@/components/waiting";
@@ -11,6 +11,7 @@ import { vars } from "@/features/getting-started/orbit/looks";
 import { lastWeather } from "@/features/watchlist/tide/weather";
 import type { Stock } from "@/lib/api/queries";
 import { showTier } from "@/lib/effects/quality";
+import { useMotionWatch } from "@/lib/effects/use-motion-watch";
 import { FLOWER } from "@/lib/theme/flower";
 import { useAppliedTheme } from "@/lib/theme/store";
 
@@ -24,6 +25,12 @@ import { Hero } from "./hero";
 import { Surface } from "./surface";
 
 const WAITING_ROWS = ["first", "second", "third", "fourth"];
+
+/** The longest that anything here moves for: the bubbles of a letter, and what was found. */
+const MOTION_MS = 1100;
+/** Left out after it, as on the watchlist: what still plays is not a probe. */
+const SETTLE_MS = 600;
+const notHeld = () => false;
 
 const Waiting = () =>
   WAITING_ROWS.map((row) => (
@@ -70,6 +77,20 @@ export const Dive = ({
     symbols,
     text,
   } = useStockSearch(onOpen);
+  // Another list comes up, or a stock goes to the surface: weak devices are found out by those.
+  // Not by a letter: most of the work of that is not drawing, and no tier makes it less.
+  const watch = useMotionWatch({
+    isHeld: notHeld,
+    ms: MOTION_MS,
+    settleMs: SETTLE_MS,
+  });
+  const onMotion = useEffectEvent(watch);
+  const { stocks } = results;
+  useEffect(() => {
+    if (stocks !== undefined || symbols.length > 0) {
+      onMotion();
+    }
+  }, [stocks, symbols]);
   const isAsked = results.asked !== "";
   const isOn = highlighted !== undefined && on.has(highlighted.symbol);
 

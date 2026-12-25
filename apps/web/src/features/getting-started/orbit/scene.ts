@@ -37,6 +37,11 @@ import type { WheelOptions } from "./wheel";
 
 /** In seconds, for a frame that has none before it. */
 const FIRST_FRAME = 1 / 60;
+/**
+ * At rest, frames closer together than this many milliseconds are left out: a display of 120 Hz
+ * draws 60 a second then. Not more, or one of 90 would drop to 45.
+ */
+const IDLE_MS = 10;
 /** Milliseconds that the browser has to give a lost context back. */
 const LOST_FOR = 3000;
 
@@ -257,6 +262,16 @@ const build = (
     frame = 0;
     if (outdated) {
       void attempt(adapt);
+      return;
+    }
+    // Not while the monitor probes: that times every frame of the display.
+    if (
+      last !== undefined &&
+      now - last < IDLE_MS &&
+      wheel.isIdle() &&
+      !monitor.needsRest()
+    ) {
+      wake();
       return;
     }
     const seconds = last === undefined ? FIRST_FRAME : (now - last) / 1000;

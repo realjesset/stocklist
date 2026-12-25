@@ -74,8 +74,12 @@ export const TUNING = {
     cores: 2,
     memoryGb: 4,
   },
-  /** For this long a step down is kept. After it, a visit tries one tier higher. */
-  keepMs: 60 * 60_000,
+  /**
+   * For this long a step down is kept. After it, a visit tries one tier higher. The first can be
+   * a device that was hot or busy. One that steps down again is weak, and does not have to run
+   * slowly every hour to show it.
+   */
+  keepMs: [60 * 60_000, 24 * 60 * 60_000],
   /** Leaving out the drawing for a moment, to see whether that was what took so long. */
   probe: {
     /** Frames for what was already drawn to leave the GPU. They are not timed. */

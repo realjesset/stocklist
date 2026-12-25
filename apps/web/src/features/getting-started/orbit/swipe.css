@@ -2,13 +2,32 @@
  * The stack of cards of the orbit skin's second step. A card is placed by --x, --y, --tilt and
  * --size, which follow from its `data-place`; while it is dragged, use-drag.ts sets them on
  * the card itself. --lean, from -1 to 1, is how close it is to going left or right.
+ *
+ * A drag sets these in every frame. They are not inherited, so that the rest of the card is not
+ * styled again for it: --lean is set on the stamps and the answers themselves. Do not have them
+ * `inherit` it instead: that costs more at every swipe than it saves in a drag.
  */
+@property --x {
+  syntax: "*";
+  inherits: false;
+}
+@property --y {
+  syntax: "*";
+  inherits: false;
+}
+@property --tilt {
+  syntax: "*";
+  inherits: false;
+}
+@property --lean {
+  syntax: "*";
+  inherits: false;
+}
 .swipe-card {
   --x: 0px;
   --y: 0px;
   --tilt: 0deg;
   --size: 1;
-  --lean: 0;
   --card-w: min(25rem, 100cqw - min(3.5rem, 20cqw));
   --high: min(100cqh - min(2rem, 12cqh), 32rem);
   top: calc(50% - var(--high) / 2);
@@ -32,12 +51,7 @@
     transform 560ms var(--spring),
     opacity 200ms ease-out;
 }
-.swipe-card:is(
-  [data-place="0"],
-  [data-place="1"],
-  [data-place="left"],
-  [data-place="right"]
-) {
+.swipe-card:is([data-place="0"], [data-place="1"]) {
   will-change: transform;
 }
 .swipe-card[data-place="1"] {
@@ -57,7 +71,6 @@
 }
 .swipe-card:is([data-place="left"], [data-place="right"]) {
   --way: 1;
-  --lean: var(--way);
   --x: calc(var(--way) * (50vw + 20rem));
   --y: 3rem;
   --tilt: calc(var(--way) * 26deg);
@@ -143,7 +156,7 @@
 
 /* Pressed onto the corner that is left behind, the harder the further it is dragged. */
 .swipe-stamp {
-  --shown: clamp(0, (var(--lean) * var(--side) - 0.12) * 1.4, 1);
+  --shown: clamp(0, (var(--lean, 0) * var(--side) - 0.12) * 1.4, 1);
   --side: 1;
   position: absolute;
   top: 3.75rem;
@@ -160,6 +173,12 @@
   --side: -1;
   right: 1.25rem;
   left: auto;
+}
+.swipe-card[data-place="right"] > .swipe-stamp {
+  --lean: 1;
+}
+.swipe-card[data-place="left"] > .swipe-stamp {
+  --lean: -1;
 }
 .swipe-stamp > svg:first-child {
   fill: #0b6b35;

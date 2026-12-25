@@ -3,10 +3,8 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import type { Mode } from "@/lib/theme/store";
 import { useMediaQuery } from "@/lib/use-media-query";
 
+import { loadScene } from "./load-scene";
 import type { OrbitScene } from "./scene";
-
-/** Not a static import: three is large, and the classic skin has no use for it. */
-const loadScene = async () => await import("./scene");
 
 /**
  * Keeps the 3D scene for as long as the page shows it, and up to date. It takes a while to load:

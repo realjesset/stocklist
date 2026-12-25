@@ -15,6 +15,8 @@ import type { Quality } from "./tuning";
 export interface Kept {
   /** When it was made, on the clock of `Date.now()`. */
   at: number;
+  /** Visits that it was made on, since the device last kept up for all of a hold. */
+  falls: number;
   tier: EffectTier;
 }
 
@@ -52,6 +54,9 @@ const LOWER: Record<EffectTier, EffectTier> = {
   mid: "low",
 };
 
+const holdOf = (falls: number) =>
+  TUNING.keepMs[Math.min(falls, TUNING.keepMs.length) - 1] ?? 0;
+
 /** Reads a remembered step down. Anyone can write to storage, so it may be anything. */
 export const parseKept = (saved: string): Kept | undefined => {
   try {
@@ -64,7 +69,14 @@ export const parseKept = (saved: string): Kept | undefined => {
       "tier" in value &&
       isEffectTier(value.tier)
     ) {
-      return { at: value.at, tier: value.tier };
+      const falls =
+        "falls" in value &&
+        typeof value.falls === "number" &&
+        Number.isSafeInteger(value.falls) &&
+        value.falls > 0
+          ? value.falls
+          : 1;
+      return { at: value.at, falls, tier: value.tier };
     }
   } catch {
     // Not JSON: as good as nothing.
@@ -81,14 +93,16 @@ export const chooseStart = (
   if (kept) {
     const age = now - kept.at;
     // One from the future was made on a clock that has been set back since.
-    if (age >= 0 && age < TUNING.keepMs) {
+    if (age >= 0 && age < holdOf(kept.falls)) {
       return { kept, suspect: false, tier: kept.tier };
     }
     // It may have been hot or busy then. The higher tier is remembered in its place, so that
-    // a device that keeps up with it goes on to the next one an hour later.
+    // a device that keeps up with it goes on to the next one after another hold. The highest is
+    // remembered for one as well: only then is it forgotten that there were steps down.
     const tier = HIGHER[kept.tier];
     return {
-      kept: tier === "high" ? undefined : { at: now, tier },
+      kept:
+        kept.tier === "high" ? undefined : { at: now, falls: kept.falls, tier },
       suspect: false,
       tier,
     };
@@ -137,11 +151,18 @@ export const startGrade = (
 export const gradeMeasured = (grade: Grade, tier: EffectTier): Grade =>
   grade.forced ? grade : { forced: false, suspect: false, tier };
 
-/** One tier down. The same grade where there is none, or the tier is held. */
-export const gradeLower = (grade: Grade): Grade =>
+/**
+ * One tier down, or to the lowest at once if it was severe. The same grade where there is none,
+ * or the tier is held.
+ */
+export const gradeLower = (grade: Grade, severe: boolean): Grade =>
   grade.forced || grade.tier === "low"
     ? grade
-    : { forced: false, suspect: false, tier: LOWER[grade.tier] };
+    : {
+        forced: false,
+        suspect: false,
+        tier: severe ? "low" : LOWER[grade.tier],
+      };
 
 const readDeviceMemory = (): number | undefined => {
   if (
@@ -154,6 +175,8 @@ const readDeviceMemory = (): number | undefined => {
 };
 
 let state: Grade | undefined;
+/** Steps down of this visit are one fall. */
+let hasFallen = false;
 const listeners = new Set<() => void>();
 
 const begin = (): Grade => {
@@ -229,13 +252,15 @@ export const reportStart = (tier: EffectTier) => {
   setState(gradeMeasured(getState(), tier));
 };
 
-/** Goes one tier down, and remembers it for the next visits. */
-export const stepDown = () => {
+/** Goes down, by one tier or to the lowest, and remembers it for the next visits. */
+export const stepDown = (severe: boolean) => {
   const before = getState();
-  const next = gradeLower(before);
+  const next = gradeLower(before, severe);
   if (next === before) {
     return;
   }
-  keep({ at: Date.now(), tier: next.tier });
+  const falls = (readKept()?.falls ?? 0) + (hasFallen ? 0 : 1);
+  hasFallen = true;
+  keep({ at: Date.now(), falls: Math.max(1, falls), tier: next.tier });
   setState(next);
 };

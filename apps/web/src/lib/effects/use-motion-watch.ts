@@ -28,8 +28,9 @@ export const useMotionWatch = ({
     if (getTier() !== "low" && !isForced()) {
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
       reducedRef.current = reduced;
-      const monitor = createMonitor(stepDown);
+      const monitor = createMonitor(stepDown, performance.now());
       monitorRef.current = monitor;
+      let width = window.innerWidth;
       const stopMotion = () => {
         stopMotionRef.current?.();
         stopMotionRef.current = null;
@@ -54,7 +55,17 @@ export const useMotionWatch = ({
       document.addEventListener("visibilitychange", hold, {
         signal: controller.signal,
       });
-      window.addEventListener("resize", hold, { signal: controller.signal });
+      window.addEventListener(
+        "resize",
+        () => {
+          // A phone's address bar comes and goes with every scroll, and changes the height alone.
+          if (window.innerWidth !== width) {
+            width = window.innerWidth;
+            hold();
+          }
+        },
+        { signal: controller.signal }
+      );
       reduced.addEventListener("change", onReduced, {
         signal: controller.signal,
       });

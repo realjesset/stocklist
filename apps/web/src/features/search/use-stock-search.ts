@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -20,6 +21,9 @@ type InputProps = ComponentProps<typeof Autocomplete.Input>;
 
 const NONE: readonly Stock[] = [];
 
+// Another function each time would have the list gone through again.
+const symbolOf = ({ symbol }: Stock) => symbol;
+
 /** All that the search does, for each skin to draw in its own way. */
 export const useStockSearch = (onOpen: (stock: Stock) => void) => {
   const [text, setText] = useState("");
@@ -32,30 +36,33 @@ export const useStockSearch = (onOpen: (stock: Stock) => void) => {
   const isStale = asked !== "" && !isFresh;
   const isShown = !failed && !isOffline;
   const found = (isShown ? stocks : undefined) ?? NONE;
+  const isAsked = asked !== "";
   const groups: readonly Group[] = useMemo(
-    () => (asked === "" ? suggestions : [{ items: found, name: "Results" }]),
-    [asked, found, suggestions]
+    () => (isAsked ? [{ items: found, name: "Results" }] : suggestions),
+    [found, isAsked, suggestions]
   );
   const on = useMemo(() => new Set(symbols), [symbols]);
 
+  // Not a dependency: every row has these two, and would be drawn again for every letter.
+  const isStaleRef = useRef(isStale);
+  useLayoutEffect(() => {
+    isStaleRef.current = isStale;
+  }, [isStale]);
   const onChoose = useCallback(
     (stock: Stock) => {
-      if (!isStale) {
+      if (!isStaleRef.current) {
         onOpen(stock);
       }
     },
-    [isStale, onOpen]
+    [onOpen]
   );
   const [said, setSaid] = useState("");
-  const onToggle = useCallback(
-    ({ symbol }: Stock) => {
-      if (!isStale) {
-        const isOn = toggleSymbol(symbol);
-        setSaid(`${symbol} is ${isOn ? "on" : "not on"} your watchlist`);
-      }
-    },
-    [isStale]
-  );
+  const onToggle = useCallback(({ symbol }: Stock) => {
+    if (!isStaleRef.current) {
+      const isOn = toggleSymbol(symbol);
+      setSaid(`${symbol} is ${isOn ? "on" : "not on"} your watchlist`);
+    }
+  }, []);
 
   const enteredRef = useRef(false);
   const onKeyDown: InputProps["onKeyDown"] = (event) => {
@@ -110,7 +117,7 @@ export const useStockSearch = (onOpen: (stock: Stock) => void) => {
       filter: null,
       inline: true,
       items: groups,
-      itemToStringValue: ({ symbol }: Stock) => symbol,
+      itemToStringValue: symbolOf,
       keepHighlight: true,
       onItemHighlighted: setHighlighted,
       onValueChange: (next: string, { reason }: { reason: string }) => {

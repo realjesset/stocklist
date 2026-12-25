@@ -41,8 +41,8 @@ const verySlow = ({ drawn }: Moment) => (drawn ? 100 : FAST);
 /** Runs a device for a while and returns how often it stepped down. */
 const stepsOf = ({ device, moves, onFrame, seconds = 40 }: Run) => {
   let steps = 0;
-  const monitor = createMonitor(() => {
-    steps += 1;
+  const monitor = createMonitor((severe) => {
+    steps += severe ? 2 : 1;
   });
   let at = 0;
   for (let index = 0; at < seconds * 1000; index += 1) {
@@ -149,6 +149,18 @@ describe("a device that is too slow steps down", () => {
 
   test("very slow: down to the lowest tier, and no further", () => {
     expect(stepsOf({ device: verySlow, moves: nowAndThen })).toBe(2);
+  });
+
+  test("very slow: it does not stop at the tier between", () => {
+    const calls: boolean[] = [];
+    const monitor = createMonitor((severe) => {
+      calls.push(severe);
+    });
+    let now = 5000;
+    for (let index = 0; index < 400; index += 1) {
+      now += monitor.frame(now, nowAndThen(now)) ? 100 : FAST;
+    }
+    expect(calls).toEqual([true]);
   });
 
   test("slow on top of a capped display", () => {
@@ -335,6 +347,22 @@ describe("a page without a frame loop", () => {
       }, heldMs);
       expect(steps).toBe(1);
     }
+  });
+
+  test("the grace runs from the start of the page, not from the first swipe", () => {
+    const calls = [0, 0];
+    // The page has been there for 15 seconds, or it only tells of its first swipe.
+    for (const [index, startedAt] of [5000, undefined].entries()) {
+      const monitor = createMonitor(() => {
+        calls[index] = (calls[index] ?? 0) + 1;
+      }, startedAt);
+      now = 20_000;
+      for (let card = 0; card < 4; card += 1) {
+        watchCard(monitor, 1500, (since) => (since < 2000 ? 35 : FAST));
+        now += 100;
+      }
+    }
+    expect(calls).toEqual([1, 0]);
   });
 
   test("a good device and a capped display stay", () => {

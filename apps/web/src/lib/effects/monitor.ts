@@ -81,8 +81,15 @@ const judge = ({ deltas, total }: Bucket, interval: number): Verdict => {
     : "good";
 };
 
-/** Calls `onSlow` when the drawing is what makes the frames late. */
-export const createMonitor = (onSlow: () => void): Monitor => {
+/**
+ * Calls `onSlow` when the drawing is what makes the frames late, and says whether they were
+ * severely so: one tier less would not help then. `startedAt` is for a page without a frame
+ * loop: the grace runs from there, and not from the first motion, which may come much later.
+ */
+export const createMonitor = (
+  onSlow: (severe: boolean) => void,
+  startedAt?: number
+): Monitor => {
   const atRest = createBucket();
   const inMotion = createBucket();
 
@@ -92,8 +99,8 @@ export const createMonitor = (onSlow: () => void): Monitor => {
   /** Whether things moved in the frame at `last`: the time since then was spent on that one. */
   let wasMoving = false;
   /** How long to judge nothing, counted from the next frame. */
-  let quiet = judging.graceMs;
-  let quietUntil = 0;
+  let quiet = startedAt === undefined ? judging.graceMs : 0;
+  let quietUntil = startedAt === undefined ? 0 : startedAt + judging.graceMs;
 
   /** Has had enough slow windows in a row. */
   let blamed: Bucket | undefined;
@@ -102,6 +109,8 @@ export const createMonitor = (onSlow: () => void): Monitor => {
   let fastUndrawn = false;
   /** It was not: the tier steps down at the next rest, where the change is not seen. */
   let guilty = false;
+  /** The window that confirmed it was a severe one. */
+  let guiltySevere = false;
   let retryAt = 0;
   let unclear = 0;
   let stepped = 0;
@@ -136,9 +145,10 @@ export const createMonitor = (onSlow: () => void): Monitor => {
     last >= retryAt;
 
   const step = () => {
+    const severe = guiltySevere;
     hold();
-    stepped += 1;
-    onSlow();
+    stepped += severe ? steps : 1;
+    onSlow(severe);
   };
 
   const closeWindow = (bucket: Bucket) => {
@@ -159,6 +169,7 @@ export const createMonitor = (onSlow: () => void): Monitor => {
     ) {
       blamed = bucket;
       guilty = fastUndrawn;
+      guiltySevere = verdict === "severe";
     } else if (verdict === "good" && blamed === bucket) {
       blamed = undefined;
       fastUndrawn = false;
