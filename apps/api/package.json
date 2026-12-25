@@ -1,5 +1,5 @@
 {
-  "name": "@slopwatch/api",
+  "name": "@stockslop/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -21,7 +21,7 @@
     "elysia": "catalog:"
   },
   "devDependencies": {
-    "@slopwatch/tsconfig": "workspace:*",
+    "@stockslop/tsconfig": "workspace:*",
     "@types/bun": "^1.5.0"
   }
 }

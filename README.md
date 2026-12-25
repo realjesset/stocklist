@@ -1,4 +1,4 @@
-# Stocklist
+# StockSlop
 
 Pick the stocks you care about, then follow their prices, charts and news in one place.
 
@@ -35,7 +35,7 @@ Open <http://localhost:5173>. If that port is taken, the web app takes the next 
 Paste this into your agent. It asks for your keys and ports before it starts anything.
 
 ```text
-Set up and run Stocklist on my machine. If this folder is not the Stocklist repo, clone https://github.com/realjesset/stocklist.git and work inside it. Then read .agents/skills/run-locally/SKILL.md and follow it step by step. Ask me the questions it lists before you install or start anything.
+Set up and run StockSlop on my machine. If this folder is not the StockSlop repo, clone https://github.com/realjesset/stocklist.git and work inside it. Then read .agents/skills/run-locally/SKILL.md and follow it step by step. Ask me the questions it lists before you install or start anything.
 ```
 
 ## License

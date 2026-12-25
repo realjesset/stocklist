@@ -1,5 +1,5 @@
 {
-  "extends": "@slopwatch/tsconfig/base.json",
+  "extends": "@stockslop/tsconfig/base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
@@ -10,7 +10,7 @@
     }
   },
   "include": ["src", "vite.config.ts"],
-  // `@slopwatch/api` resolves to the API's source; this reference makes tsc read
+  // `@stockslop/api` resolves to the API's source; this reference makes tsc read
   // its emitted declarations instead of checking that source here.
   "references": [{ "path": "../api" }]
 }
