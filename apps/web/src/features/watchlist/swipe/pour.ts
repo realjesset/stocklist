@@ -2,7 +2,7 @@ import { gapAt, heightAt, squeezeAt, taper } from "./funnel";
 import type { Funnel } from "./funnel";
 import { OPEN } from "./gesture";
 import { getLook, getStrips } from "./look";
-import { play } from "./loop";
+import type { Loop } from "./loop";
 import { SwipeRow } from "./row";
 
 /*
@@ -24,7 +24,12 @@ const raiseStage = (row: SwipeRow, gap: number, mouth: number) => {
   element.append(
     ...[...row.element.children].map((part) => part.cloneNode(true))
   );
-  const stage = new SwipeRow(element, gap, mouth);
+  for (const image of element.querySelectorAll("img")) {
+    // It is there already. Lazily, a copy would come without it at first.
+    image.loading = "eager";
+    image.decoding = "sync";
+  }
+  const stage = new SwipeRow(element, row.loop, gap, mouth);
   stage.paint();
   row.element.append(element);
   row.element.dataset.staged = "";
@@ -90,11 +95,15 @@ const cutCard = (stage: SwipeRow, width: number, height: number) => {
 };
 
 /** Runs the card all the way in. `onGulp` is called when the last of it is about to go. */
-const pourIn = (draw: (progress: number) => void, onGulp: () => void) => {
+const pourIn = (
+  loop: Loop,
+  draw: (progress: number) => void,
+  onGulp: () => void
+) => {
   const { pour } = getLook();
   let progress = 0;
   draw(0);
-  play((seconds) => {
+  loop.play((seconds) => {
     const before = progress;
     progress = Math.min(1, progress + (seconds * 1000) / pour);
     draw(progress);
@@ -105,10 +114,14 @@ const pourIn = (draw: (progress: number) => void, onGulp: () => void) => {
   });
 };
 
-const pourOut = (draw: (progress: number) => void, onOut: () => void) => {
+const pourOut = (
+  loop: Loop,
+  draw: (progress: number) => void,
+  onOut: () => void
+) => {
   const { pour } = getLook();
   let left = 1;
-  play((seconds) => {
+  loop.play((seconds) => {
     left = Math.max(0, left - (seconds * 1000) / pour);
     draw(left);
     if (left === 0) {
@@ -134,7 +147,7 @@ export const swallow = (
   mouth.target = 1;
   stage.play();
 
-  pourIn(strips.draw, () => {
+  pourIn(row.loop, strips.draw, () => {
     // By where it is seen: the row can still be on its way to its place.
     const from = area.getBoundingClientRect();
     const { height, left, top, width } = row.element.getBoundingClientRect();
@@ -185,8 +198,9 @@ export const giveBack = (row: SwipeRow, delay: number, onBack: () => void) => {
       }
     )
     .addEventListener("finish", () => {
-      pourOut(strips.draw, () => {
+      pourOut(row.loop, strips.draw, () => {
         row.letGo();
+        row.mouth.jump(1);
         row.paint();
         delete row.element.dataset.staged;
         element.remove();

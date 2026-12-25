@@ -27,16 +27,20 @@ export const offerHint = (swipe: SwipeList) => {
   }
   const timer = window.setTimeout(() => {
     stop();
+    if (!swipe.hint()) {
+      return;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, "shown");
     } catch {
       // Full: it comes up again on the next visit.
     }
-    swipe.hint();
   }, AFTER_MS);
   controller.signal.addEventListener("abort", () => {
     window.clearTimeout(timer);
   });
-  window.addEventListener("pointerdown", stop, { signal: controller.signal });
+  for (const type of ["keydown", "pointerdown", "scroll"]) {
+    window.addEventListener(type, stop, { signal: controller.signal });
+  }
   return stop;
 };

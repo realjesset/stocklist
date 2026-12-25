@@ -9,9 +9,9 @@ import type { MouseEvent } from "react";
 
 import { focusSearchField } from "@/features/search/field";
 
-const onSearch = ({ ctrlKey, metaKey, shiftKey }: MouseEvent) => {
-  // With one of these, the page opens in another tab or window.
-  if (!ctrlKey && !metaKey && !shiftKey) {
+const onSearch = ({ altKey, ctrlKey, metaKey, shiftKey }: MouseEvent) => {
+  // With one of these, the browser does something else with the link.
+  if (!altKey && !ctrlKey && !metaKey && !shiftKey) {
     focusSearchField();
   }
 };

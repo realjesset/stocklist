@@ -2,7 +2,7 @@ import { Spring } from "@/lib/spring";
 
 import { GIVE, OPEN, giveWay, isFarEnough } from "./gesture";
 import { buzz, getLook, isCalm } from "./look";
-import { play } from "./loop";
+import type { Loop } from "./loop";
 
 /** Springs are worked out in steps no longer than this: stiff ones fly apart in long ones. */
 const STEPS_PER_SECOND = 240;
@@ -34,6 +34,9 @@ const partsOf = (element: HTMLElement) => {
   } satisfies Parts;
 };
 
+/** Pushed to the right, a card gives by this share of itself for every pixel. */
+const SQUASH = 1 / 400;
+
 const share = (value: number) => Math.min(1, Math.max(0, value));
 
 const advance = (spring: Spring, seconds: number) => {
@@ -49,6 +52,7 @@ const advance = (spring: Spring, seconds: number) => {
 /** A row as it is on the page: where its card is, and what that shows of the button behind it. */
 export class SwipeRow {
   readonly element: HTMLElement;
+  readonly loop: Loop;
   readonly parts: Parts;
   /** How far to the left the card is, in pixels. */
   gap = 0;
@@ -61,9 +65,10 @@ export class SwipeRow {
   private readonly place: Spring;
   private isMoving = false;
 
-  constructor(element: HTMLElement, gap = 0, mouth = 0) {
+  constructor(element: HTMLElement, loop: Loop, gap = 0, mouth = 0) {
     const look = getLook();
     this.element = element;
+    this.loop = loop;
     this.parts = partsOf(element);
     this.gap = gap;
     this.mouth = new Spring(mouth, look.mouth.stiffness, look.mouth.damping);
@@ -120,23 +125,18 @@ export class SwipeRow {
   play() {
     if (!this.isMoving) {
       this.isMoving = true;
-      this.element.dataset.moving = "";
-      play((seconds) => this.step(seconds));
+      this.loop.play((seconds) => this.step(seconds));
     }
   }
 
   private step(seconds: number) {
     if (!this.held) {
       advance(this.place, seconds);
-      // However hard it was thrown shut, it stays within the page.
       this.gap = Math.max(-GIVE, this.place.value * OPEN);
     }
     advance(this.mouth, seconds);
     this.paint();
     this.isMoving = this.held || this.place.moves() || this.mouth.moves();
-    if (!this.isMoving) {
-      delete this.element.dataset.moving;
-    }
     return this.isMoving;
   }
 
@@ -147,8 +147,11 @@ export class SwipeRow {
     const open = this.mouth.value;
     const shown = share(gap / OPEN);
     const parted = share(open / 0.2);
+    // The row cuts off what is outside it, so to the right the card is squashed against its side.
     card.style.transform =
-      this.gap === 0 ? "" : `translate3d(${-this.gap}px, 0, 0)`;
+      this.gap < 0
+        ? `scaleX(${1 + this.gap * SQUASH})`
+        : `translate3d(${-gap}px, 0, 0)`;
     tray.style.opacity = String(share(gap / 20));
     hot.style.opacity = String(share(open));
     // In the middle of what the card has left free, and never wider than that.

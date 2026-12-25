@@ -14,21 +14,19 @@ export const placesOf = (list: Element): Places =>
     [...list.children].map((row) => [row, row.getBoundingClientRect()] as const)
   );
 
-const isSeen = ({ bottom, top }: DOMRect) =>
+export const isSeen = ({ bottom, top }: DOMRect) =>
   bottom > 0 && top < window.innerHeight;
 
 /** Moves them from where they were to where they are: one layout, and transforms from there. */
-export const moveFrom = (before: Places) => {
+export const moveFrom = (list: Element, before: Places) => {
   const { easing, lag, ms } = getRowsLook();
-  const rows = [...before].filter(([row]) => row.isConnected);
-  for (const [row] of rows) {
-    for (const animation of row.getAnimations()) {
-      if (animation.id === MOVING) {
-        animation.cancel();
-      }
+  for (const animation of list.getAnimations({ subtree: true })) {
+    if (animation.id === MOVING) {
+      animation.cancel();
     }
   }
-  const moves = rows
+  const moves = [...before]
+    .filter(([row]) => row.isConnected)
     .map(([row, was]) => ({ is: row.getBoundingClientRect(), row, was }))
     .filter(
       ({ is, was }) =>

@@ -1,5 +1,5 @@
 import type { EffectTier } from "@/lib/effects/forced";
-import { getTier } from "@/lib/effects/quality";
+import { getTier, isSuspect } from "@/lib/effects/quality";
 import { getThemeState } from "@/lib/theme/store";
 import type { Skin } from "@/lib/theme/store";
 
@@ -84,8 +84,11 @@ export const getRowsLook = () =>
 
 const STRIPS: Record<EffectTier, number> = { high: 12, low: 1, mid: 6 };
 
-/** Into how many strips the card is cut to bend it. A single one is only squeezed. */
-export const getStrips = () => STRIPS[getTier()];
+/**
+ * Into how many strips the card is cut to bend it. A single one is only squeezed. Nothing here
+ * measures a device: one that is said to be weak gets fewer to begin with.
+ */
+export const getStrips = () => STRIPS[isSuspect() ? "mid" : getTier()];
 
 export const isCalm = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -3,7 +3,7 @@
 /** How far to the left an open card rests. The button behind it has this much room. */
 export const OPEN = 88;
 /** Less than this either way, it is still a tap. */
-const SLOP = 10;
+export const SLOP = 10;
 /** Sideways has to be this many times as far as up or down. */
 const SIDEWAYS = 1.5;
 /** From this close to a side of the screen, a swipe is the browser's own: back or forward. */

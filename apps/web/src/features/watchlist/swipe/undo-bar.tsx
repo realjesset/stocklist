@@ -1,8 +1,16 @@
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
-import { forgetLater, holdRemoved, useRemoved } from "./removed";
+import { forgetLater, holdRemoved, sayRemoved, useRemoved } from "./removed";
 
-/** Says what was removed, for as long as it can be taken back. It is over the navigation. */
+/** For screen readers, which only read out what changes in a place that was there before. */
+export const RemovedStatus = () => (
+  <output className="sr-only">{sayRemoved(useRemoved())}</output>
+);
+
+/**
+ * Says what was removed, for as long as it can be taken back. It is over the navigation, after
+ * a list that can be long: the keyboard has a shortcut for it.
+ */
 export const UndoBar = ({ onUndo }: { onUndo: () => void }) => {
   const removed = useRemoved();
   const isOn = removed.length > 0;
@@ -11,7 +19,32 @@ export const UndoBar = ({ onUndo }: { onUndo: () => void }) => {
   if (isOn && shown !== removed) {
     setShown(removed);
   }
-  const [first] = shown;
+
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.key.toLowerCase() === "z" &&
+      (event.metaKey || event.ctrlKey) &&
+      !event.shiftKey
+    ) {
+      event.preventDefault();
+      onUndo();
+    }
+  });
+  useEffect(() => {
+    const controller = new AbortController();
+    if (isOn) {
+      window.addEventListener(
+        "keydown",
+        (event) => {
+          onKeyDown(event);
+        },
+        { signal: controller.signal }
+      );
+    }
+    return () => {
+      controller.abort();
+    };
+  }, [isOn]);
 
   return (
     <div
@@ -23,13 +56,10 @@ export const UndoBar = ({ onUndo }: { onUndo: () => void }) => {
       onBlur={isOn ? forgetLater : undefined}
       className="undo-bar fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center rounded-full bg-foreground p-1 pl-4 text-background shadow-lg"
     >
-      <output className="truncate">
-        {isOn || first
-          ? `${shown.length === 1 ? first?.name : shown.length} removed`
-          : ""}
-      </output>
+      <p className="truncate">{sayRemoved(shown)}</p>
       <button
         type="button"
+        aria-keyshortcuts="Meta+Z Control+Z"
         onClick={onUndo}
         className="h-11 shrink-0 rounded-full px-4 font-semibold outline-hidden focus-visible:ring-3 focus-visible:ring-background/50 focus-visible:ring-inset active:bg-background/15"
       >

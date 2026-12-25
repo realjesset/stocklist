@@ -27,14 +27,12 @@
 }
 
 .unwatch-row {
+  /* An open card would cover the one beside it where there are two columns. */
+  overflow: clip;
   /* Sideways is the row's. Up and down stay the page's, and two fingers still zoom. */
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-touch-callout: none;
-}
-/* Otherwise it cuts off a card that swings past its place. */
-.unwatch-row[data-moving] {
-  content-visibility: visible;
 }
 .unwatch-row img {
   -webkit-user-drag: none;
@@ -58,6 +56,7 @@
   z-index: 1;
   min-height: 4rem;
   border-radius: var(--radius-2xl);
+  transform-origin: right;
 }
 /* Lifted off the tray. */
 .unwatch-card::after {
@@ -129,11 +128,13 @@
     0 0 0 6px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
-/* While the stage is on, it is all that is seen of the row. */
+/* While the stage is on, it is all that is seen of the row, which can still have the focus. */
 .unwatch-row[data-staged] > :not(.unwatch-stage) {
-  visibility: hidden;
+  clip-path: inset(50%);
 }
 .unwatch-stage {
+  /* Its parts lie over each other, but not over the rows that close up. */
+  isolation: isolate;
   position: absolute;
   inset: 0;
   pointer-events: none;

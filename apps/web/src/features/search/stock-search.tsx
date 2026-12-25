@@ -24,7 +24,7 @@ import { Bar, Wave } from "@/components/waiting";
 import type { Stock } from "@/lib/api/queries";
 import { isFull, toggleSymbol, useWatchlist } from "@/lib/watchlist/store";
 
-import { SEARCH_FIELD_ID } from "./field";
+import { SEARCH_FIELD_ID, readTypedAhead } from "./field";
 import { Key } from "./key";
 import { useResults } from "./results";
 import { MOD } from "./shortcut";
@@ -281,7 +281,7 @@ export const StockSearch = ({
   inputRef?: InputProps["ref"];
   onOpen: (stock: Stock) => void;
 }) => {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(readTypedAhead);
   const [highlighted, setHighlighted] = useState<Stock>();
   const watchlist = useWatchlist();
   const suggestions = useSuggestions();

@@ -1,9 +1,9 @@
 import { flushSync } from "react-dom";
 
-import { OPEN, claim, isOnEdge, outcomeOf } from "./gesture";
+import { OPEN, SLOP, claim, isOnEdge, outcomeOf } from "./gesture";
 import { buzz, isCalm } from "./look";
-import { play } from "./loop";
-import { moveFrom, placesOf } from "./places";
+import { createLoop } from "./loop";
+import { isSeen, moveFrom, placesOf } from "./places";
 import { giveBack, swallow } from "./pour";
 import { SwipeRow } from "./row";
 
@@ -47,6 +47,10 @@ const buttonOf = (row: Element | null | undefined) =>
 
 const FADE_MS = 150;
 
+/** Whether the button that removes the row has the focus. */
+const isOnButton = ({ element }: SwipeRow) =>
+  element.contains(partIn(document.activeElement, "remove"));
+
 export const createSwipeList = ({
   area,
   list,
@@ -62,6 +66,7 @@ export const createSwipeList = ({
   onRemove: (symbol: string) => void;
 }) => {
   const controller = new AbortController();
+  const loop = createLoop();
   const known = new WeakMap<Element, SwipeRow>();
   /** On their way out, and still on the list. */
   const leaving = new Map<SwipeRow, string>();
@@ -74,7 +79,7 @@ export const createSwipeList = ({
 
   /** The row as it is known here. One that was never near the window has nothing in it yet. */
   const know = (element: HTMLElement) => {
-    const row = known.get(element) ?? new SwipeRow(element);
+    const row = known.get(element) ?? new SwipeRow(element, loop);
     known.set(element, row);
     return row;
   };
@@ -94,6 +99,10 @@ export const createSwipeList = ({
       open = undefined;
     }
     delete row.element.dataset.open;
+    if (isOnButton(row)) {
+      // It is about to go out of sight, and would still remove the stock.
+      buttonOf(row.element)?.focus({ preventScroll: true });
+    }
     row.goTo(0, speed);
   };
   const openUp = (row: SwipeRow, speed = 0) => {
@@ -107,11 +116,13 @@ export const createSwipeList = ({
 
   /** Changes what is on the list, and moves the other rows to their new places. */
   const change = (commit: () => void) => {
+    if (isCalm()) {
+      flushSync(commit);
+      return;
+    }
     const before = placesOf(list);
     flushSync(commit);
-    if (!isCalm()) {
-      moveFrom(before);
-    }
+    moveFrom(list, before);
   };
 
   const isStaying = (element: Element) => {
@@ -163,12 +174,11 @@ export const createSwipeList = ({
       return;
     }
     const send = () => {
-      // After the last, another page comes in place of the list: that one is seen off first.
-      const isLast = list.childElementCount === 1;
       swallow(row, area, {
         onGone: commit,
         onGulp: () => {
-          if (!isLast) {
+          // After the last, another page comes in place of the list: that one is seen off first.
+          if (list.childElementCount > 1) {
             commit();
           }
         },
@@ -180,7 +190,7 @@ export const createSwipeList = ({
     }
     // Pressed with a screen reader, it is still closed, and has no button to go into.
     row.goTo(OPEN);
-    play(() => {
+    loop.play(() => {
       const isThere = row.gap >= OPEN - 6;
       if (isThere) {
         send();
@@ -201,10 +211,9 @@ export const createSwipeList = ({
     if (needsFocus) {
       buttonOf(back[0]?.element)?.focus({ preventScroll: true });
     }
-    const seen = back.filter(({ element }) => {
-      const { bottom, top } = element.getBoundingClientRect();
-      return bottom > 0 && top < window.innerHeight;
-    });
+    const seen = back.filter(({ element }) =>
+      isSeen(element.getBoundingClientRect())
+    );
     for (const [index, row] of seen.entries()) {
       if (isCalm()) {
         // Up to what it is by itself: a row is dimmed while another range loads.
@@ -225,8 +234,8 @@ export const createSwipeList = ({
     row.element.setPointerCapture(pointerId);
     held.isDrag = true;
     held.pulled = row.gap;
-    held.startX = clientX;
-    held.x = clientX;
+    // It goes from where it stopped being a tap: a quick finger can be far past that by now.
+    held.startX += Math.sign(clientX - held.startX) * SLOP;
     held.width = row.element.offsetWidth;
     isSpent = true;
     if (open && open !== row) {
@@ -236,6 +245,10 @@ export const createSwipeList = ({
   };
 
   const onDown = (event: PointerEvent) => {
+    // A second finger, or another button, changes nothing about the first.
+    if (!event.isPrimary || event.button !== 0 || press?.isDrag === true) {
+      return;
+    }
     isSpent = false;
     const row = rowOf(event.target);
     if (open && open !== row && !open.held) {
@@ -245,9 +258,6 @@ export const createSwipeList = ({
     if (
       !row ||
       isBusy(row) ||
-      press?.isDrag === true ||
-      !event.isPrimary ||
-      event.button !== 0 ||
       (event.pointerType === "touch" &&
         isOnEdge(event.clientX, window.innerWidth))
     ) {
@@ -273,24 +283,24 @@ export const createSwipeList = ({
     }
     const held = press;
     const { row } = held;
+    const passed = Math.max(1, event.timeStamp - held.at);
+    held.speed = (held.speed + (held.x - event.clientX) / passed) / 2;
+    held.at = event.timeStamp;
+    held.x = event.clientX;
     if (!held.isDrag) {
-      const whose = claim(
-        event.clientX - held.startX,
-        event.clientY - held.startY,
-        row.gap < 1
-      );
-      if (whose === "page" || isBusy(row)) {
+      const right = event.clientX - held.startX;
+      const down = event.clientY - held.startY;
+      const whose = claim(right, down, row.gap < 1);
+      if (whose === "page" || isBusy(row) || !row.element.isConnected) {
         press = undefined;
+        // A mouse that was pulled sideways did not click what it is let go over.
+        isSpent = Math.abs(right) > Math.abs(down);
       }
       if (whose !== "card" || !press) {
         return;
       }
       take(held, event);
     }
-    const passed = Math.max(1, event.timeStamp - held.at);
-    held.speed = (held.speed + (held.x - event.clientX) / passed) / 2;
-    held.at = event.timeStamp;
-    held.x = event.clientX;
     row.pull(held.pulled + held.startX - event.clientX, held.width);
   };
 
@@ -304,6 +314,10 @@ export const createSwipeList = ({
       return;
     }
     row.letGo();
+    if (!row.element.isConnected) {
+      // Another tab has taken it off.
+      return;
+    }
     const isUp = event.type === "pointerup";
     const speed = isUp && event.timeStamp - at < STILL_MS ? last : 0;
     const { gap } = row;
@@ -364,11 +378,21 @@ export const createSwipeList = ({
   window.addEventListener(
     "scroll",
     () => {
-      if (open && !open.held) {
+      // Going to its button with the keyboard can scroll the page to it.
+      if (open && !open.held && !isOnButton(open)) {
         close(open);
       }
     },
     { passive: true, signal }
+  );
+  document.addEventListener(
+    "keydown",
+    ({ key }) => {
+      if (key === "Escape" && open && !open.held) {
+        close(open);
+      }
+    },
+    { signal }
   );
   // With the keyboard, the button is there for as long as it has the focus.
   list.addEventListener(
@@ -399,17 +423,29 @@ export const createSwipeList = ({
   return {
     destroy: () => {
       controller.abort();
+      loop.stop();
+      if (press?.isDrag === true) {
+        press.row.letGo();
+      }
       const symbols = [...leaving.values()];
       leaving.clear();
       for (const symbol of symbols) {
         onRemove(symbol);
       }
     },
-    /** Shows that there is something behind the first card. */
+    /** Gives a glimpse of what is behind the first card. Returns whether anyone could see it. */
     hint: () => {
       const row = rowOf(list.querySelector("[data-row] [data-part]"));
-      if (!row || row.gap !== 0 || isBusy(row) || isCalm()) {
-        return;
+      if (
+        !row ||
+        row.gap !== 0 ||
+        isBusy(row) ||
+        isCalm() ||
+        !isSeen(row.element.getBoundingClientRect()) ||
+        // Under the drawer of an open stock.
+        list.closest('[aria-hidden="true"], [inert]') !== null
+      ) {
+        return false;
       }
       row.goTo(OPEN / 3);
       window.setTimeout(() => {
@@ -417,6 +453,7 @@ export const createSwipeList = ({
           close(row);
         }
       }, HINT_MS);
+      return true;
     },
     restore,
   };

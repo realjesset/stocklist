@@ -160,13 +160,19 @@ export const toggleCategory = (id: string) => {
 export const isFull = (symbols: readonly string[]) =>
   symbols.length >= MOST_SYMBOLS;
 
-/** Puts the symbol on the watchlist, at the front or where it was. Not if that is full. */
-export const addSymbol = (symbol: string, at = 0) => {
-  // On top of what another tab may have saved a moment ago.
+/** Puts symbols on the watchlist, one after the other, each at its place. Not once it is full. */
+export const putSymbols = (
+  places: readonly { at: number; symbol: string }[]
+) => {
   refresh();
-  const { symbols } = state;
-  if (!symbols.includes(symbol) && !isFull(symbols)) {
-    save({ ...state, symbols: symbols.toSpliced(at, 0, symbol) });
+  let { symbols } = state;
+  for (const { at, symbol } of places) {
+    if (!symbols.includes(symbol) && !isFull(symbols)) {
+      symbols = symbols.toSpliced(at, 0, symbol);
+    }
+  }
+  if (symbols !== state.symbols) {
+    save({ ...state, symbols });
   }
 };
 
@@ -181,10 +187,10 @@ export const removeSymbol = (symbol: string) => {
   return at;
 };
 
-/** Adds the symbol, or takes it off. Returns whether it is on the watchlist now. */
+/** Puts the symbol first, or takes it off. Returns whether it is on the watchlist now. */
 export const toggleSymbol = (symbol: string) => {
   if (removeSymbol(symbol) === -1) {
-    addSymbol(symbol);
+    putSymbols([{ at: 0, symbol }]);
   }
   return state.symbols.includes(symbol);
 };
