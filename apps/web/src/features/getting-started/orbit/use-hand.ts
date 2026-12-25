@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import type { RefObject } from "react";
 
+import { isFull } from "@/lib/watchlist/store";
+
 import type { FlowProps } from "../flow";
 import { forgetPassed, pass, unpass, usePassed } from "../passed";
 import { dealHand, decided, redealt, undone, withoutUnchosen } from "./hand";
@@ -35,7 +37,8 @@ export const useHand = (
 
   const decide = (next: Way) => {
     const result = over ? null : decided(hand, next, picked);
-    if (!result) {
+    // The card stays while there is no room for its stock.
+    if (!result || (result.added && isFull(picked))) {
       return;
     }
     onMotion?.();

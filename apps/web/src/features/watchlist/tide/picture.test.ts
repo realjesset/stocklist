@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
+import { NO_CHANGE, changeIn, figuresOf } from "@/features/stock/figures";
+import type { Holding } from "@/features/stock/stocks";
+import { RANGES } from "@/features/stock/view";
 import type { Range } from "@/lib/api/queries";
 import { toMove } from "@/lib/stocks/figures";
 
-import { NO_CHANGE, changeIn, figuresOf } from "../figures";
-import type { Holding } from "../holdings";
-import { RANGES } from "../view";
 import { countOf, labelOf, pictureOf, shortOf } from "./picture";
 
 const DAY = 86_400_000;
@@ -26,6 +26,7 @@ const stockOf = (
     symbol,
     until: NOW - DAY,
   },
+  isKnown: true,
   name: `${symbol} Inc.`,
   range,
   snapshot: { previousClose: 100, price, symbol, time: NOW },

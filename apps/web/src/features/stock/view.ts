@@ -1,8 +1,9 @@
 import type { SearchSchemaInput } from "@tanstack/react-router";
 
 import type { Range } from "@/lib/api/queries";
+import { isSymbol } from "@/lib/stocks/symbol";
 
-/* What the page shows, and how. It is kept in the address: see routes/_app.watchlist.tsx. */
+/* Which stock is open, and how charts are drawn. It is kept in the address: `useView`. */
 
 export const RANGES = [
   "1D",
@@ -28,12 +29,21 @@ export type ChartKind = (typeof CHARTS)[number];
 export interface View {
   chart: ChartKind;
   range: Range;
-  /** The symbol on the large chart. Without one, a list shows its first, and the scene none. */
+  /** The open stock, by its symbol. It does not have to be on the watchlist. */
   stock?: string | undefined;
 }
 
+/** The `id` of the open stock's name on a large window, where the search leads. */
+export const OPEN_STOCK_ID = "open-stock";
+
 /** What the address leaves out. */
 export const DEFAULT_VIEW = { chart: "line", range: "1D" } satisfies View;
+
+/** People type addresses too, and in small letters. */
+const readSymbol = (value: unknown) => {
+  const symbol = typeof value === "string" ? value.toUpperCase() : "";
+  return isSymbol(symbol) ? symbol : undefined;
+};
 
 /**
  * Reads the address. Every key has a value, if only undefined: the router keeps whatever this
@@ -44,5 +54,5 @@ export const readView = (
 ): View => ({
   chart: CHARTS.find((kind) => kind === search.chart) ?? DEFAULT_VIEW.chart,
   range: RANGES.find((known) => known === search.range) ?? DEFAULT_VIEW.range,
-  stock: typeof search.stock === "string" ? search.stock : undefined,
+  stock: readSymbol(search.stock),
 });

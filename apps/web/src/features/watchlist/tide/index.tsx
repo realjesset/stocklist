@@ -13,17 +13,20 @@ import {
 
 import { buttonVariants } from "@/components/ui/button";
 import { vars } from "@/features/getting-started/orbit/looks";
+import { SearchButton } from "@/features/search/dive/button";
+import { RangeChoice } from "@/features/stock/controls";
+import { moveOver, withTrade } from "@/features/stock/figures";
+import { Incomplete } from "@/features/stock/parts";
+import { useOpenStock } from "@/features/stock/use-view";
+import { RANGE_NAMES } from "@/features/stock/view";
 import { showTier } from "@/lib/effects/quality";
 import { useMotionWatch } from "@/lib/effects/use-motion-watch";
 import { toMove } from "@/lib/stocks/figures";
 import { useAppliedTheme } from "@/lib/theme/store";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { useWide } from "@/lib/wide";
 
-import { RangeChoice } from "../controls";
-import { moveOver, withTrade } from "../figures";
 import type { PageProps } from "../page";
-import { Incomplete } from "../parts";
-import { RANGE_NAMES } from "../view";
 import { Buoy } from "./buoy";
 import { holdOf, isDown, settle } from "./float";
 import type { Held } from "./float";
@@ -31,7 +34,7 @@ import { countOf, labelOf, pictureOf, shortOf } from "./picture";
 import { Sheet } from "./sheet";
 import { useSceneSize } from "./use-scene-size";
 import { Water } from "./water";
-import { weatherOf } from "./weather";
+import { keepWeather, weatherOf } from "./weather";
 
 /** The longest that anything here moves for: the stocks to other heights, the last one late. */
 const MOTION_MS = 1200;
@@ -86,12 +89,14 @@ const showAt = (list: HTMLElement | null, symbol: string, y: number) => {
 export const Tide = ({
   chosen,
   headingRef,
-  holdings: { incomplete, observe, onRetry, stocks },
+  holdings: { detail: open, incomplete, observe, onRetry, stocks },
+  onChoose,
   onView,
   view,
 }: PageProps) => {
   const { mode } = useAppliedTheme();
-  const wide = useMediaQuery("(min-width: 64rem)");
+  const { close: leave } = useOpenStock();
+  const wide = useWide();
   const onItsSide = useMediaQuery(ON_ITS_SIDE);
   const listRef = useRef<HTMLUListElement>(null);
   const { measure, scene } = useSceneSize();
@@ -122,25 +127,30 @@ export const Tide = ({
     () => scene && settle(placed.floating, placed.average, scene),
     [placed, scene]
   );
-  const weather = weatherOf(isDown(placed), mode);
-
-  const open = stocks.find(({ symbol }) => symbol === chosen);
+  const down = isDown(placed);
+  const weather = weatherOf(down, mode);
+  useEffect(() => {
+    keepWeather(down);
+  }, [down]);
   // The chart then lies over the controls at the top: what cannot be seen takes no focus.
   const covered = onItsSide && open !== undefined;
   const close = () => {
-    if (open) {
+    if (open && rowOf(listRef.current, open.symbol)) {
       focusOn(listRef.current, open.symbol);
+    } else {
+      // One from the search, which is not in the scene.
+      headingRef.current?.focus({ preventScroll: true });
     }
-    onView({ stock: undefined });
+    leave();
   };
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    // Not one that something else has taken, or that only ends what is being typed.
-    if (
-      event.key === "Escape" &&
-      open &&
-      !event.defaultPrevented &&
-      !event.isComposing
-    ) {
+    // Not one that something else has taken, like the search over the page, or that only ends
+    // what is being typed.
+    const isTaken =
+      event.defaultPrevented ||
+      (event.target instanceof Element &&
+        event.target.closest('[role="dialog"]') !== null);
+    if (event.key === "Escape" && open && !isTaken && !event.isComposing) {
       close();
     }
   });
@@ -188,9 +198,16 @@ export const Tide = ({
   // A press on the open one closes it, as `aria-expanded` promises.
   const onOpen = useCallback(
     (stock: string) => {
-      onView({ stock: stock === chosen ? undefined : stock });
+      if (stock === chosen) {
+        leave();
+      } else if (chosen === undefined) {
+        onChoose(stock);
+      } else {
+        // In place of the open one: going back closes it, and does not go through them all.
+        onView({ stock });
+      }
     },
-    [chosen, onView]
+    [chosen, leave, onChoose, onView]
   );
   const { places } = tide ?? {};
   const onArrow = useCallback(
@@ -257,13 +274,15 @@ export const Tide = ({
           >
             Edit
           </Link>
+          {/* A small window has it at the bottom, in `AppNav`. */}
+          <SearchButton className="ml-auto max-lg:hidden" />
           <RangeChoice
             inert={covered}
             value={view.range}
             onChange={(next) => {
               onView({ range: next });
             }}
-            className="w-full rounded-full sm:ml-auto sm:w-88"
+            className="w-full rounded-full sm:ml-auto sm:w-88 lg:ml-0"
           />
           {incomplete && (
             <div className="w-full sm:order-last">
@@ -334,12 +353,9 @@ export const Tide = ({
         <Sheet
           key={open.symbol}
           holding={open}
-          kind={view.chart}
           onClose={close}
-          onKind={(chart) => {
-            onView({ chart });
-          }}
-          stale={open.range !== view.range}
+          onView={onView}
+          view={view}
         />
       )}
     </div>

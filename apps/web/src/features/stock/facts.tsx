@@ -1,19 +1,20 @@
 import { cn } from "cn";
 
-import { useFigures } from "../figures";
-import type { Holding } from "../holdings";
+import type { Range } from "@/lib/api/queries";
+
 import { dollarsOf } from "./axes";
+import type { Figures } from "./figures";
 
 /** A few prices from the large chart, in a line of text under it. */
 export const Facts = ({
   className,
-  holding,
+  figures: { bars, base },
+  range,
 }: {
   className?: string;
-  holding: Holding;
+  figures: Figures;
+  range: Range;
 }) => {
-  const { range } = holding;
-  const { bars, base } = useFigures(holding);
   if (!bars || bars.length === 0) {
     return null;
   }

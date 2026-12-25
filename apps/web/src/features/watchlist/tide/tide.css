@@ -173,8 +173,27 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* All that can be seen at first, but for the header and the name of what comes under it. */
+.tide-first {
+  min-height: calc(100% - 6.75rem);
+}
 .tide-chart {
-  min-height: 10rem;
+  min-height: 13rem;
+}
+/* On the list it is quiet, and off it the one thing to press. */
+.tide-watch {
+  box-shadow: 0 0 0 2px var(--line);
+}
+.tide-search {
+  background-color: var(--face);
+  box-shadow:
+    0 0 0 2px var(--line),
+    0 0.25rem 0 var(--line);
+  color: var(--line);
+}
+.tide-watch:not([title]) {
+  background-color: #ffe040;
+  color: var(--line);
 }
 /*
  * Under the chart that lies over the bottom, the scene goes on: what it hides can be scrolled up.

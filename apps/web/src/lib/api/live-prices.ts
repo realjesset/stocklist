@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useSyncExternalStore } from "react";
 
 import { client } from "./client";
 
@@ -166,6 +166,7 @@ const watchPrices = (
 
 /** The last trade of every stock ever followed. It outlives the page: a price never goes back. */
 let lastPrices = NO_PRICES;
+const listeners = new Set<() => void>();
 
 const remember = (heard: ReadonlyMap<string, LivePrice>) => {
   const next = new Map(lastPrices);
@@ -176,7 +177,32 @@ const remember = (heard: ReadonlyMap<string, LivePrice>) => {
     }
   }
   lastPrices = next;
-  return next;
+  for (const listener of listeners) {
+    listener();
+  }
+};
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+const getPrices = () => lastPrices;
+
+/** What each part of the page follows. One connection is for all of them. */
+const followed = new Map<string, readonly string[]>();
+let watch: ReturnType<typeof watchPrices> | undefined;
+
+const update = () => {
+  if (followed.size === 0) {
+    watch?.stop();
+    watch = undefined;
+    return;
+  }
+  watch ??= watchPrices(remember);
+  watch.follow([...new Set([...followed.values()].flat())]);
 };
 
 /**
@@ -184,20 +210,20 @@ const remember = (heard: ReadonlyMap<string, LivePrice>) => {
  * also of those that are no longer followed.
  */
 export const useLivePrices = (symbols: readonly string[]) => {
-  const [prices, setPrices] = useState(() => lastPrices);
-  const watchRef = useRef<ReturnType<typeof watchPrices>>(undefined);
+  const id = useId();
 
   useEffect(() => {
-    const watch = watchPrices((heard) => {
-      setPrices(remember(heard));
-    });
-    watchRef.current = watch;
-    return watch.stop;
-  }, []);
+    followed.set(id, symbols);
+    update();
+  }, [id, symbols]);
 
-  useEffect(() => {
-    watchRef.current?.follow(symbols);
-  }, [symbols]);
+  useEffect(
+    () => () => {
+      followed.delete(id);
+      update();
+    },
+    [id]
+  );
 
-  return prices;
+  return useSyncExternalStore(subscribe, getPrices);
 };

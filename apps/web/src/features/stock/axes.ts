@@ -1,7 +1,7 @@
 import type { Range } from "@/lib/api/queries";
 
-import type { Point } from "../figures";
-import type { ChartKind } from "../view";
+import type { Point } from "./figures";
+import type { ChartKind } from "./view";
 
 /* What the large chart writes beside its lines: round prices up the side, times along the bottom. */
 
@@ -81,10 +81,12 @@ const LAST_TRADE = newYork({
 /** Ranges whose bars are shorter than a day: their times of day need a place. */
 export const WITHIN_A_DAY: readonly Range[] = ["1D", "1W"];
 
-const MOST_LABELS = 7;
-
-/** Labels for the bottom of the chart, each at the bar it starts with. */
-export const timeLabels = (bars: readonly Point[], range: Range) => {
+/** At most so many labels for the bottom of the chart, each at the bar it starts with. */
+export const timeLabels = (
+  bars: readonly Point[],
+  range: Range,
+  most: number
+) => {
   const groups: { start: number; text: string }[] = [];
   for (const [index, { time }] of bars.entries()) {
     const text = MARKS[range].format(time);
@@ -99,8 +101,20 @@ export const timeLabels = (bars: readonly Point[], range: Range) => {
     third !== undefined &&
     second.start < third.start - second.start;
   const whole = cut ? groups.slice(1) : groups;
-  const every = Math.ceil(whole.length / MOST_LABELS);
+  const every = Math.ceil(whole.length / most);
   return whole.filter((_, index) => index % every === 0);
+};
+
+/** When a bar was, or the first and the last of several put together. */
+const whenOf = ({ time, until }: Point, range: Range) => {
+  const moment =
+    until === undefined
+      ? MOMENTS[range].format(time)
+      : MOMENTS[range].formatRange(time, until);
+  if (range !== "1Y") {
+    return moment;
+  }
+  return `${until === undefined ? "Week" : "Weeks"} of ${moment}`;
 };
 
 /** One bar in words: when it was, and what the price did. */
@@ -111,8 +125,6 @@ export const readingOf = (bar: Point, kind: ChartKind, range: Range) => {
       when: `Last trade, ${LAST_TRADE.format(bar.time)}`,
     };
   }
-  const moment = MOMENTS[range].format(bar.time);
-  const when = range === "1Y" ? `Week of ${moment}` : moment;
   return {
     figures:
       kind === "candles"
@@ -123,6 +135,6 @@ export const readingOf = (bar: Point, kind: ChartKind, range: Range) => {
             { name: "Close", text: dollarsOf(bar.close) },
           ]
         : [{ name: "", text: dollarsOf(bar.close) }],
-    when,
+    when: whenOf(bar, range),
   };
 };

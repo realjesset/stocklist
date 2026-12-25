@@ -21,3 +21,13 @@ const SUNSET: Record<Mode, Weather> = {
 /** A clear day, unless the list is down on average. */
 export const weatherOf = (down: boolean, mode: Mode) =>
   (down ? SUNSET : FAIR)[mode];
+
+let wasDown = false;
+
+/** For what comes up after the watchlist was on, and has no prices of its own to go by. */
+export const keepWeather = (down: boolean) => {
+  wasDown = down;
+};
+
+/** As it last was over the watchlist. Fair before that. */
+export const lastWeather = (mode: Mode) => weatherOf(wasDown, mode);

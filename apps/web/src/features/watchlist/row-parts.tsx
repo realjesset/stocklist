@@ -1,13 +1,12 @@
 import { cn } from "cn";
 
 import { Bar, Wave, over } from "@/components/waiting";
+import { Chart } from "@/features/stock/chart";
+import { NO_CHANGE } from "@/features/stock/figures";
+import type { Figures } from "@/features/stock/figures";
+import { ChartWait } from "@/features/stock/parts";
+import type { ChartKind } from "@/features/stock/view";
 import { priceOf, toneOf } from "@/lib/stocks/figures";
-
-import { Chart } from "./chart";
-import { NO_CHANGE } from "./figures";
-import type { Figures } from "./figures";
-import { ChartWait } from "./parts";
-import type { ChartKind } from "./view";
 
 /* What a row has in both layouts. The space each takes is up to the layout. */
 

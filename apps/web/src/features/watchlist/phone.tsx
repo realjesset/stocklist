@@ -1,20 +1,23 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { memo } from "react";
+import type { ComponentProps } from "react";
 
 import { StockLogo } from "@/components/stock-logo";
 import { buttonVariants } from "@/components/ui/button";
+import { ChartChoice, RangeChoice } from "@/features/stock/controls";
+import { useFigures } from "@/features/stock/figures";
+import { Incomplete } from "@/features/stock/parts";
+import type { Holding } from "@/features/stock/stocks";
+import { RANGE_NAMES } from "@/features/stock/view";
+import type { ChartKind } from "@/features/stock/view";
 import { toneOf } from "@/lib/stocks/figures";
 import { useEver } from "@/lib/use-ever";
 
-import { ChartChoice, RangeChoice } from "./controls";
-import { useFigures } from "./figures";
-import type { Holding, Holdings } from "./holdings";
+import { headlineOf } from "./headline";
+import type { Holdings } from "./holdings";
 import type { PageProps } from "./page";
-import { Incomplete, headlineOf } from "./parts";
 import { PriceAndMove, SmallChart } from "./row-parts";
-import { RANGE_NAMES } from "./view";
-import type { ChartKind } from "./view";
 
 /** The most candles that can be told apart in a chart this small. */
 const MOST_CANDLES = 14;
@@ -24,20 +27,36 @@ const CardContent = ({
   kind,
   name,
   near,
+  onChoose,
   symbol,
   ...asked
-}: Holding & { kind: ChartKind; near: boolean }) => {
+}: Holding & {
+  kind: ChartKind;
+  near: boolean;
+  onChoose: (symbol: string) => void;
+}) => {
   const figures = useFigures({ ...asked, symbol });
 
   return (
-    <>
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={(event) => {
+        // Safari does not focus a button that is pressed, and the drawer gives the focus back.
+        event.currentTarget.focus();
+        onChoose(symbol);
+      }}
+      className="flex min-h-15.5 w-full items-center gap-3 rounded-[inherit] px-3 py-2.5 text-left outline-hidden transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted motion-reduce:transition-none"
+    >
       <StockLogo symbol={symbol} className="size-10" />
-      <div className="min-w-0 flex-1">
-        <h2 className="truncate font-heading leading-tight font-semibold">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-heading leading-tight font-semibold">
           {symbol}
-        </h2>
-        <p className="truncate text-xs text-muted-foreground">{name}</p>
-      </div>
+        </span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {name}
+        </span>
+      </span>
       <SmallChart
         figures={figures}
         kind={kind}
@@ -46,7 +65,7 @@ const CardContent = ({
         className="w-18 max-[22.5rem]:w-12"
       />
       <PriceAndMove figures={figures} className="min-w-18" />
-    </>
+    </button>
   );
 };
 
@@ -57,9 +76,7 @@ const Card = memo(
     observe,
     stale,
     ...content
-  }: Holding & {
-    kind: ChartKind;
-    near: boolean;
+  }: ComponentProps<typeof CardContent> & {
     observe: Holdings["observe"];
     /** It still shows the range from before. */
     stale: boolean;
@@ -72,7 +89,7 @@ const Card = memo(
         data-row={content.symbol}
         className={cn(
           // Far outside the window, cards are not laid out: a long list stays light.
-          "flex min-h-15.5 items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 transition-opacity duration-200 [contain-intrinsic-size:auto_3.875rem] [content-visibility:auto] motion-reduce:transition-none",
+          "min-h-15.5 rounded-2xl border bg-card transition-opacity duration-200 [contain-intrinsic-size:auto_3.875rem] [content-visibility:auto] motion-reduce:transition-none",
           stale && "opacity-50"
         )}
       >
@@ -88,6 +105,7 @@ export const Phone = ({
   coverRef,
   headingRef,
   holdings: { incomplete, near, observe, onRetry, overall, stocks },
+  onChoose,
   onView,
   view,
 }: PageProps) => (
@@ -153,6 +171,7 @@ export const Phone = ({
           kind={view.chart}
           near={near.has(holding.symbol)}
           observe={observe}
+          onChoose={onChoose}
           stale={holding.range !== view.range}
         />
       ))}

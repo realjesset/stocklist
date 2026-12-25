@@ -1,9 +1,9 @@
+import { NO_CHANGE, changeIn } from "@/features/stock/figures";
+import type { Holding } from "@/features/stock/stocks";
 import type { Range, Snapshot } from "@/lib/api/queries";
 import { meanOf, priceOf, shownOf } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 
-import { NO_CHANGE, changeIn } from "../figures";
-import type { Holding } from "../holdings";
 import type { Floating, Held } from "./float";
 
 /*
