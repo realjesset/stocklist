@@ -16,6 +16,7 @@ import { warmScene } from "@/features/getting-started/orbit/load-scene";
 import { lookOf, vars } from "@/features/getting-started/orbit/looks";
 import { startIn } from "@/features/getting-started/orbit/start";
 import { categoriesQuery } from "@/lib/api/queries";
+import type { Category } from "@/lib/api/queries";
 import { getTier, showTier } from "@/lib/effects/quality";
 import { isCalm } from "@/lib/motion";
 import { FLOWER } from "@/lib/theme/flower";
@@ -23,6 +24,7 @@ import { useAppliedTheme } from "@/lib/theme/store";
 import { useWide } from "@/lib/wide";
 
 import { leaveHome } from "./leave";
+import type { Exit } from "./leave";
 import { TryPhone } from "./phone";
 import { Sea } from "./sea";
 import { useBuddy } from "./use-buddy";
@@ -72,10 +74,10 @@ export const OrbitHome = () => {
     []
   );
 
-  /** It goes along to the carousel if it is what that opens on, and under water if not. */
-  const sendOff = (id: string) => {
+  /** It goes along to the carousel, which then opens on it. Where it cannot, it goes under. */
+  const sendOff = (known: readonly Category[] | undefined) => {
     const guest =
-      id === FIRST && getTier() === "high"
+      getTier() !== "low" && (known?.some(({ id }) => id === FIRST) ?? true)
         ? buddyRef.current?.launch()
         : undefined;
     if (guest) {
@@ -86,13 +88,13 @@ export const OrbitHome = () => {
     return "dive";
   };
 
-  const go = async (root: HTMLElement, id: string) => {
+  const go = async (root: HTMLElement, exit: Exit) => {
     const ready = Promise.allSettled([
       router.preloadRoute(NEXT),
       queryClient.query(categoriesQuery),
       warmScene(),
     ]);
-    await leaveHome(root, sendOff(id));
+    await leaveHome(root, exit);
     await Promise.race([ready, wait(PATIENCE)]);
     // Gone elsewhere in the meantime, or to the other skin.
     if (leaving.current && root.isConnected) {
@@ -118,9 +120,10 @@ export const OrbitHome = () => {
     event.preventDefault();
     leaving.current = true;
     const known = queryClient.getQueryData(categoriesQuery.queryKey);
-    const id = (known && startIn(known)) ?? FIRST;
-    setStart(id);
-    void go(root, id);
+    const exit = sendOff(known);
+    // After that: the colour that the page ends in is that of what it opens on.
+    setStart((known && startIn(known)) ?? FIRST);
+    void go(root, exit);
   };
 
   return (

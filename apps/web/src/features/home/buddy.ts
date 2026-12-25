@@ -76,7 +76,7 @@ const LOST_FOR = 3000;
 
 /** Seconds: pressed down in the ring first, and then on its way for this long. */
 const CROUCH = 0.12;
-const FLIGHT = 0.72;
+const FLIGHT = 0.9;
 /** How far it flies over the straight way there, in radii. */
 const ARCH = 0.55;
 /** The ring drops under the water this fast, in radii of the robot. */

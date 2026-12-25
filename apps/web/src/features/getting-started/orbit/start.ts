@@ -1,8 +1,16 @@
 import type { Category } from "@/lib/api/queries";
 import { getWatchlist } from "@/lib/watchlist/store";
 
-/** The category that the carousel opens on: where the last pick was made, or else the first. */
+import { guestId } from "./guest";
+
+/**
+ * The category that the carousel opens on: what came along from the page before, or where the
+ * last pick was made, or else the first.
+ */
 export const startIn = (categories: readonly Category[]) => {
-  const last = getWatchlist().categories.at(-1);
-  return (categories.find(({ id }) => id === last) ?? categories[0])?.id;
+  const find = (wanted: string | undefined) =>
+    categories.find(({ id }) => id === wanted);
+  const start =
+    find(guestId()) ?? find(getWatchlist().categories.at(-1)) ?? categories[0];
+  return start?.id;
 };

@@ -49,6 +49,9 @@ export const bringGuest = (next: Guest) => {
 export const guestOf = (id: string | undefined) =>
   guest?.id === id ? guest : undefined;
 
+/** The category that is on its way, if any. */
+export const guestId = () => guest?.id;
+
 /** For the page that takes it over: the guest goes when that does. Returns what ends it. */
 export const hostGuest = () => {
   hosts += 1;

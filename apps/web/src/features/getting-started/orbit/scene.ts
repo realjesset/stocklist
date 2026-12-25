@@ -96,6 +96,10 @@ const build = (
   const guestId = options.ids[options.start];
   /** Until the guest that came along from the page before has handed over (guest.ts). */
   let hosting = !still && guestOf(guestId) !== undefined;
+  if (!hosting) {
+    // It is none of the categories here, or nothing is to move.
+    dismissGuest();
+  }
   const wheel = createWheel(scene, { ...options, hosting, quality });
 
   let frame = 0;
