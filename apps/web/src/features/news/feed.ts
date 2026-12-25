@@ -103,7 +103,8 @@ export const warmNews = async (queryClient: QueryClient) => {
   }
 };
 
-export const useFeed = (symbols: readonly string[]) => {
+/** With a limit, that is how many come at a time. */
+export const useFeed = (symbols: readonly string[], limit?: number) => {
   const {
     data,
     fetchNextPage,
@@ -113,7 +114,7 @@ export const useFeed = (symbols: readonly string[]) => {
     isLoadingError,
     isRefetchError,
     refetch,
-  } = useInfiniteQuery(newsQuery(symbols));
+  } = useInfiniteQuery(newsQuery(symbols, limit));
   const days = useMemo(
     () =>
       data === undefined

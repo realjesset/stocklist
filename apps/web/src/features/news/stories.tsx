@@ -9,10 +9,16 @@ import type { Day } from "./feed";
 
 const WAITING_ROWS = ["first", "second", "third", "fourth", "fifth"];
 
-const Waiting = ({ withLogos }: { withLogos: boolean }) => (
+const Waiting = ({
+  most,
+  withLogos,
+}: {
+  most: number | undefined;
+  withLogos: boolean;
+}) => (
   <output className="block">
     <span className="sr-only">Loading the news</span>
-    {WAITING_ROWS.map((row) => (
+    {WAITING_ROWS.slice(0, most).map((row) => (
       <Wave key={row} className="flex gap-3 border-b py-4">
         {withLogos && <Bar late className="size-10 shrink-0 rounded-xl" />}
         <span className="grid flex-1 gap-2">
@@ -30,6 +36,7 @@ export const Stories = ({
   children,
   className,
   empty,
+  most,
   symbols,
   withLogos = false,
 }: {
@@ -37,6 +44,8 @@ export const Stories = ({
   className?: string;
   /** What it says when nothing was written about them. */
   empty: string;
+  /** Only the newest few, with no way to more. */
+  most?: number;
   /** The same array for as long as they are the same stocks. */
   symbols: readonly string[];
   /** Its rows start with a logo: so do those that stand in for them. */
@@ -51,7 +60,7 @@ export const Stories = ({
     onMore,
     onRetry,
     outdated,
-  } = useFeed(symbols);
+  } = useFeed(symbols, most);
 
   if (failed) {
     return (
@@ -67,7 +76,7 @@ export const Stories = ({
     );
   }
   if (days === undefined) {
-    return <Waiting withLogos={withLogos} />;
+    return <Waiting most={most} withLogos={withLogos} />;
   }
   if (days.length === 0) {
     return (
@@ -94,7 +103,7 @@ export const Stories = ({
           The rest did not load.
         </p>
       )}
-      {hasMore && (
+      {hasMore && most === undefined && (
         <Button
           variant="outline"
           aria-disabled={loadingMore}

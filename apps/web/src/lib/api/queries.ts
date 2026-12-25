@@ -225,11 +225,11 @@ export const knownHistory = (
 };
 
 /** The past week's news about up to 200 stocks, newest first and page after page. */
-export const newsQuery = (symbols: readonly string[]) => {
+export const newsQuery = (symbols: readonly string[], limit = 20) => {
   const pageFrom = (cursor: string) =>
     helpers.api.news.get.queryOptions({
       query: {
-        limit: 20,
+        limit,
         symbols: joined(symbols),
         ...(cursor !== "" && { cursor }),
       },
