@@ -5,15 +5,24 @@
 .stock-drawer {
   /* As much of it as is below the window, for when it is pulled up past its place. */
   --below: 3rem;
-  --tallest: calc(100dvh - min(3rem, 6dvh) + var(--below));
+  /* What stays free above it, and how much of that is the strip of other stocks. */
+  --above: min(3rem, 6dvh);
+  --ticker: 0rem;
+  --tallest: calc(100dvh - var(--above) + var(--below));
   max-height: var(--tallest);
   margin-bottom: calc(-1 * var(--below));
-  padding-bottom: var(--below);
   transform: translateY(var(--drawer-swipe-movement-y));
   transition: transform 400ms cubic-bezier(0.32, 0.72, 0, 1);
 }
+.stock-drawer[data-ticker] {
+  --ticker: 3.5rem;
+  --above: calc(env(safe-area-inset-top) + var(--ticker));
+}
+.stock-drawer-sheet {
+  padding-bottom: var(--below);
+}
 /* The outline that everything in the orbit skin has. */
-[data-skin="orbit"] .stock-drawer {
+[data-skin="orbit"] .stock-drawer-sheet {
   box-shadow: 0 0 0 2px var(--foreground);
 }
 /* All pages are as high, whatever is on them. */
@@ -26,7 +35,7 @@
 }
 .stock-drawer[data-starting-style],
 .stock-drawer[data-ending-style] {
-  transform: translateY(calc(100% - var(--below)));
+  transform: translateY(calc(100% - var(--below) + var(--ticker)));
 }
 
 .stock-drawer-backdrop {

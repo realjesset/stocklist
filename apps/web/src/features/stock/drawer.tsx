@@ -2,15 +2,16 @@ import "./drawer.css";
 import { Drawer } from "@base-ui/react/drawer";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useRouter } from "@tanstack/react-router";
 import { cn } from "cn";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { StockNews } from "@/features/news/stock-news";
 import { BLANK } from "@/lib/stocks/figures";
 import { useEver } from "@/lib/use-ever";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { getWatchlist, inOrder } from "@/lib/watchlist/store";
+import { getWatchlist, inOrder, useWatchlist } from "@/lib/watchlist/store";
 
 import { ShareButton, WatchButton } from "./actions";
 import { ChartChoice, RangeChoice } from "./controls";
@@ -21,6 +22,8 @@ import { StockPages } from "./pages";
 import { Incomplete } from "./parts";
 import { useStock } from "./stocks";
 import type { Holding } from "./stocks";
+import { Ticker } from "./ticker";
+import { useSheetSwap } from "./use-sheet-swap";
 import { useOpenStock, useView } from "./use-view";
 import { OPEN_STOCK_ID } from "./view";
 import type { View } from "./view";
@@ -80,7 +83,7 @@ const Body = ({
   );
 };
 
-/** On a phone on its side, a button that stays in view would take the place of the chart. */
+/** On a phone on its side, whatever stays in view would take the place of the chart. */
 const TALL = "(min-height: 30rem)";
 
 /** A stock in the drawer: the current one, or a neighbour that a swipe leads to. */
@@ -211,8 +214,24 @@ export const StockDrawer = () => {
     view: { stock },
   } = useView();
   const { close } = useOpenStock();
+  const router = useRouter();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { isOpen, order, shown } = usePages(stock);
+  const onSymbol = useCallback(
+    (next: string) => {
+      // Closed meanwhile, it stays closed.
+      if (router.latestLocation.search.stock !== undefined) {
+        onView({ stock: next });
+      }
+    },
+    [onView, router]
+  );
+  const { sheetRef, swapTo } = useSheetSwap({ isOpen, onSymbol, shown });
+
+  const { symbols } = useWatchlist();
+  const listed = useMemo(() => inOrder(symbols), [symbols]);
+  const isTall = useMediaQuery(TALL);
+  const hasTicker = isTall && listed.some((symbol) => symbol !== shown);
 
   // The page that had the focus is out of sight after a swipe.
   const readRef = useRef(stock);
@@ -241,30 +260,37 @@ export const StockDrawer = () => {
             // To the row of the stock that is open now: it may not be the one that was pressed.
             finalFocus={() => rowOf(shown) ?? true}
             data-paged={order.length > 1 ? "" : undefined}
-            className="stock-drawer flex w-full max-w-160 touch-none flex-col rounded-t-4xl bg-card text-card-foreground shadow-2xl outline-hidden"
+            data-ticker={hasTicker ? "" : undefined}
+            className="stock-drawer relative flex w-full max-w-160 touch-none flex-col outline-hidden"
           >
-            <span
-              aria-hidden="true"
-              className="mx-auto mt-2 mb-3 h-1.25 w-9 shrink-0 rounded-full bg-foreground/20"
-            />
-            {shown !== undefined && (
-              <StockPages
-                isOpen={isOpen}
-                order={order}
-                symbol={shown}
-                onSymbol={(next) => {
-                  onView({ stock: next });
-                }}
-              >
-                {(symbol, isCurrent) => (
-                  <Content
-                    headingRef={headingRef}
-                    isCurrent={isCurrent}
-                    symbol={symbol}
-                  />
-                )}
-              </StockPages>
+            {hasTicker && (
+              <Ticker current={shown} onSymbol={swapTo} symbols={listed} />
             )}
+            <div
+              ref={sheetRef}
+              className="stock-drawer-sheet relative flex min-h-0 flex-1 flex-col rounded-t-4xl bg-card text-card-foreground shadow-2xl"
+            >
+              <span
+                aria-hidden="true"
+                className="mx-auto mt-2 mb-3 h-1.25 w-9 shrink-0 rounded-full bg-foreground/20"
+              />
+              {shown !== undefined && (
+                <StockPages
+                  isOpen={isOpen}
+                  order={order}
+                  symbol={shown}
+                  onSymbol={onSymbol}
+                >
+                  {(symbol, isCurrent) => (
+                    <Content
+                      headingRef={headingRef}
+                      isCurrent={isCurrent}
+                      symbol={symbol}
+                    />
+                  )}
+                </StockPages>
+              )}
+            </div>
           </Drawer.Popup>
         </Drawer.Viewport>
       </Drawer.Portal>

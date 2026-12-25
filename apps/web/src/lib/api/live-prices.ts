@@ -234,10 +234,14 @@ export const useLivePrices = (symbols: readonly string[]) => {
 
 const NO_SYMBOLS: readonly string[] = [];
 
+/** The last trade heard of one stock, whoever follows it. */
+export const useLastTrade = (symbol: string) =>
+  useSyncExternalStore(subscribe, () => lastPrices.get(symbol));
+
 /** The last trade heard of one stock, which is only followed when it says so. */
 export const useLivePrice = (symbol: string, isFollowed: boolean) => {
   useFollowed(
     useMemo(() => (isFollowed ? [symbol] : NO_SYMBOLS), [isFollowed, symbol])
   );
-  return useSyncExternalStore(subscribe, () => lastPrices.get(symbol));
+  return useLastTrade(symbol);
 };

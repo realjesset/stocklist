@@ -1,8 +1,13 @@
 import { memo, useId, useMemo } from "react";
 
+import { useWide } from "@/lib/wide";
+
 import type { Day, Story } from "./feed";
 import { Stories } from "./stories";
 import { Headline, Summary } from "./story";
+
+/** On a phone, it is the end of a page about something else. */
+const MOST_ON_PHONE = 3;
 
 /** Whose it is and when it came out: the time today, and the day before that. */
 const sourceOf = ({ isToday, name }: Day, { link, time }: Story) =>
@@ -23,6 +28,7 @@ export const StockNews = memo(
     waits?: boolean;
   }) => {
     const heading = useId();
+    const wide = useWide();
     const symbols = useMemo(() => (waits ? [] : [symbol]), [symbol, waits]);
 
     return (
@@ -32,6 +38,7 @@ export const StockNews = memo(
         </h3>
         <Stories
           symbols={symbols}
+          most={wide ? undefined : MOST_ON_PHONE}
           empty={`A quiet week. Nothing about ${symbol} in the past seven days.`}
           className="py-2"
         >
