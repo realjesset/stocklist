@@ -15,15 +15,16 @@ import type { Category } from "@/lib/api/queries";
 import { showTier } from "@/lib/effects/quality";
 import { useAppliedTheme } from "@/lib/theme/store";
 import type { Mode } from "@/lib/theme/store";
-import { getWatchlist } from "@/lib/watchlist/store";
 
 import type { FlowProps } from "../flow";
 import { performanceOf, previewOf } from "../model";
 import { Arrow, Dock, Next } from "./controls";
 import { markUnable } from "./drawable";
 import { Stamp, Tickers, Top, Unready } from "./frame";
+import { dismissGuest, hostGuest } from "./guest";
 import { isOwnKey } from "./keys";
 import { dress, lookOf, vars } from "./looks";
+import { startIn } from "./start";
 import { useScene } from "./use-scene";
 
 const TITLE = "What are you interested in?";
@@ -83,10 +84,7 @@ const Carousel = ({ flow, mode }: { flow: FlowProps; mode: Mode }) => {
   } = flow;
   // Not its place in the list, which can change when that is fetched again. Back from the
   // stocks, it is where the last pick was made.
-  const [frontId, setFrontId] = useState(() => {
-    const last = getWatchlist().categories.at(-1);
-    return (categories.find(({ id }) => id === last) ?? categories[0])?.id;
-  });
+  const [frontId, setFrontId] = useState(() => startIn(categories));
   /** The category that was picked a moment ago, for as long as it stays in front. */
   const [cheered, setCheered] = useState<string>();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -257,6 +255,15 @@ const Carousel = ({ flow, mode }: { flow: FlowProps; mode: Mode }) => {
  */
 export const Orbit = (flow: FlowProps) => {
   const { mode } = useAppliedTheme();
+  const failed = flow.catalogue.status === "failed";
+
+  useEffect(hostGuest, []);
+  // There is no hero to become, and it would stand on what is said about that.
+  useEffect(() => {
+    if (failed) {
+      dismissGuest();
+    }
+  }, [failed]);
 
   return flow.catalogue.status === "ready" ? (
     <Carousel flow={flow} mode={mode} />

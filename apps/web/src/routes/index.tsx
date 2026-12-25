@@ -7,7 +7,8 @@ import { PhoneFrame } from "@/components/phone-frame";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { FLOWER } from "@/lib/theme/flower";
+import { OrbitHome } from "@/features/home/orbit";
+import { useAppliedTheme } from "@/lib/theme/store";
 
 /**
  * First screen for someone new. On a phone it is the name and one button. From `lg` up the
@@ -15,26 +16,12 @@ import { FLOWER } from "@/lib/theme/flower";
  *
  * On a window larger than a laptop's it all grows with the window (`data-scale-with-window` in
  * styles.css), so that it stays one picture on a big monitor and with the browser zoomed out.
- *
- * Both backgrounds are this page's own, not the app's: the glow in the classic skin and the
- * turning flower in the orbit one. The pages behind "Get started" get neither.
  */
-const GetStarted = () => (
+const ClassicHome = () => (
   <>
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden orbit:block"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        className="absolute -right-[18vmax] -bottom-[24vmax] size-[78vmax] animate-spin fill-[#ff8a5c] [animation-duration:90s] motion-reduce:animate-none dark:fill-[#8f3d1c]"
-      >
-        <path d={FLOWER} />
-      </svg>
-    </div>
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(64rem_40rem_at_92%_112%,var(--accent),transparent_70%)] orbit:hidden"
+      className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(64rem_40rem_at_92%_112%,var(--accent),transparent_70%)]"
     />
     {/* Below `lg` the bottom padding is deeper than the switcher is tall, so that on a short
         screen the page can be scrolled until the button is clear of it. */}
@@ -45,8 +32,8 @@ const GetStarted = () => (
       <Card className="mx-auto w-full max-w-sm max-lg:overflow-visible max-lg:border-0! max-lg:bg-transparent max-lg:ring-0 lg:mx-0 lg:max-w-md lg:shadow-xl lg:[--card-spacing:--spacing(10)]">
         <CardContent className="flex flex-col items-center gap-8 text-center lg:items-start lg:text-left">
           <div className="flex flex-col gap-3">
-            <h1 className="font-heading text-[min(3rem,12.5vw)] leading-none font-semibold tracking-tight orbit:font-extrabold">
-              Slopwatch
+            <h1 className="font-heading text-[min(3rem,12.5vw)] leading-none font-semibold tracking-tight">
+              StockSlop
             </h1>
             <p className="text-lg text-balance text-muted-foreground">
               Build a watchlist and follow the markets you care about.
@@ -76,10 +63,17 @@ const GetStarted = () => (
       {/* Blank until there is a screen of the app to show in it.
           On a window too narrow to leave room beside it for the switcher, it stops above it. */}
       <PhoneFrame
-        label="Preview of Slopwatch on a phone"
+        label="Preview of StockSlop on a phone"
         className="hidden h-[min(44rem,calc(100svh-10rem))] lg:block min-[82rem]:h-[min(44rem,calc(100svh-6rem))]"
       />
     </main>
+  </>
+);
+
+/** The first page, in the design of the skin that is on. */
+const GetStarted = () => (
+  <>
+    {useAppliedTheme().skin === "orbit" ? <OrbitHome /> : <ClassicHome />}
     <ThemeSwitcher />
   </>
 );

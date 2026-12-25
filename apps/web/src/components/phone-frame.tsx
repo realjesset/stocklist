@@ -8,6 +8,8 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 
 interface PhoneFrameProps {
+  /** Behind all of the screen, its clock too. */
+  backdrop?: ReactNode;
   /** The app screen shown inside the phone. */
   children?: ReactNode;
   className?: string;
@@ -21,7 +23,12 @@ interface PhoneFrameProps {
  * both skins.
  * With nothing on its screen it is decoration, and is kept from screen readers.
  */
-const PhoneFrame = ({ children, className, label }: PhoneFrameProps) => (
+const PhoneFrame = ({
+  backdrop,
+  children,
+  className,
+  label,
+}: PhoneFrameProps) => (
   <figure
     aria-label={label}
     aria-hidden={
@@ -44,7 +51,8 @@ const PhoneFrame = ({ children, className, label }: PhoneFrameProps) => (
       className="absolute top-[28%] -right-0.75 h-[12%] w-1 rounded-r-sm bg-device"
     />
     <div className="relative size-full rounded-[13%/6%] bg-device p-[3%] shadow-2xl ring-1 ring-foreground/15">
-      <div className="@container relative flex size-full flex-col overflow-hidden rounded-[11%/5%] bg-background text-foreground">
+      <div className="@container relative isolate flex size-full flex-col overflow-clip rounded-[11%/5%] bg-background text-foreground">
+        {backdrop}
         {/* Sized by the screen's width, like the cutout beside it: 14px text and 16px icons
             on the full-size phone, and smaller with it on a short window. */}
         <div

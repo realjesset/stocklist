@@ -1,0 +1,207 @@
+import "@/features/watchlist/tide/tide.css";
+import "./home.css";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useRouter } from "@tanstack/react-router";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { MouseEvent } from "react";
+
+import { useUnable } from "@/features/getting-started/orbit/drawable";
+import {
+  bringGuest,
+  dismissGuest,
+} from "@/features/getting-started/orbit/guest";
+import { warmScene } from "@/features/getting-started/orbit/load-scene";
+import { lookOf, vars } from "@/features/getting-started/orbit/looks";
+import { startIn } from "@/features/getting-started/orbit/start";
+import { categoriesQuery } from "@/lib/api/queries";
+import { getTier, showTier } from "@/lib/effects/quality";
+import { isCalm } from "@/lib/motion";
+import { FLOWER } from "@/lib/theme/flower";
+import { useAppliedTheme } from "@/lib/theme/store";
+import { useWide } from "@/lib/wide";
+
+import { leaveHome } from "./leave";
+import { TryPhone } from "./phone";
+import { Sea } from "./sea";
+import { useBuddy } from "./use-buddy";
+
+const NAME = "StockSlop";
+const NEXT = {
+  params: { step: "categories" },
+  to: "/getting-started/$step",
+} as const;
+/** Someone new starts with the robot. Used until the categories are known. */
+const FIRST = "ai";
+/** The longest that the next page is waited for, in milliseconds. It can load by itself too. */
+const PATIENCE = 2500;
+
+const wait = async (ms: number) => {
+  // oxlint-disable-next-line promise/avoid-new
+  await new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+};
+
+const isPlain = ({ altKey, button, ctrlKey, metaKey, shiftKey }: MouseEvent) =>
+  button === 0 && !altKey && !ctrlKey && !metaKey && !shiftKey;
+
+/**
+ * The first page in the orbit skin: the app's name afloat on the water that its watchlist is
+ * drawn with. The phone shows that watchlist, and its waterline goes on across the page.
+ */
+export const OrbitHome = () => {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { mode } = useAppliedTheme();
+  const wide = useWide();
+  const unable = useUnable(true);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const leaving = useRef(false);
+  const [water, setWater] = useState<number>();
+  const [start, setStart] = useState(FIRST);
+  const { buddyRef, canvasRef } = useBuddy(!unable);
+
+  // Before the first paint: the stylesheet goes by the tier.
+  useLayoutEffect(showTier, []);
+  useEffect(
+    () => () => {
+      leaving.current = false;
+    },
+    []
+  );
+
+  /** It goes along to the carousel if it is what that opens on, and under water if not. */
+  const sendOff = (id: string) => {
+    const guest =
+      id === FIRST && getTier() === "high"
+        ? buddyRef.current?.launch()
+        : undefined;
+    if (guest) {
+      bringGuest(guest);
+      return "launch";
+    }
+    buddyRef.current?.dive();
+    return "dive";
+  };
+
+  const go = async (root: HTMLElement, id: string) => {
+    const ready = Promise.allSettled([
+      router.preloadRoute(NEXT),
+      queryClient.query(categoriesQuery),
+      warmScene(),
+    ]);
+    await leaveHome(root, sendOff(id));
+    await Promise.race([ready, wait(PATIENCE)]);
+    // Gone elsewhere in the meantime, or to the other skin.
+    if (leaving.current && root.isConnected) {
+      await router.navigate(NEXT);
+    } else {
+      dismissGuest();
+    }
+  };
+
+  const onStart = (event: MouseEvent) => {
+    const root = rootRef.current;
+    if (!root || !isPlain(event)) {
+      return;
+    }
+    if (leaving.current) {
+      event.preventDefault();
+      return;
+    }
+    // The classic skin follows where the carousel cannot be drawn, and has other colours.
+    if (unable || isCalm()) {
+      return;
+    }
+    event.preventDefault();
+    leaving.current = true;
+    const known = queryClient.getQueryData(categoriesQuery.queryKey);
+    const id = (known && startIn(known)) ?? FIRST;
+    setStart(id);
+    void go(root, id);
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      data-scale-with-window=""
+      data-water=""
+      style={vars({
+        "--next": lookOf(start, mode).page,
+        ...(wide && water !== undefined ? { "--water": `${water}px` } : {}),
+      })}
+      className="home"
+    >
+      {!unable && (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="home-buddy touch-pan-y touch-pinch-zoom"
+        />
+      )}
+      <Sea />
+      <span data-exit="spot" aria-hidden="true" className="home-spot" />
+      <main className="home-screen">
+        <h1 className="home-name font-heading font-extrabold tracking-tight">
+          <span className="sr-only">{NAME}</span>
+          <span aria-hidden="true">
+            {Array.from(NAME, (letter, index) => (
+              <span
+                key={index}
+                data-exit="letter"
+                style={vars({ "--at": index })}
+                className="home-letter"
+              >
+                <span>
+                  <span>{letter}</span>
+                </span>
+              </span>
+            ))}
+          </span>
+        </h1>
+        <div data-exit="words" className="home-words">
+          <p className="text-lg text-balance lg:text-xl">
+            Build a watchlist and follow the markets you care about.
+          </p>
+          <Link
+            {...NEXT}
+            // The switcher's tutorial scrolls the page to keep its note off it.
+            data-keep-clear=""
+            // Not on intent: a tap gives no warning, and would wait for the next page's code.
+            preload="viewport"
+            onClick={onStart}
+            className="home-start flex h-15 items-center justify-center gap-2 rounded-full px-7 font-heading text-xl font-extrabold whitespace-nowrap"
+          >
+            Get started
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              strokeWidth={3}
+              className="size-6"
+            />
+          </Link>
+        </div>
+        {wide && (
+          <TryPhone
+            className="home-place h-[min(44rem,calc(100svh-10rem))] min-[82rem]:h-[min(44rem,calc(100svh-6rem))]"
+            onNudge={() => {
+              buddyRef.current?.nudge();
+            }}
+            onWater={setWater}
+          />
+        )}
+      </main>
+      <div aria-hidden="true" className="pointer-events-none">
+        <svg viewBox="0 0 24 24" data-exit="flood" className="home-flood">
+          <path d={FLOWER} />
+        </svg>
+        <div data-exit="cover" className="home-cover">
+          <svg viewBox="0 0 24 24">
+            <path d={FLOWER} />
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+};
