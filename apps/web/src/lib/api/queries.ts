@@ -1,8 +1,10 @@
 import { infiniteQueryOptions, keepPreviousData } from "@tanstack/react-query";
+import type { QueryKey } from "@tanstack/react-query";
 import type { GetData } from "treaty-query";
 
 import { helpers } from "./client";
 import type { client } from "./client";
+import { queryClient } from "./query-client";
 
 /*
  * Everything the app reads from the API: one entry per endpoint, with how long its answer stays
@@ -29,6 +31,7 @@ const MINUTE_MS = 60_000;
 export type Category = GetData<typeof client.api.categories.get>[number];
 export type Stock = GetData<typeof client.api.stocks.get>["stocks"][number];
 export type Snapshot = GetData<typeof client.api.snapshots.get>[number];
+type StockPage = GetData<typeof client.api.stocks.get>;
 type History = GetData<typeof client.api.history.get>;
 /** How far back a chart goes. */
 export type Range = History["range"];
@@ -38,6 +41,49 @@ export type Bar = StockHistory["bars"][number];
 
 /** Sorted, so that the same symbols in another order are the same request. */
 const joined = (symbols: readonly string[]) => symbols.toSorted().join(",");
+
+/** The key that every answer of a route starts with: the last part is what was asked for. */
+const routeOf = ({ queryKey }: { queryKey: QueryKey }) => queryKey.slice(0, -1);
+
+const ROUTES = {
+  history: routeOf(
+    helpers.api.history.get.queryOptions({
+      query: { range: "1D", symbols: "" },
+    })
+  ),
+  snapshots: routeOf(
+    helpers.api.snapshots.get.queryOptions({ query: { symbols: "" } })
+  ),
+  stocks: routeOf(helpers.api.stocks.get.queryOptions()),
+};
+
+/**
+ * What a route has said of these symbols in answers for others, the latest of each. It stands in
+ * until their own answer is here: one stock more on the watchlist, or one opened from the search,
+ * does not start from nothing. It can lack some of them.
+ */
+const knownOf = <Answer, Item extends { symbol: string }>(
+  answers: readonly [QueryKey, Answer | undefined][],
+  itemsIn: (answer: Answer) => readonly Item[],
+  symbols: readonly string[]
+) => {
+  const wanted = new Set(symbols);
+  const known = new Map<string, Item>();
+  const byAge = answers
+    .map(([key, answer]) => ({
+      answer,
+      at: queryClient.getQueryState(key)?.dataUpdatedAt ?? 0,
+    }))
+    .toSorted((a, b) => a.at - b.at);
+  for (const { answer } of byAge) {
+    for (const item of answer === undefined ? [] : itemsIn(answer)) {
+      if (wanted.has(item.symbol)) {
+        known.set(item.symbol, item);
+      }
+    }
+  }
+  return known.size === 0 ? undefined : [...known.values()];
+};
 
 /** The categories in the order to show them, each with its stocks. The lists change once a day. */
 export const categoriesQuery = helpers.api.categories.get.queryOptions(
@@ -58,8 +104,30 @@ export const stocksBySymbolsQuery = (symbols: readonly string[]) =>
     { query: { limit: 200, symbols: joined(symbols) } },
     {
       enabled: symbols.length > 0,
-      placeholderData: keepPreviousData,
+      placeholderData: () => {
+        const known = knownOf(
+          queryClient.getQueriesData<StockPage>({ queryKey: ROUTES.stocks }),
+          ({ stocks }) => stocks,
+          symbols
+        );
+        return known && { stocks: known, total: known.length };
+      },
       staleTime: 60 * MINUTE_MS,
+    }
+  );
+
+/** The most results of a search: whoever does not find it among these types on. */
+const MOST_RESULTS = 50;
+
+/** The stocks that fit the text, the best at the top: the API puts them in order. */
+export const searchQuery = (text: string) =>
+  helpers.api.stocks.get.queryOptions(
+    { query: { limit: MOST_RESULTS, q: text } },
+    {
+      enabled: text !== "",
+      // The list stays while the next one is on its way, and does not flicker with every letter.
+      placeholderData: keepPreviousData,
+      staleTime: 15 * MINUTE_MS,
     }
   );
 
@@ -70,8 +138,14 @@ export const snapshotsQuery = (symbols: readonly string[]) =>
     {
       enabled: symbols.length > 0,
       staleTime: MINUTE_MS,
-      // For other symbols, the answer from before stays until the new one is here.
-      placeholderData: keepPreviousData,
+      placeholderData: () =>
+        knownOf(
+          queryClient.getQueriesData<Snapshot[]>({
+            queryKey: ROUTES.snapshots,
+          }),
+          (answer) => answer,
+          symbols
+        ),
       // Until there is a first answer, trying again is up to the page.
       refetchInterval: ({ state }) =>
         state.data === undefined && state.status === "error"
@@ -82,7 +156,7 @@ export const snapshotsQuery = (symbols: readonly string[]) =>
 
 /**
  * The bars for the charts of up to 200 stocks. They end about 15 minutes ago. The more stocks, the
- * slower: a long list asks for a few at a time, as `features/watchlist/holdings.ts` does.
+ * slower: a long list asks for a few at a time, as `features/stock/stocks.ts` does.
  */
 export const historyQuery = (symbols: readonly string[], range: Range) =>
   helpers.api.history.get.queryOptions(
@@ -96,6 +170,19 @@ export const historyQuery = (symbols: readonly string[], range: Range) =>
           : 5 * MINUTE_MS,
     }
   );
+
+/** The bars of that range that came with other symbols, for as long as their own are not here. */
+export const knownHistory = (
+  symbols: readonly string[],
+  range: Range
+): History | undefined => {
+  const stocks = knownOf(
+    queryClient.getQueriesData<History>({ queryKey: ROUTES.history }),
+    (answer) => (answer.range === range ? answer.stocks : []),
+    symbols
+  );
+  return stocks && { range, stocks };
+};
 
 /** The past week's news about up to 200 stocks, newest first and page after page. */
 export const newsQuery = (symbols: readonly string[]) => {
@@ -112,9 +199,9 @@ export const newsQuery = (symbols: readonly string[]) => {
   return infiniteQueryOptions({
     queryKey: [...queryKey, "pages"],
     initialPageParam: "",
-    queryFn: async ({ client: queryClient, meta, pageParam, signal }) =>
+    queryFn: async ({ client: cache, meta, pageParam, signal }) =>
       await pageFrom(pageParam).queryFn({
-        client: queryClient,
+        client: cache,
         meta,
         queryKey,
         signal,

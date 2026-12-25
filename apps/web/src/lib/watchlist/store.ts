@@ -1,14 +1,15 @@
 import { useSyncExternalStore } from "react";
 
+import { isSymbol } from "@/lib/stocks/symbol";
+
 /*
  * What the person picked while getting started, kept in localStorage so that it is still there
  * after a reload and can be read before the first render. Every tap is saved as it is made.
  *
  * Anything that asks the API for these symbols reads them here: `getWatchlist().symbols` and
- * `subscribeWatchlist` outside React, `useWatchlist` inside it. One request takes at most
- * 200 symbols, and the API's provider streams 30 live at once, for everyone together. The store
- * holds however many were picked, and never drops one because the catalogue does not list it: a
- * failed answer would otherwise delete picks.
+ * `subscribeWatchlist` outside React, `useWatchlist` inside it. The API's provider streams 30
+ * live at once, for everyone together. The store never drops a symbol because the catalogue does
+ * not list it: a failed answer would otherwise delete picks.
  */
 
 export interface Watchlist {
@@ -23,9 +24,8 @@ export interface Watchlist {
 // The version is in the key: another shape gets another key, and leaves this one alone.
 const STORAGE_KEY = "stocklist-watchlist:v1";
 
-// The API's own pattern (apps/api/src/modules/market/model.ts): one symbol outside it fails a
-// whole request.
-const SYMBOL = /^[A-Z0-9][A-Z0-9./-]{0,14}$/u;
+/** What one request to the API takes. */
+const MOST_SYMBOLS = 200;
 
 const EMPTY: Watchlist = { categories: [], done: false, symbols: [] };
 
@@ -51,7 +51,7 @@ const parse = (raw: string | null): Watchlist => {
     return {
       categories: strings(fields.get("categories"), (id) => id !== ""),
       done: fields.get("done") === true,
-      symbols: strings(fields.get("symbols"), (symbol) => SYMBOL.test(symbol)),
+      symbols: strings(fields.get("symbols"), isSymbol),
     };
   } catch {
     return EMPTY;
@@ -156,16 +156,28 @@ export const toggleCategory = (id: string) => {
   });
 };
 
-/** Puts the symbol first, or takes it off. */
+/** No more can be put on it. */
+export const isFull = (symbols: readonly string[]) =>
+  symbols.length >= MOST_SYMBOLS;
+
+/**
+ * Puts the symbol first, unless the watchlist is full, or takes it off. Returns whether it is on
+ * the watchlist now.
+ */
 export const toggleSymbol = (symbol: string) => {
   refresh();
   const { symbols } = state;
+  const isOn = symbols.includes(symbol);
+  if (!isOn && isFull(symbols)) {
+    return false;
+  }
   save({
     ...state,
-    symbols: symbols.includes(symbol)
+    symbols: isOn
       ? symbols.filter((held) => held !== symbol)
       : [symbol, ...symbols],
   });
+  return !isOn;
 };
 
 /** Finished or skipped: either way, what was picked stays. */

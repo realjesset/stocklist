@@ -15,7 +15,7 @@ export const usePrices = (symbols: readonly string[]) => {
   const settled = isLoadingError || (data !== undefined && !isPlaceholderData);
   const prices = useMemo(() => {
     const known = new Map(data?.map((snapshot) => [snapshot.symbol, snapshot]));
-    // By what is asked for: an answer that was kept from before can hold other symbols too.
+    // By what is asked for: what stands in for an answer can lack some of the symbols.
     return new Map(
       symbols.flatMap((symbol): [string, Snapshot | null][] => {
         const snapshot = known.get(symbol);

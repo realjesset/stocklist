@@ -6,10 +6,11 @@ import type { Range } from "@/lib/api/queries";
 import { toneOf } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 
-import { merge } from "../chart";
-import type { Point } from "../figures";
-import type { ChartKind } from "../view";
 import { WITHIN_A_DAY, priceLines, readingOf, timeLabels } from "./axes";
+import { merge } from "./chart";
+import type { Point } from "./figures";
+import { OPEN_CHART_ID } from "./view";
+import type { ChartKind } from "./view";
 
 /*
  * One stock's chart with prices up the side and times along the bottom. The drawing is on a
@@ -20,12 +21,16 @@ import { WITHIN_A_DAY, priceLines, readingOf, timeLabels } from "./axes";
 const SIZE = 100;
 /** Kept free above and below the prices. */
 const EDGE = 6;
-/** The most candles a large chart keeps apart. */
-const MOST = 96;
-/** A label that starts further along than this would run out of the chart. */
-const LAST_LABEL = 93;
-/** Or, where the place of the times is named at the end of the line, into that. */
-const LAST_LABEL_BEFORE_PLACE = 88;
+
+/**
+ * What there is room for in a pane beside the list, and in a drawer on a phone. `candles` and
+ * `labels` are the most of each. A label that starts further along than `lastLabel` would run out
+ * of the chart, or into the place of the times where that is named beside them.
+ */
+const ROOM = {
+  narrow: { candles: 48, labels: 4, lastLabel: 86, lastLabelBeforePlace: 74 },
+  wide: { candles: 96, labels: 7, lastLabel: 93, lastLabelBeforePlace: 88 },
+};
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -44,9 +49,10 @@ interface Geometry {
 const geometryOf = (
   bars: readonly Point[],
   kind: ChartKind,
-  base: number | null
+  base: number | null,
+  candles: number
 ): Geometry => {
-  const points = kind === "candles" ? merge(bars, MOST) : bars;
+  const points = kind === "candles" ? merge(bars, candles) : bars;
   const count = points.length;
   const along = base === null ? [] : [base];
   const low = Math.min(
@@ -166,7 +172,7 @@ const Reading = ({
     <p
       // Moved by as much of its own width as it is across: it ends where the chart does.
       style={{ left: `${left}%`, transform: `translateX(-${left}%)` }}
-      className="pointer-events-none absolute bottom-1 flex gap-3 rounded-md bg-foreground px-2.5 py-1 text-sm whitespace-nowrap text-background tabular-nums"
+      className="pointer-events-none absolute bottom-1 flex w-max max-w-full flex-wrap gap-x-3 rounded-md bg-foreground px-2.5 py-1 text-xs whitespace-nowrap text-background tabular-nums lg:text-sm"
     >
       <span className="opacity-70">{when}</span>
       {figures.map(({ name, text }) => (
@@ -186,6 +192,7 @@ export const LargeChart = ({
   kind,
   move,
   range,
+  room,
 }: {
   bars: readonly Point[];
   /** The price the change is counted from, drawn as a dashed line. */
@@ -194,10 +201,12 @@ export const LargeChart = ({
   kind: ChartKind;
   move: Move;
   range: Range;
+  room: keyof typeof ROOM;
 }) => {
+  const most = ROOM[room];
   const geometry = useMemo(
-    () => geometryOf(bars, kind, base),
-    [bars, base, kind]
+    () => geometryOf(bars, kind, base, most.candles),
+    [bars, base, kind, most]
   );
   const { lines, points, startX, x, y } = geometry;
   const [pointed, setPointed] = useState<number | null>(null);
@@ -206,10 +215,10 @@ export const LargeChart = ({
   const at = pointed !== null && pointed <= last ? pointed : null;
   const shown = points[at ?? last];
   const named = WITHIN_A_DAY.includes(range);
-  const lastLabel = named ? LAST_LABEL_BEFORE_PLACE : LAST_LABEL;
+  const lastLabel = named ? most.lastLabelBeforePlace : most.lastLabel;
   const labels = useMemo(
-    () => timeLabels(points, range),
-    [points, range]
+    () => timeLabels(points, range, most.labels),
+    [most, points, range]
   ).filter(({ start }) => startX(start) <= lastLabel);
 
   const onPoint = ({
@@ -228,7 +237,7 @@ export const LargeChart = ({
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
-      <div className="relative mr-16 h-9 shrink-0">
+      <div className="relative h-11 shrink-0 max-[22.5rem]:h-15 lg:mr-16 lg:h-9">
         {at !== null && shown && (
           <Reading bar={shown} kind={kind} left={x(at)} range={range} />
         )}
@@ -279,7 +288,9 @@ export const LargeChart = ({
             />
           )}
           {/* Unseen, over all of it: the pointer reads a point by being there, the keyboard by the arrow keys. */}
+          {/* A finger reads along the chart, and still scrolls the page or the drawer up and down. */}
           <input
+            id={OPEN_CHART_ID}
             type="range"
             min={0}
             max={last}
@@ -304,7 +315,9 @@ export const LargeChart = ({
             onBlur={() => {
               setPointed(null);
             }}
-            className="absolute inset-0 m-0 size-full cursor-crosshair touch-none opacity-0"
+            // Whoever comes to it from further down gets to see the price above it too. With more than
+            // there is above it, the page would move as well.
+            className="absolute inset-0 m-0 size-full cursor-crosshair touch-pan-y scroll-mt-48 opacity-0"
           />
         </div>
         <div

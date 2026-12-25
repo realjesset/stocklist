@@ -1,17 +1,6 @@
 import { cn } from "cn";
 
-import type { Move } from "@/lib/stocks/figures";
-
-/* What the page says, on a window of any size. */
-
-const HEADLINES: Record<Move["dir"], string> = {
-  down: "Your watchlist is down",
-  flat: "Your watchlist is flat",
-  up: "Your watchlist is up",
-};
-
-export const headlineOf = (overall: Move | undefined) =>
-  overall ? HEADLINES[overall.dir] : "Your watchlist";
+/* What a chart says of itself, large or small. */
 
 /** In place of a chart that is on its way. It shows only if the wait is longer than a moment. */
 export const ChartWait = ({ className }: { className?: string }) => (

@@ -22,6 +22,7 @@ export interface Story {
 }
 
 export interface Day {
+  isToday: boolean;
   name: string;
   stories: readonly Story[];
 }
@@ -33,12 +34,14 @@ const weekday = new Intl.DateTimeFormat("en-US", {
   weekday: "long",
 });
 
+const TODAY = "Today";
+
 const nameOf = (date: Date) => {
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
   if (date.toDateString() === today.toDateString()) {
-    return "Today";
+    return TODAY;
   }
   return date.toDateString() === yesterday.toDateString()
     ? "Yesterday"
@@ -80,7 +83,11 @@ const daysOf = (
     });
     days.set(name, stories);
   }
-  return [...days].map(([name, stories]) => ({ name, stories }));
+  return [...days].map(([name, stories]) => ({
+    isToday: name === TODAY,
+    name,
+    stories,
+  }));
 };
 
 /** Starts the request before the page is there. It reads the same entry, and shows a failure. */

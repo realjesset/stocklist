@@ -17,6 +17,24 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
     ],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            // What most pages share is one file. By itself it would be many small ones, and a
+            // browser asks an HTTP/1.1 server for six at a time. What only two share stays by
+            // itself: the first page would load the search with it.
+            groups: [
+              {
+                minShareCount: 3,
+                name: "shared",
+                test: /\/apps\/web\/src\/.+\.tsx?$/u,
+              },
+            ],
+          },
+        },
+      },
+    },
     // Resolves the `@/*` alias from tsconfig.json `paths`.
     resolve: { tsconfigPaths: true },
     // The browser calls the API on the web origin; dev and preview forward it to the API server.

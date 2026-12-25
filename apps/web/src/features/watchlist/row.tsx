@@ -3,12 +3,15 @@ import { memo } from "react";
 import type { ComponentProps, KeyboardEvent } from "react";
 
 import { StockLogo } from "@/components/stock-logo";
+import { useFigures } from "@/features/stock/figures";
+import type { Holding } from "@/features/stock/stocks";
+import { OPEN_CHART_ID, OPEN_STOCK_ID } from "@/features/stock/view";
+import type { ChartKind } from "@/features/stock/view";
 import { useEver } from "@/lib/use-ever";
 
-import { useFigures } from "../figures";
-import type { Holding, Holdings } from "../holdings";
-import { PriceAndMove, SmallChart } from "../row-parts";
-import type { ChartKind } from "../view";
+import type { Holdings } from "./holdings";
+import { PriceAndMove, SmallChart } from "./row-parts";
+import { Skip } from "./skip";
 
 /** Up and down go to the row above or below and choose it, as in any list of choices. */
 const onArrows = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -101,11 +104,20 @@ export const Row = memo(
         ref={observe}
         data-row={content.symbol}
         className={cn(
-          "min-h-16 transition-opacity duration-200 [contain-intrinsic-size:auto_4rem] [content-visibility:auto] motion-reduce:transition-none",
+          "relative min-h-16 transition-opacity duration-200 [contain-intrinsic-size:auto_4rem] [content-visibility:auto] motion-reduce:transition-none",
           stale && "opacity-50"
         )}
       >
         {drawn ? <RowContent {...content} near={near} /> : content.symbol}
+        {drawn && content.chosen && (
+          <Skip
+            to={OPEN_CHART_ID}
+            or={OPEN_STOCK_ID}
+            className="focus-visible:absolute focus-visible:top-3 focus-visible:right-3"
+          >
+            Skip to the chart
+          </Skip>
+        )}
       </li>
     );
   }

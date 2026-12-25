@@ -4,6 +4,7 @@ import type { Bar } from "@/lib/api/queries";
 import { toneOf } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 
+import type { Point } from "./figures";
 import type { ChartKind } from "./view";
 
 /*
@@ -87,7 +88,10 @@ const Line = ({ bars, move }: { bars: readonly Bar[]; move: Move }) => {
 };
 
 /** Puts neighbours together until there are few enough to tell apart. */
-export const merge = (bars: readonly Bar[], most: number): readonly Bar[] => {
+export const merge = (
+  bars: readonly Point[],
+  most: number
+): readonly Point[] => {
   const size = Math.ceil(bars.length / most);
   if (size <= 1) {
     return bars;
@@ -97,13 +101,18 @@ export const merge = (bars: readonly Bar[], most: number): readonly Bar[] => {
       return [];
     }
     const group = bars.slice(index, index + size);
+    const last = group.at(-1);
+    if (last === undefined || last === first) {
+      return [first];
+    }
     return [
       {
-        close: group.at(-1)?.close ?? first.close,
+        close: last.close,
         high: Math.max(...group.map(({ high }) => high)),
         low: Math.min(...group.map(({ low }) => low)),
         open: first.open,
         time: first.time,
+        until: last.time,
       },
     ];
   });

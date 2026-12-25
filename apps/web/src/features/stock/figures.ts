@@ -6,7 +6,7 @@ import { changeOf, toMove } from "@/lib/stocks/figures";
 import type { Move } from "@/lib/stocks/figures";
 import { useEver } from "@/lib/use-ever";
 
-import type { Holding } from "./holdings";
+import type { Holding } from "./stocks";
 
 /* What a stock's row and its large chart show, up to the last trade. */
 
@@ -19,6 +19,8 @@ const dayOf = (time: number) => newYorkDate.format(time);
 /** A bar, or the last trade at the end of them. */
 export interface Point extends Bar {
   isLastTrade?: boolean;
+  /** For several bars put together: when the last of them begins. */
+  until?: number;
 }
 
 type Asked = Pick<

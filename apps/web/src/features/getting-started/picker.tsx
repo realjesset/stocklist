@@ -11,6 +11,7 @@ import { flushSync } from "react-dom";
 import { useAppliedTheme } from "@/lib/theme/store";
 import {
   getWatchlist,
+  isFull,
   toggleCategory,
   toggleSymbol,
   useWatchlist,
@@ -259,6 +260,11 @@ export const Picker = ({
   return (
     <div ref={rootRef}>
       {orbit ? <OrbitStep {...flow} /> : <Classic {...flow} />}
+      {isFull(picked) && (
+        <output className="fixed inset-x-4 top-[calc(0.75rem+env(safe-area-inset-top))] z-60 mx-auto w-fit rounded-lg bg-foreground px-4 py-2 text-center text-sm text-background shadow-lg">
+          Your watchlist is full. Take a stock off to add another.
+        </output>
+      )}
     </div>
   );
 };
