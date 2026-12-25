@@ -225,8 +225,8 @@ export const LargeChart = ({
 
   return (
     <div className={cn("@container flex min-h-0 flex-col", className)}>
-      {/* By the width of the chart: on the first page, a phone is drawn in a large window. */}
-      <div className="relative h-11 shrink-0 @max-xs:h-15 lg:@sm:mr-16 lg:@sm:h-9">
+      {/* In a large window by the chart's own width: the first page has a phone drawn in one. */}
+      <div className="relative h-11 shrink-0 max-[22.5rem]:h-15 lg:@max-xs:h-15 lg:@sm:mr-16 lg:@sm:h-9">
         {at !== null && shown && (
           <Reading bar={shown} kind={kind} left={x(at)} range={range} />
         )}

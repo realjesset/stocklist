@@ -70,9 +70,6 @@
   .phone-sheet,
   .phone-dim,
   .phone-screen,
-  .phone-screen {
-    animation: phone-appear 300ms ease-out;
-  }
   .phone-hint {
     animation: none;
     transition: none;
