@@ -24,9 +24,10 @@ import { Bar, Wave } from "@/components/waiting";
 import type { Stock } from "@/lib/api/queries";
 import { isFull, toggleSymbol, useWatchlist } from "@/lib/watchlist/store";
 
+import { SEARCH_FIELD_ID } from "./field";
 import { Key } from "./key";
 import { useResults } from "./results";
-import { MOD, SEARCH_FIELD_ID } from "./shortcut";
+import { MOD } from "./shortcut";
 import { useSuggestions } from "./suggestions";
 import type { Group } from "./suggestions";
 
