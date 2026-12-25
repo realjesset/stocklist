@@ -1,7 +1,7 @@
 import { Spring } from "@/lib/spring";
 
 import { GIVE, OPEN, giveWay, isFarEnough } from "./gesture";
-import { buzz, getLook, isCalm } from "./look";
+import { SNAP, buzz, getLook, isCalm } from "./look";
 import type { Loop } from "./loop";
 
 /** Springs are worked out in steps no longer than this: stiff ones fly apart in long ones. */
@@ -49,6 +49,17 @@ const advance = (spring: Spring, seconds: number) => {
   }
 };
 
+/** Where a card is. At rest it has no transform, and so no layer of its own. */
+const placeOf = (gap: number) => {
+  if (gap === 0) {
+    return "";
+  }
+  // The row cuts off what is outside it, so to the right the card is squashed against its side.
+  return gap < 0
+    ? `scaleX(${1 + gap * SQUASH})`
+    : `translate3d(${-gap}px, 0, 0)`;
+};
+
 /** A row as it is on the page: where its card is, and what that shows of the button behind it. */
 export class SwipeRow {
   readonly element: HTMLElement;
@@ -60,7 +71,7 @@ export class SwipeRow {
   /** Letting go would remove it. */
   isFar = false;
   /** How open the button's mouth is: 1 for all the way. */
-  readonly mouth: Spring;
+  private readonly mouth: Spring;
   /** Of the card, with 1 for open. */
   private readonly place: Spring;
   private isMoving = false;
@@ -77,6 +88,32 @@ export class SwipeRow {
       look.place.stiffness,
       look.place.damping
     );
+  }
+
+  get mouthOpen() {
+    return this.mouth.value;
+  }
+
+  /** Puts the card and the mouth there at once. */
+  rest(gap: number, mouth: number) {
+    this.gap = gap;
+    this.place.jump(gap / OPEN);
+    this.mouth.jump(mouth);
+    this.paint();
+  }
+
+  /** Opens the mouth all the way. */
+  gape() {
+    this.mouth.target = 1;
+    this.play();
+  }
+
+  /** Shuts the mouth on what is in it. */
+  snapShut() {
+    this.mouth.target = 0;
+    this.mouth.stiffness *= SNAP.stiffness;
+    this.mouth.damping *= SNAP.damping;
+    this.play();
   }
 
   /** The finger has it from here. */
@@ -147,11 +184,7 @@ export class SwipeRow {
     const open = this.mouth.value;
     const shown = share(gap / OPEN);
     const parted = share(open / 0.2);
-    // The row cuts off what is outside it, so to the right the card is squashed against its side.
-    card.style.transform =
-      this.gap < 0
-        ? `scaleX(${1 + this.gap * SQUASH})`
-        : `translate3d(${-gap}px, 0, 0)`;
+    card.style.transform = placeOf(this.gap);
     tray.style.opacity = String(share(gap / 20));
     hot.style.opacity = String(share(open));
     // In the middle of what the card has left free, and never wider than that.

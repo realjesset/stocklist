@@ -13,6 +13,8 @@ import type { SwipeList } from "./list";
 import { getRemoved, removeStock, takeBack } from "./removed";
 
 const NONE: ReadonlySet<string> = new Set();
+/** By then the page knows by itself which rows are near the window. */
+const RETURNED_MS = 1000;
 
 /** Lets the rows of a list be swiped off the watchlist, and brings them back. */
 export const useSwipeToRemove = ({
@@ -66,6 +68,18 @@ export const useSwipeToRemove = ({
       swipeRef.current = null;
     };
   }, [areaRef, listRef]);
+
+  useEffect(() => {
+    const timer =
+      returned === NONE
+        ? undefined
+        : window.setTimeout(() => {
+            setReturned(NONE);
+          }, RETURNED_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [returned]);
 
   const onUndo = useCallback(() => {
     const symbols = getRemoved().map(({ symbol }) => symbol);

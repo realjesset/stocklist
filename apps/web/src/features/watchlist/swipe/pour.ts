@@ -1,7 +1,7 @@
 import { gapAt, heightAt, squeezeAt, taper } from "./funnel";
 import type { Funnel } from "./funnel";
 import { OPEN } from "./gesture";
-import { getLook, getStrips } from "./look";
+import { TIMES, getLook, getStrips } from "./look";
 import type { Loop } from "./loop";
 import { SwipeRow } from "./row";
 
@@ -141,11 +141,10 @@ export const swallow = (
   { onGone, onGulp }: { onGone: () => void; onGulp: () => void }
 ) => {
   const { offsetHeight, offsetWidth } = row.element;
-  const stage = raiseStage(row, row.gap, row.mouth.value);
-  const { element, mouth, parts } = stage;
+  const stage = raiseStage(row, row.gap, row.mouthOpen);
+  const { element, parts } = stage;
   const strips = cutCard(stage, offsetWidth, offsetHeight);
-  mouth.target = 1;
-  stage.play();
+  stage.gape();
 
   pourIn(row.loop, strips.draw, () => {
     // By where it is seen: the row can still be on its way to its place.
@@ -159,11 +158,11 @@ export const swallow = (
     });
     area.prepend(element);
     onGulp();
-    mouth.target = 0;
-    mouth.stiffness *= 3;
-    mouth.damping *= 2;
-    stage.play();
-    parts.tray.animate({ opacity: 0 }, { duration: 160, fill: "forwards" });
+    stage.snapShut();
+    parts.tray.animate(
+      { opacity: 0 },
+      { duration: TIMES.trayOut, fill: "forwards" }
+    );
     const { frames, ms } = getLook().gulp;
     // It takes longer than what is left of the card.
     parts.face
@@ -178,30 +177,27 @@ export const swallow = (
 /** Has the button come up after `delay` ms and give the card back. It is open from there. */
 export const giveBack = (row: SwipeRow, delay: number, onBack: () => void) => {
   const { offsetHeight, offsetWidth } = row.element;
-  row.gap = OPEN;
   const stage = raiseStage(row, OPEN, 1);
   const { element, parts } = stage;
   const strips = cutCard(stage, offsetWidth, offsetHeight);
   strips.draw(1);
   parts.tray.animate(
     { opacity: [0, 1] },
-    { delay, duration: 120, fill: "backwards" }
+    { delay, duration: TIMES.trayIn, fill: "backwards" }
   );
   parts.face
     .animate(
       { transform: ["scale(0)", "scale(1)"] },
       {
         delay,
-        duration: 160,
+        duration: TIMES.pop,
         easing: "cubic-bezier(0.3, 1.45, 0.5, 1)",
         fill: "backwards",
       }
     )
     .addEventListener("finish", () => {
       pourOut(row.loop, strips.draw, () => {
-        row.letGo();
-        row.mouth.jump(1);
-        row.paint();
+        row.rest(OPEN, 1);
         delete row.element.dataset.staged;
         element.remove();
         onBack();

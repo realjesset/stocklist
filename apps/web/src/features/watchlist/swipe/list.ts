@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 
 import { OPEN, SLOP, claim, isOnEdge, outcomeOf } from "./gesture";
-import { buzz, isCalm } from "./look";
+import { TIMES, buzz, isCalm } from "./look";
 import { createLoop } from "./loop";
 import { isSeen, moveFrom, placesOf } from "./places";
 import { giveBack, swallow } from "./pour";
@@ -9,8 +9,9 @@ import { SwipeRow } from "./row";
 
 /*
  * The finger on a list of rows. It listens for all of them at once, and knows a row only once it
- * is touched: a long list costs no more than a short one. React has what is in the rows. This
- * only moves it, and says when one is to go.
+ * is touched: a long list is no slower to swipe than a short one. Only when a row goes or comes
+ * back are all of them measured. React has what is in the rows. This only moves it, and says when
+ * one is to go.
  */
 
 /** A finger that has been still for this long before it lets go did not throw anything. */
@@ -44,8 +45,6 @@ const partIn = (target: EventTarget | null, part: string) =>
 
 const buttonOf = (row: Element | null | undefined) =>
   row?.querySelector<HTMLElement>('[data-part="card"] button');
-
-const FADE_MS = 150;
 
 /** Whether the button that removes the row has the focus. */
 const isOnButton = ({ element }: SwipeRow) =>
@@ -169,7 +168,7 @@ export const createSwipeList = ({
 
     if (isCalm()) {
       element
-        .animate({ opacity: 0 }, { duration: FADE_MS, fill: "forwards" })
+        .animate({ opacity: 0 }, { duration: TIMES.fade, fill: "forwards" })
         .addEventListener("finish", commit);
       return;
     }
@@ -217,7 +216,7 @@ export const createSwipeList = ({
     for (const [index, row] of seen.entries()) {
       if (isCalm()) {
         // Up to what it is by itself: a row is dimmed while another range loads.
-        row.element.animate({ opacity: 0, offset: 0 }, FADE_MS);
+        row.element.animate({ opacity: 0, offset: 0 }, TIMES.fade);
         continue;
       }
       coming.add(row);
@@ -277,33 +276,6 @@ export const createSwipeList = ({
     };
   };
 
-  const onMove = (event: PointerEvent) => {
-    if (press?.id !== event.pointerId) {
-      return;
-    }
-    const held = press;
-    const { row } = held;
-    const passed = Math.max(1, event.timeStamp - held.at);
-    held.speed = (held.speed + (held.x - event.clientX) / passed) / 2;
-    held.at = event.timeStamp;
-    held.x = event.clientX;
-    if (!held.isDrag) {
-      const right = event.clientX - held.startX;
-      const down = event.clientY - held.startY;
-      const whose = claim(right, down, row.gap < 1);
-      if (whose === "page" || isBusy(row) || !row.element.isConnected) {
-        press = undefined;
-        // A mouse that was pulled sideways did not click what it is let go over.
-        isSpent = Math.abs(right) > Math.abs(down);
-      }
-      if (whose !== "card" || !press) {
-        return;
-      }
-      take(held, event);
-    }
-    row.pull(held.pulled + held.startX - event.clientX, held.width);
-  };
-
   const onEnd = (event: PointerEvent) => {
     if (press?.id !== event.pointerId) {
       return;
@@ -331,6 +303,38 @@ export const createSwipeList = ({
     } else {
       close(row, speed * 1000);
     }
+  };
+
+  const onMove = (event: PointerEvent) => {
+    if (press?.id !== event.pointerId) {
+      return;
+    }
+    if (event.pointerType === "mouse" && event.buttons === 0) {
+      // Its button came up where nothing told of it. As a move, this removes nothing.
+      onEnd(event);
+      return;
+    }
+    const held = press;
+    const { row } = held;
+    const passed = Math.max(1, event.timeStamp - held.at);
+    held.speed = (held.speed + (held.x - event.clientX) / passed) / 2;
+    held.at = event.timeStamp;
+    held.x = event.clientX;
+    if (!held.isDrag) {
+      const right = event.clientX - held.startX;
+      const down = event.clientY - held.startY;
+      const whose = claim(right, down, row.gap < 1);
+      if (whose === "page" || isBusy(row) || !row.element.isConnected) {
+        press = undefined;
+        // A mouse that was pulled sideways did not click what it is let go over.
+        isSpent = Math.abs(right) > Math.abs(down);
+      }
+      if (whose !== "card" || !press) {
+        return;
+      }
+      take(held, event);
+    }
+    row.pull(held.pulled + held.startX - event.clientX, held.width);
   };
 
   const onClick = (event: MouseEvent) => {

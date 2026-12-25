@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { forgetLater, holdRemoved, sayRemoved, useRemoved } from "./removed";
 
@@ -6,6 +6,11 @@ import { forgetLater, holdRemoved, sayRemoved, useRemoved } from "./removed";
 export const RemovedStatus = () => (
   <output className="sr-only">{sayRemoved(useRemoved())}</output>
 );
+
+/** Whether the key goes into text, which has an undo of its own. */
+const isTyped = ({ target }: KeyboardEvent) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || target.matches("input, textarea, select"));
 
 /**
  * Says what was removed, for as long as it can be taken back. It is over the navigation, after
@@ -20,11 +25,18 @@ export const UndoBar = ({ onUndo }: { onUndo: () => void }) => {
     setShown(removed);
   }
 
+  const barRef = useRef<HTMLDivElement>(null);
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    // Under an open stock, nobody would see what comes back.
+    const covered =
+      barRef.current?.closest('[aria-hidden="true"], [inert]') ?? null;
     if (
       event.key.toLowerCase() === "z" &&
       (event.metaKey || event.ctrlKey) &&
-      !event.shiftKey
+      !event.shiftKey &&
+      !event.defaultPrevented &&
+      !isTyped(event) &&
+      covered === null
     ) {
       event.preventDefault();
       onUndo();
@@ -48,6 +60,7 @@ export const UndoBar = ({ onUndo }: { onUndo: () => void }) => {
 
   return (
     <div
+      ref={barRef}
       inert={!isOn}
       data-on={isOn ? "" : undefined}
       onPointerEnter={holdRemoved}

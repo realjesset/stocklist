@@ -77,6 +77,19 @@ const QUICK_ROWS: Look["rows"] = {
   ms: 220,
 };
 
+/** The mouth shuts this many times as hard as it opens, and swings that much less. */
+export const SNAP = { damping: 2, stiffness: 3 };
+
+/** What takes the same time in either skin, in ms. */
+export const TIMES = {
+  /** A row that goes or comes with less motion. */
+  fade: 150,
+  /** The button as it comes up to give a card back. */
+  pop: 160,
+  trayIn: 120,
+  trayOut: 160,
+};
+
 export const getLook = () => LOOKS[getThemeState().applied.skin];
 
 export const getRowsLook = () =>
