@@ -2,6 +2,7 @@ import "./drawer.css";
 import { Drawer } from "@base-ui/react/drawer";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useRouter } from "@tanstack/react-router";
 import { cn } from "cn";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
@@ -22,7 +23,7 @@ import { Incomplete } from "./parts";
 import { useStock } from "./stocks";
 import type { Holding } from "./stocks";
 import { Ticker } from "./ticker";
-import { useExchange } from "./use-exchange";
+import { useSheetSwap } from "./use-sheet-swap";
 import { useOpenStock, useView } from "./use-view";
 import { OPEN_STOCK_ID } from "./view";
 import type { View } from "./view";
@@ -213,15 +214,19 @@ export const StockDrawer = () => {
     view: { stock },
   } = useView();
   const { close } = useOpenStock();
+  const router = useRouter();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { isOpen, order, shown } = usePages(stock);
   const onSymbol = useCallback(
     (next: string) => {
-      onView({ stock: next });
+      // Closed meanwhile, it stays closed.
+      if (router.latestLocation.search.stock !== undefined) {
+        onView({ stock: next });
+      }
     },
-    [onView]
+    [onView, router]
   );
-  const { exchange, sheetRef } = useExchange({ isOpen, onSymbol, shown });
+  const { sheetRef, swapTo } = useSheetSwap({ isOpen, onSymbol, shown });
 
   const { symbols } = useWatchlist();
   const listed = useMemo(() => inOrder(symbols), [symbols]);
@@ -256,10 +261,10 @@ export const StockDrawer = () => {
             finalFocus={() => rowOf(shown) ?? true}
             data-paged={order.length > 1 ? "" : undefined}
             data-ticker={hasTicker ? "" : undefined}
-            className="stock-drawer flex w-full max-w-160 touch-none flex-col outline-hidden"
+            className="stock-drawer relative flex w-full max-w-160 touch-none flex-col outline-hidden"
           >
             {hasTicker && (
-              <Ticker current={shown} onSymbol={exchange} symbols={listed} />
+              <Ticker current={shown} onSymbol={swapTo} symbols={listed} />
             )}
             <div
               ref={sheetRef}

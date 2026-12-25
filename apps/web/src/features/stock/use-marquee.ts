@@ -1,39 +1,43 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 import { isCalm } from "@/lib/motion";
 
 /** Pixels per second: slow enough to read, and to press what goes by. */
 const SPEED = 34;
-/** Moved further than this, a finger drags it. Before that, it is about to press something. */
-const SLOP = 6;
 /** How long a fling takes to lose most of its speed. */
-const GLIDE_MS = 320;
+const GLIDE_MS = 500;
 /** Slower than this, in pixels per second, a fling is over. */
 const SLOWEST = 20;
+/**
+ * Moved this far, a finger drags, and by this much more across than down it drags the track. The
+ * drawer decides by the same numbers (AXIS_LOCK in Base UI), so that never both go along.
+ */
+const SLOP = 6;
+const BIAS = 2;
+/** A click that comes this soon after a drag is the end of that drag. */
+const AFTER_DRAG_MS = 300;
 
 const msOf = (px: number) => (px / SPEED) * 1000;
 
-/** Sets a track in motion behind its window. Returns what ends it. */
-const start = (
+/** What can keep the track from running by itself. */
+type Hold = "finger" | "fling" | "focus" | "mouse";
+
+/** The track and where it is. The browser moves it for as long as nothing holds it. */
+const makeTrack = (
   view: HTMLElement,
-  track: HTMLElement,
   set: HTMLElement,
+  track: HTMLElement,
   startAt: string | undefined
 ) => {
-  const controller = new AbortController();
-  const { signal } = controller;
+  const holds = new Set<Hold>();
   let animation: Animation | undefined;
+  let frame = 0;
+  /** As they were measured last: how wide the set is, and where each thing in it begins. */
   let width = 0;
-  let glide = 0;
-  let isHovered = false;
-  let isFocused = false;
-  let drag:
-    | { from: number; id: number; isMoving: boolean; x: number; y: number }
-    | undefined;
-  /** The last moves of the finger, which say how fast it lets go. */
-  let trail: { at: number; x: number }[] = [];
-  let wasDragged = false;
+  let lefts: readonly number[] = [];
 
+  const getItems = () =>
+    [...set.children].filter((item) => item instanceof HTMLElement);
   /** How far it is, in pixels. */
   const getPlace = () =>
     width === 0
@@ -44,81 +48,119 @@ const start = (
       animation.currentTime = msOf(((px % width) + width) % width);
     }
   };
-  /**
-   * Where a thing has to be to have it in the middle. The first ones stay left of that: what would
-   * be seen before them is the end of the set.
-   */
-  const middleOf = ({ offsetLeft, offsetWidth }: HTMLElement) =>
-    Math.max(0, offsetLeft - (view.clientWidth - offsetWidth) / 2);
-  const run = () => {
-    if (drag || isHovered || isFocused || isCalm()) {
-      animation?.pause();
-    } else {
-      animation?.play();
-    }
-  };
-  const stop = () => {
-    cancelAnimationFrame(glide);
-    animation?.pause();
+  /** The first ones stay left of the middle: before them, the end of the set would be seen. */
+  const showInMiddle = ({ offsetLeft, offsetWidth }: HTMLElement) => {
+    setPlace(Math.max(0, offsetLeft - (view.clientWidth - offsetWidth) / 2));
   };
 
-  const observer = new ResizeObserver(() => {
+  const run = () => {
+    if (holds.size === 0 && !isCalm()) {
+      animation?.play();
+    } else {
+      animation?.pause();
+    }
+  };
+  const hold = (by: Hold) => {
+    cancelAnimationFrame(frame);
+    holds.delete("fling");
+    holds.add(by);
+    run();
+  };
+  const letGo = (by: Hold) => {
+    holds.delete(by);
+    run();
+  };
+
+  /** Prices make things wider when they come. What is in the middle then stays where it is. */
+  const measure = () => {
     if (set.offsetWidth === width || set.offsetWidth === 0) {
       return;
     }
-    const first = [...set.children].find(
-      (item) => item instanceof HTMLElement && item.dataset.item === startAt
-    );
+    const items = getItems();
     const isFirst = animation === undefined;
-    const place =
-      isFirst && first instanceof HTMLElement ? middleOf(first) : getPlace();
+    const place = getPlace();
+    const middle = lefts.findLastIndex(
+      (left) => left <= place + view.clientWidth / 2
+    );
+    const before = lefts[middle] ?? 0;
     width = set.offsetWidth;
+    lefts = items.map(({ offsetLeft }) => offsetLeft);
     animation?.cancel();
     animation = track.animate(
       { transform: ["translateX(0)", `translateX(${-width}px)`] },
       { duration: msOf(width), iterations: Infinity }
     );
-    setPlace(place);
+    const opened = items.find(({ dataset }) => dataset.item === startAt);
+    if (isFirst && opened) {
+      showInMiddle(opened);
+    } else {
+      setPlace(place + (lefts[middle] ?? before) - before);
+    }
     run();
-  });
+  };
+  // Before it is painted, and whenever it changes from there.
+  measure();
+  const observer = new ResizeObserver(measure);
   observer.observe(set);
 
-  /** It goes on as fast as it was let go, slows down, and then runs by itself again. */
-  const fling = (speed: number) => {
-    let place = getPlace();
-    let last = performance.now();
-    let now = speed;
-    const step = (time: number) => {
-      const passed = Math.max(0, time - last);
-      last = time;
-      place += (now * passed) / 1000;
-      now *= Math.exp(-passed / GLIDE_MS);
-      setPlace(place);
-      if (Math.abs(now) > SLOWEST) {
-        glide = requestAnimationFrame(step);
-      } else {
-        run();
-      }
-    };
-    glide = requestAnimationFrame(step);
+  return {
+    end: () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      animation?.cancel();
+    },
+    /** It goes on as fast as it was let go, slows down, and then runs by itself again. */
+    fling: (pxPerSecond: number) => {
+      let speed = pxPerSecond;
+      let last: number | undefined;
+      const step = (time: number) => {
+        const passed = time - (last ?? time);
+        last = time;
+        setPlace(getPlace() + (speed * passed) / 1000);
+        speed *= Math.exp(-passed / GLIDE_MS);
+        if (Math.abs(speed) > SLOWEST) {
+          frame = requestAnimationFrame(step);
+        } else {
+          letGo("fling");
+        }
+      };
+      hold("fling");
+      frame = requestAnimationFrame(step);
+    },
+    getPlace,
+    hold,
+    letGo,
+    setPlace,
+    showInMiddle,
   };
+};
+
+type Track = ReturnType<typeof makeTrack>;
+
+/** A finger stops it, and can drag and fling it either way. So can a mouse. */
+const followDrags = (view: HTMLElement, track: Track, signal: AbortSignal) => {
+  let drag:
+    | { from: number; id: number; isAcross: boolean; x: number; y: number }
+    | undefined;
+  /** The last moves, which say how fast it lets go. */
+  let trail: { at: number; x: number }[] = [];
+  let draggedAt = -Infinity;
 
   view.addEventListener(
     "pointerdown",
     ({ button, clientX, clientY, isPrimary, pointerId }) => {
-      if (!isPrimary || button !== 0) {
-        return;
+      if (isPrimary && button === 0) {
+        track.hold("finger");
+        draggedAt = -Infinity;
+        trail = [];
+        drag = {
+          from: track.getPlace(),
+          id: pointerId,
+          isAcross: false,
+          x: clientX,
+          y: clientY,
+        };
       }
-      stop();
-      wasDragged = false;
-      trail = [];
-      drag = {
-        from: getPlace(),
-        id: pointerId,
-        isMoving: false,
-        x: clientX,
-        y: clientY,
-      };
     },
     { signal }
   );
@@ -128,20 +170,22 @@ const start = (
       if (drag?.id !== pointerId) {
         return;
       }
-      const across = Math.abs(clientX - drag.x);
-      // Down is for the drawer, which goes along with the finger.
-      if (
-        !drag.isMoving &&
-        across > SLOP &&
-        across > Math.abs(clientY - drag.y)
-      ) {
-        drag.isMoving = true;
-        wasDragged = true;
-        drag.x = clientX;
-        view.setPointerCapture(pointerId);
+      if (!drag.isAcross) {
+        const across = Math.abs(clientX - drag.x);
+        const down = Math.abs(clientY - drag.y);
+        if (across >= SLOP && across > down + BIAS) {
+          drag.isAcross = true;
+          drag.x = clientX;
+          view.setPointerCapture(pointerId);
+        } else if (down >= SLOP) {
+          // It pulls the drawer, and does so until it lets go.
+          drag = undefined;
+          track.letGo("finger");
+          return;
+        }
       }
-      if (drag.isMoving) {
-        setPlace(drag.from + drag.x - clientX);
+      if (drag.isAcross) {
+        track.setPlace(drag.from + drag.x - clientX);
         trail = [
           ...trail.filter(({ at }) => timeStamp - at < 100),
           { at: timeStamp, x: clientX },
@@ -150,17 +194,20 @@ const start = (
     },
     { signal }
   );
+
   const onLetGo = ({ pointerId, timeStamp, type }: PointerEvent) => {
     if (drag?.id !== pointerId) {
       return;
     }
-    const { isMoving } = drag;
+    if (drag.isAcross) {
+      draggedAt = timeStamp;
+    }
     drag = undefined;
+    track.letGo("finger");
     const first = trail.at(0);
     const last = trail.at(-1);
     // A finger that rested before it let go does not fling.
     if (
-      isMoving &&
       type === "pointerup" &&
       first &&
       last &&
@@ -168,9 +215,7 @@ const start = (
       timeStamp - last.at < 60 &&
       !isCalm()
     ) {
-      fling(((first.x - last.x) / (last.at - first.at)) * 1000);
-    } else {
-      run();
+      track.fling(((first.x - last.x) / (last.at - first.at)) * 1000);
     }
   };
   // On the window: a press can end outside it.
@@ -179,35 +224,43 @@ const start = (
   view.addEventListener(
     "click",
     (event) => {
-      // The keyboard presses too, without having dragged anything.
-      if (wasDragged && event.detail > 0) {
+      if (event.timeStamp - draggedAt < AFTER_DRAG_MS) {
         event.preventDefault();
         event.stopPropagation();
       }
     },
     { capture: true, signal }
   );
+};
 
-  const onMouse = ({ pointerType, type }: PointerEvent) => {
-    if (pointerType === "mouse") {
-      isHovered = type === "pointerenter";
-      cancelAnimationFrame(glide);
-      run();
-    }
-  };
-  view.addEventListener("pointerenter", onMouse, { signal });
-  view.addEventListener("pointerleave", onMouse, { signal });
+/** It waits under a mouse, and for the keyboard, which gets what it is on in the middle. */
+const waitForOthers = (
+  view: HTMLElement,
+  track: Track,
+  signal: AbortSignal
+) => {
+  view.addEventListener(
+    "pointerenter",
+    ({ pointerType }) => {
+      if (pointerType === "mouse") {
+        track.hold("mouse");
+      }
+    },
+    { signal }
+  );
+  view.addEventListener(
+    "pointerleave",
+    () => {
+      track.letGo("mouse");
+    },
+    { signal }
+  );
   view.addEventListener(
     "focusin",
     ({ target }) => {
-      if (
-        target instanceof HTMLElement &&
-        target.matches(":focus-visible") &&
-        target.parentElement
-      ) {
-        isFocused = true;
-        stop();
-        setPlace(middleOf(target.parentElement));
+      if (target instanceof HTMLElement && target.matches(":focus-visible")) {
+        track.hold("focus");
+        track.showInMiddle(target);
       }
     },
     { signal }
@@ -215,29 +268,17 @@ const start = (
   view.addEventListener(
     "focusout",
     () => {
-      if (isFocused) {
-        isFocused = false;
-        run();
-      }
+      track.letGo("focus");
     },
     { signal }
   );
-
-  return () => {
-    controller.abort();
-    observer.disconnect();
-    cancelAnimationFrame(glide);
-    animation?.cancel();
-  };
 };
 
 /**
  * Lets a track run to the left without an end. It holds a set of things and after it the start of
  * that set again: once the whole set has gone by, it is back where it began and nobody can tell.
  *
- * The browser moves it by itself, and it stops for whoever wants something from it: under a
- * finger, which can also drag and fling it either way, under a mouse, and for the keyboard. It
- * does not move by itself for those who asked for less motion, and can still be dragged.
+ * It does not run by itself for those who asked for less motion, and can still be dragged.
  */
 export const useMarquee = ({
   isOn,
@@ -245,23 +286,33 @@ export const useMarquee = ({
 }: {
   /** With a single thing in it, there is nowhere to go. */
   isOn: boolean;
-  /** What is in the middle in the beginning. */
+  /** The `data-item` of what is in the middle in the beginning. */
   startAt: string | undefined;
 }) => {
   /** What the track is seen through. */
-  const windowRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
   /** The set, which is the first thing in the track. */
-  const setRef = useRef<HTMLUListElement>(null);
+  const setRef = useRef<HTMLDivElement>(null);
   const startAtRef = useRef(startAt);
 
-  useEffect(() => {
-    const view = windowRef.current;
+  useLayoutEffect(() => {
+    const view = viewRef.current;
     const set = setRef.current;
-    const track = set?.parentElement;
-    return isOn && view && set && track
-      ? start(view, track, set, startAtRef.current)
-      : undefined;
+    const parent = set?.parentElement;
+    const controller = new AbortController();
+    const track =
+      isOn && view && set && parent
+        ? makeTrack(view, set, parent, startAtRef.current)
+        : undefined;
+    if (view && track) {
+      followDrags(view, track, controller.signal);
+      waitForOthers(view, track, controller.signal);
+    }
+    return () => {
+      controller.abort();
+      track?.end();
+    };
   }, [isOn]);
 
-  return { setRef, windowRef };
+  return { setRef, viewRef };
 };

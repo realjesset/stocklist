@@ -1,69 +1,92 @@
 import { cn } from "cn";
 import { memo } from "react";
+import type { KeyboardEvent } from "react";
 
 import { StockLogo } from "@/components/stock-logo";
-import { useLivePrices } from "@/lib/api/live-prices";
+import { useLastTrade } from "@/lib/api/live-prices";
+import type { Snapshot } from "@/lib/api/queries";
 import { changeOf, toMove, toneOf } from "@/lib/stocks/figures";
-import type { Move } from "@/lib/stocks/figures";
 import { usePrices } from "@/lib/stocks/prices";
 
 import { withTrade } from "./figures";
 import { useMarquee } from "./use-marquee";
 
 /** As many as fill the widest drawer, so that no gap comes by where the set starts again. */
-const REPEATED = 8;
+const REPEATED = 10;
 
-const NO_SYMBOLS: readonly string[] = [];
-
+/** A stock, and how it did over the last trading day. */
 const Item = memo(
   ({
-    dir,
-    isCopy = false,
     isCurrent,
+    isStop = false,
     onSymbol,
+    snapshot,
     symbol,
-    text,
   }: {
-    dir: Move["dir"] | undefined;
-    /** It is there a second time, which only those who see it should know. */
-    isCopy?: boolean;
     isCurrent: boolean;
+    /** The one that the Tab key goes to. */
+    isStop?: boolean;
     onSymbol: (symbol: string) => void;
+    snapshot: Snapshot | null | undefined;
     symbol: string;
-    /** How it did over the last trading day. Undefined without a price. */
-    text: string | undefined;
-  }) => (
-    <li data-item={symbol} className="shrink-0">
-      {/* It can be pressed over the whole height of the strip. What is in it takes no presses of
-          its own: a mouse would drag the logo along. */}
+  }) => {
+    // Only the open stock is followed. Of the others, this is the last that was heard, if any.
+    const trade = useLastTrade(symbol);
+    const change = changeOf(withTrade(symbol, snapshot, trade));
+    const move = change === null ? undefined : toMove(change);
+
+    return (
+      // It can be pressed over the whole height of the strip. What is in it takes no presses of its
+      // own: a mouse would drag the logo along.
       <button
         type="button"
+        data-item={symbol}
         aria-current={isCurrent ? "true" : undefined}
-        tabIndex={isCopy ? -1 : undefined}
+        tabIndex={isStop ? 0 : -1}
+        // The focus stays where it is until it goes to the new stock.
+        onMouseDown={(event) => {
+          event.preventDefault();
+        }}
         onClick={() => {
           onSymbol(symbol);
         }}
-        className="group flex h-14 items-center px-1 outline-hidden select-none"
+        className="group flex h-full shrink-0 items-center px-1 outline-hidden select-none"
       >
         <span className="pointer-events-none flex h-10 items-center gap-2 rounded-full bg-card pr-3.5 pl-1.5 text-sm text-card-foreground transition-transform duration-150 group-focus-visible:ring-3 group-focus-visible:ring-ring group-active:scale-95 group-aria-current:bg-primary group-aria-current:text-primary-foreground motion-reduce:transition-none orbit:ring-2 orbit:ring-foreground">
           <StockLogo symbol={symbol} className="size-7 rounded-full" />
           <span className="font-heading font-semibold">{symbol}</span>
-          {text !== undefined && dir && (
+          {move && (
             <span
               className={cn(
                 "text-xs font-medium tabular-nums",
-                !isCurrent && toneOf({ dir, text })
+                !isCurrent && toneOf(move)
               )}
             >
-              {text}
+              {move.text}
             </span>
           )}
         </span>
       </button>
-    </li>
-  )
+    );
+  }
 );
 Item.displayName = "Item";
+
+/** The arrow keys go from one to the next. Tab goes past all of them: there can be many. */
+const onKeys = (event: KeyboardEvent<HTMLElement>) => {
+  const { currentTarget, key } = event;
+  const at = document.activeElement;
+  const next = {
+    ArrowLeft: at?.previousElementSibling,
+    ArrowRight: at?.nextElementSibling,
+    End: currentTarget.lastElementChild,
+    Home: currentTarget.firstElementChild,
+  }[key];
+  if (next instanceof HTMLElement) {
+    event.preventDefault();
+    next.focus();
+  }
+};
 
 /** The watchlist running by, to go from the open stock to any other. */
 export const Ticker = ({
@@ -77,48 +100,52 @@ export const Ticker = ({
   symbols: readonly string[];
 }) => {
   const isMoving = symbols.length > 1;
-  const { setRef, windowRef } = useMarquee({
-    isOn: isMoving,
-    startAt: current,
-  });
+  const { setRef, viewRef } = useMarquee({ isOn: isMoving, startAt: current });
   const { prices } = usePrices(symbols);
-  // It follows none itself, as they only pass by. What was heard of them is as new as elsewhere.
-  const trades = useLivePrices(NO_SYMBOLS);
-
-  const itemOf = (symbol: string) => {
-    const change = changeOf(
-      withTrade(symbol, prices.get(symbol), trades.get(symbol))
-    );
-    const move = change === null ? undefined : toMove(change);
-    return {
-      dir: move?.dir,
-      isCurrent: symbol === current,
-      onSymbol,
-      symbol,
-      text: move?.text,
-    };
-  };
+  const stop = symbols.find((symbol) => symbol === current) ?? symbols[0];
 
   return (
     <div
-      ref={windowRef}
+      ref={viewRef}
       // Across, a finger drags the strip. Down, it still pulls the drawer.
       data-base-ui-swipe-ignore="x"
-      className="stock-ticker absolute inset-x-0 bottom-full h-14 overflow-x-clip"
+      className="absolute inset-x-0 bottom-full h-(--ticker) overflow-x-clip"
     >
-      <div className={cn("relative flex w-max", !isMoving && "mx-auto")}>
-        <ul ref={setRef} aria-label="Your stocks" className="flex">
+      <div className={cn("relative flex h-full w-max", !isMoving && "mx-auto")}>
+        <div
+          ref={setRef}
+          role="toolbar"
+          aria-label="Your stocks"
+          tabIndex={-1}
+          onKeyDown={onKeys}
+          className="flex outline-hidden"
+        >
           {symbols.map((symbol) => (
-            <Item key={symbol} {...itemOf(symbol)} />
+            <Item
+              key={symbol}
+              isCurrent={symbol === current}
+              isStop={symbol === stop}
+              onSymbol={onSymbol}
+              snapshot={prices.get(symbol)}
+              symbol={symbol}
+            />
           ))}
-        </ul>
+        </div>
         {isMoving && (
-          <ul aria-hidden="true" className="flex">
+          <div aria-hidden="true" className="flex">
             {Array.from({ length: REPEATED }, (_, index) => {
               const symbol = symbols[index % symbols.length] ?? "";
-              return <Item key={index} isCopy {...itemOf(symbol)} />;
+              return (
+                <Item
+                  key={index}
+                  isCurrent={symbol === current}
+                  onSymbol={onSymbol}
+                  snapshot={prices.get(symbol)}
+                  symbol={symbol}
+                />
+              );
             })}
-          </ul>
+          </div>
         )}
       </div>
     </div>
