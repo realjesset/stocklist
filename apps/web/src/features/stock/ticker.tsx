@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { memo } from "react";
+import { memo, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { StockLogo } from "@/components/stock-logo";
@@ -102,7 +102,10 @@ export const Ticker = ({
   const isMoving = symbols.length > 1;
   const { setRef, viewRef } = useMarquee({ isOn: isMoving, startAt: current });
   const { prices } = usePrices(symbols);
-  const stop = symbols.find((symbol) => symbol === current) ?? symbols[0];
+  // The Tab key comes in at the open stock, and leaves from wherever the arrow keys went.
+  const [focused, setFocused] = useState<string>();
+  const stop =
+    symbols.find((symbol) => symbol === (focused ?? current)) ?? symbols[0];
 
   return (
     <div
@@ -118,6 +121,12 @@ export const Ticker = ({
           aria-label="Your stocks"
           tabIndex={-1}
           onKeyDown={onKeys}
+          onFocus={({ target }) => {
+            setFocused(target.dataset.item);
+          }}
+          onBlur={() => {
+            setFocused(undefined);
+          }}
           className="flex outline-hidden"
         >
           {symbols.map((symbol) => (

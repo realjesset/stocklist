@@ -71,7 +71,10 @@ const makeTrack = (
     run();
   };
 
-  /** Prices make things wider when they come. What is in the middle then stays where it is. */
+  /**
+   * Prices make things wider when they come. What it started with then stays where it is, or what
+   * is in the middle once that is out of sight.
+   */
   const measure = () => {
     if (set.offsetWidth === width || set.offsetWidth === 0) {
       return;
@@ -79,10 +82,13 @@ const makeTrack = (
     const items = getItems();
     const isFirst = animation === undefined;
     const place = getPlace();
-    const middle = lefts.findLastIndex(
-      (left) => left <= place + view.clientWidth / 2
-    );
-    const before = lefts[middle] ?? 0;
+    const opened = items.findIndex(({ dataset }) => dataset.item === startAt);
+    const openedLeft = lefts[opened] ?? -1;
+    const isSeen = openedLeft >= place && openedLeft < place + view.clientWidth;
+    const kept = isSeen
+      ? opened
+      : lefts.findLastIndex((left) => left <= place + view.clientWidth / 2);
+    const before = lefts[kept] ?? 0;
     width = set.offsetWidth;
     lefts = items.map(({ offsetLeft }) => offsetLeft);
     animation?.cancel();
@@ -90,11 +96,11 @@ const makeTrack = (
       { transform: ["translateX(0)", `translateX(${-width}px)`] },
       { duration: msOf(width), iterations: Infinity }
     );
-    const opened = items.find(({ dataset }) => dataset.item === startAt);
-    if (isFirst && opened) {
-      showInMiddle(opened);
+    const first = isFirst ? items[opened] : undefined;
+    if (first) {
+      showInMiddle(first);
     } else {
-      setPlace(place + (lefts[middle] ?? before) - before);
+      setPlace(place + (lefts[kept] ?? before) - before);
     }
     run();
   };
@@ -164,27 +170,42 @@ const followDrags = (view: HTMLElement, track: Track, signal: AbortSignal) => {
     },
     { signal }
   );
+  /** Whether it is the track that a press drags, once it has moved far enough to tell. */
+  const decide = (x: number, y: number) => {
+    if (!drag || drag.isAcross) {
+      return;
+    }
+    const across = Math.abs(x - drag.x);
+    const down = Math.abs(y - drag.y);
+    if (across >= SLOP && across > down + BIAS) {
+      drag.isAcross = true;
+      drag.x = x;
+      view.setPointerCapture(drag.id);
+    } else if (down >= SLOP) {
+      // It pulls the drawer, and does so until it lets go.
+      drag = undefined;
+      track.letGo("finger");
+    }
+  };
+  // The drawer goes by touches, and browsers send fewer of those than of pointer events: from
+  // others, the two could come to different answers.
+  view.addEventListener(
+    "touchmove",
+    ({ touches }) => {
+      const touch = touches.item(0);
+      if (touch) {
+        decide(touch.clientX, touch.clientY);
+      }
+    },
+    { passive: true, signal }
+  );
   view.addEventListener(
     "pointermove",
-    ({ clientX, clientY, pointerId, timeStamp }) => {
-      if (drag?.id !== pointerId) {
-        return;
+    ({ clientX, clientY, pointerId, pointerType, timeStamp }) => {
+      if (pointerType !== "touch") {
+        decide(clientX, clientY);
       }
-      if (!drag.isAcross) {
-        const across = Math.abs(clientX - drag.x);
-        const down = Math.abs(clientY - drag.y);
-        if (across >= SLOP && across > down + BIAS) {
-          drag.isAcross = true;
-          drag.x = clientX;
-          view.setPointerCapture(pointerId);
-        } else if (down >= SLOP) {
-          // It pulls the drawer, and does so until it lets go.
-          drag = undefined;
-          track.letGo("finger");
-          return;
-        }
-      }
-      if (drag.isAcross) {
+      if (drag?.id === pointerId && drag.isAcross) {
         track.setPlace(drag.from + drag.x - clientX);
         trail = [
           ...trail.filter(({ at }) => timeStamp - at < 100),
