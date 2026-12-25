@@ -1,6 +1,4 @@
 import "./tide.css";
-import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
 import {
   useCallback,
   useEffect,
@@ -11,7 +9,6 @@ import {
   useState,
 } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
 import { vars } from "@/features/getting-started/orbit/looks";
 import { RangeChoice } from "@/features/stock/controls";
 import { moveOver, withTrade } from "@/features/stock/figures";
@@ -265,21 +262,9 @@ export const Tide = ({
           </div>
           {/*
            * One row that goes under the heading as a whole, so that none of them is left alone
-           * on a line. On a phone they are the header's own: "Edit" beside the heading, the
-           * range under both.
+           * on a line. On a phone the range alone is left, under the heading.
            */}
           <div className="contents sm:flex sm:min-w-0 sm:grow sm:items-center sm:justify-end sm:gap-x-6">
-            <Link
-              to="/getting-started/$step"
-              params={{ step: "stocks" }}
-              inert={covered}
-              className={cn(
-                buttonVariants({ variant: "ghost" }),
-                "h-11 px-3 text-base font-bold sm:order-last"
-              )}
-            >
-              Edit
-            </Link>
             {/* A small window has it at the bottom, in `AppNav`. */}
             <SearchButton className="max-lg:hidden" />
             {/* Beside a chart it gives way, down to what six short names take. */}
