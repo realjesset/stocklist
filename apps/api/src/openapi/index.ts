@@ -12,9 +12,9 @@ export const openapiPlugin = openapi({
   path: "/openapi",
   documentation: {
     info: {
-      title: "Stocklist API",
+      title: "Slopwatch API",
       version: pkg.version,
-      description: "HTTP API for Stocklist.",
+      description: "HTTP API for Slopwatch.",
     },
     tags: Object.values(tags),
   },

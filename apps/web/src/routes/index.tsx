@@ -46,7 +46,7 @@ const GetStarted = () => (
         <CardContent className="flex flex-col items-center gap-8 text-center lg:items-start lg:text-left">
           <div className="flex flex-col gap-3">
             <h1 className="font-heading text-[min(3rem,12.5vw)] leading-none font-semibold tracking-tight orbit:font-extrabold">
-              Stocklist
+              Slopwatch
             </h1>
             <p className="text-lg text-balance text-muted-foreground">
               Build a watchlist and follow the markets you care about.
@@ -76,7 +76,7 @@ const GetStarted = () => (
       {/* Blank until there is a screen of the app to show in it.
           On a window too narrow to leave room beside it for the switcher, it stops above it. */}
       <PhoneFrame
-        label="Preview of Stocklist on a phone"
+        label="Preview of Slopwatch on a phone"
         className="hidden h-[min(44rem,calc(100svh-10rem))] lg:block min-[82rem]:h-[min(44rem,calc(100svh-6rem))]"
       />
     </main>

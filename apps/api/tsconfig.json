@@ -1,5 +1,5 @@
 {
-  "extends": "@stocklist/tsconfig/base.json",
+  "extends": "@slopwatch/tsconfig/base.json",
   "compilerOptions": {
     "lib": ["ES2023"],
     "types": ["bun"],

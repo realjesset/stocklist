@@ -1,5 +1,5 @@
 {
-  "name": "stocklist",
+  "name": "slopwatch",
   "private": true,
   "workspaces": [
     "apps/*",
