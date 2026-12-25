@@ -171,6 +171,7 @@ export const Dive = ({
           >
             {inDialog && (
               <Hero
+                isNone={isNone}
                 isOn={inBubble !== undefined && on.has(inBubble.symbol)}
                 isReady={!isStale}
                 noRoom={noRoom}

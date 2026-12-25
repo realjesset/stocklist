@@ -41,6 +41,7 @@ const Price = ({
 /** The stock that is highlighted in the list, in a bubble of its own. Nothing found is one too. */
 export const Hero = memo(
   ({
+    isNone,
     isOn,
     isReady,
     noRoom,
@@ -48,6 +49,8 @@ export const Hero = memo(
     onToggle,
     stock,
   }: {
+    /** Nothing was found. Without it and without a stock, none has come yet: no bubble either. */
+    isNone: boolean;
     isOn: boolean;
     /** The list is that of the text in the field: the stock can be pressed. */
     isReady: boolean;
@@ -64,37 +67,39 @@ export const Hero = memo(
       // In the middle, unless it is too tall for that: then from the top, which can be scrolled to.
       <div className="flex min-h-0 flex-col items-center justify-center-safe overflow-y-auto px-2 pt-10 pb-4">
         {/* Another stock comes in a bubble of its own. */}
-        <div
-          key={stock?.symbol}
-          className="dive-hero flex w-full flex-col items-center"
-        >
-          <div className="dive-bubble relative grid size-60 shrink-0 place-items-center rounded-full [@media(height<44rem)]:size-40">
-            {stock ? (
-              <StockLogo
-                symbol={stock.symbol}
-                className="dive-logo size-[72%] rounded-full"
-              />
-            ) : (
-              <span
-                aria-hidden="true"
-                className="font-heading text-8xl font-extrabold"
-              >
-                ?
-              </span>
+        {(isNone || stock !== undefined) && (
+          <div
+            key={stock?.symbol}
+            className="dive-hero flex w-full flex-col items-center"
+          >
+            <div className="dive-bubble relative grid size-60 shrink-0 place-items-center rounded-full [@media(height<44rem)]:size-40">
+              {stock ? (
+                <StockLogo
+                  symbol={stock.symbol}
+                  className="dive-logo size-[72%] rounded-full"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="font-heading text-8xl font-extrabold"
+                >
+                  ?
+                </span>
+              )}
+            </div>
+            {stock && (
+              <div className="dive-card relative -mt-8 w-full max-w-72 rounded-3xl px-5 py-4 text-center">
+                <p className="font-heading text-4xl leading-none font-extrabold tracking-tight">
+                  {stock.symbol}
+                </p>
+                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                  {stock.name}
+                </p>
+                <Price settled={settled} symbol={stock.symbol} />
+              </div>
             )}
           </div>
-          {stock && (
-            <div className="dive-card relative -mt-8 w-full max-w-72 rounded-3xl px-5 py-4 text-center">
-              <p className="font-heading text-4xl leading-none font-extrabold tracking-tight">
-                {stock.symbol}
-              </p>
-              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                {stock.name}
-              </p>
-              <Price settled={settled} symbol={stock.symbol} />
-            </div>
-          )}
-        </div>
+        )}
         {stock && (
           <div className="mt-6 flex w-full max-w-72 flex-col gap-3">
             <button
