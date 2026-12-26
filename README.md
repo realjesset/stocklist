@@ -38,6 +38,11 @@ Paste this into your agent. It asks for your keys and ports before it starts any
 Set up and run StockSlop on my machine. If this folder is not the StockSlop repo, clone https://github.com/realjesset/stocklist.git and work inside it. Then read .agents/skills/run-locally/SKILL.md and follow it step by step. Ask me the questions it lists before you install or start anything.
 ```
 
+## How it is built
+
+- [Architecture](ARCHITECTURE.md): how the parts fit together, and the known limits.
+- [AI workflow](docs/ai/README.md): how agents build, test and review every change, and where a human decides.
+
 ## License
 
 [MIT](LICENSE). It covers the code, not the company logos or the market data, which belong to their owners.
