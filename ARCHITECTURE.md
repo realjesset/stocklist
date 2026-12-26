@@ -10,6 +10,7 @@ flowchart LR
   end
   Data -->|HTTP| API[apps/api]
   Data <-->|WebSocket| API
+  UI -->|logos| Elbstream
   API -->|REST and stream| Alpaca
   API -->|REST| TickerInside
 ```
@@ -31,9 +32,9 @@ apps/api/src
 └── types.ts     The route types the web app imports
 ```
 
-**Providers can be swapped.** `providers/contract.ts` defines what a provider must offer. Only its own folder knows its wire format. Settings pick the provider: `MARKET_DATA_PROVIDER` and `CATEGORY_PROVIDER`. To add one, such as a simulated market, implement the contract in a new folder and list it in `providers/index.ts`.
+**Providers can be swapped.** `providers/contract.ts` defines what a provider must offer. Only its own folder knows its wire format. Settings pick the provider: `MARKET_DATA_PROVIDER` and `CATEGORY_PROVIDER`. To add one, such as a simulated market, implement the contract in a new folder and list it in `providers/index.ts`. Two categories, ETFs and Bonds, are lists in the code and ask no provider.
 
-**Failures have one shape.** A provider throws `ProviderError` with a code. The API answers with a matching status, the code and a message.
+**Provider failures have one shape.** A provider throws `ProviderError` with a code. The API answers with a matching status, the code and a message. One category that cannot be loaded does not fail the others: it comes back with `stocks: null`.
 
 **There is no database.** The stock list, categories and history are kept in memory and loaded again when they get old. A failed refresh of the stock list or a category keeps the old one.
 
@@ -45,6 +46,7 @@ apps/api/src
 | `/api/news`       | Headlines of the past week, in pages      |
 | `/api/categories` | Categories, each with up to twelve stocks |
 | `/api/market`     | Live trades, over a WebSocket             |
+| `/api/health`     | That the API is up. It needs no key       |
 
 ## Live prices
 
@@ -54,7 +56,7 @@ sequenceDiagram
   participant R as API relay
   participant A as Alpaca
   W->>R: subscribe to the stocks in view
-  R->>A: one stream for every client
+  R->>A: one stream, shared by all clients
   A-->>R: trades
   R-->>W: trades of its own stocks
   Note over W: drawn at most twice a second
@@ -62,8 +64,8 @@ sequenceDiagram
 
 - **One upstream stream.** Alpaca's free plan allows one connection and 30 stocks. `relay.ts` shares it between all clients and tells each one which of its stocks are live.
 - **Only what is seen.** The web app asks for the stocks in view, and for others as they scroll in. It disconnects while the tab is hidden.
-- **Prices do not depend on it.** Prices are also asked for every minute over HTTP. A stock over the limit, or a stream that is down, still gets a price.
-- **It recovers by itself.** Both connections retry with a growing, random wait.
+- **Prices do not depend on it.** Prices are also asked for every minute over HTTP. A stock over the limit, or a stream that is down, gets its price that way.
+- **It recovers from a lost connection.** Both connections retry with a growing, random wait. A missing or wrong key, or a plan without the feed, is final: the API stops trying and tells the clients why.
 
 ## Web app
 
@@ -81,18 +83,18 @@ apps/web/src
 | `getting-started` | Picking categories, then stocks                         |
 | `watchlist`       | The followed stocks                                     |
 | `stock`           | One stock: price, chart, ranges, and its drawer         |
-| `search`          | Finding any stock                                       |
+| `search`          | Finding any US stock or ETF                             |
 | `news`            | News about the followed stocks                          |
 
 ### Where state lives
 
 | State | Place | Why |
 | --- | --- | --- |
-| Answers of the API | TanStack Query, `lib/api/queries.ts` | One entry per endpoint, with its lifetime |
+| Answers of the API | TanStack Query, `lib/api/queries.ts` | One entry per kind of request, with its lifetime |
 | Live trades | `lib/api/live-prices.ts` | Too frequent for the query cache |
 | Watchlist | `lib/watchlist/store.ts` | Kept in localStorage, synced across tabs |
 | Theme | `lib/theme/store.ts` | Kept in localStorage, set before first paint |
-| Open stock, range, chart kind | The address | Can be linked, and works with Back |
+| Open stock, range, chart kind | The address | Can be linked. On a phone, Back closes the open stock |
 
 Types run from the API to the page: the web app imports the API's route types through Eden, so a changed route is a type error in the page that uses it.
 
@@ -106,12 +108,13 @@ Types run from the API to the page: the web app imports the API's route types th
 
 ## Checks
 
-Tests sit next to the code they test, as `*.test.ts`, and need no key or network. They cover the logic: caching, search order, history, layout, gestures and device grading. Pages are checked by hand in a browser, not by automated tests. CI runs lint, types, tests and the build.
+Tests sit next to the code they test, as `*.test.ts`, and need no key or network. They cover the logic: caching, search order, history, layout, gestures and device grading. Pages have no committed tests: for each change an agent drives them in headless Chromium, and the human tries them before the merge. CI runs lint, types, tests and the build.
 
 ## Known limits
 
 - **Local only.** The API listens on `127.0.0.1`, because Alpaca's terms do not allow serving its data to others. A public version needs a data licence.
 - **30 live stocks at once**, for all clients together.
 - **Market hours.** Nothing trades at night, at weekends or on holidays, so prices stand still then. There is no simulated market.
-- **IEX trades only.** Live prices come from one exchange, so quiet stocks update rarely.
+- **Prices from IEX only.** Current prices, live and over HTTP, are trades on one exchange. Quiet stocks update rarely, and a stock with no trade there has no price. Chart bars and the previous close come from all exchanges, about 15 minutes late.
+- **Logos from Elbstream.** The browser loads each logo from that service by its symbol. Where none loads, the start of the symbol stands in.
 - **No accounts.** A watchlist belongs to one browser and holds up to 200 stocks.

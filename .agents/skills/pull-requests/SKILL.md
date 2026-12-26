@@ -22,26 +22,31 @@ Before any review:
 3. Run every case for real: a page in a browser, an endpoint with a request.
    - **Sizes:** 390px and 1440px wide, and 320px if the layout changed.
    - **Looks:** both skins if shared code changed, light and dark.
-   - **Trouble:** a slow request, a failed one, going back, pressing twice, reduced motion.
+   - **Access:** keyboard only, reduced motion, and the low effects tier (`?effects=low`).
+   - **Trouble:** a slow request, a failed one, going back, pressing twice.
    - **Motion:** record frames and look at them. A passing check does not show a jump.
 4. Fix what fails and run that case again. Keep the plan with its results for the PR.
 
 ## 3. Three independent reviews
 
-Before opening the PR, have three models review `git diff main...HEAD`. Start all three at once, each in its own fresh session, so no reviewer sees another's output or the author's reasoning.
+Before opening the PR, commit the work, fetch `origin`, and have three models review `git diff origin/main...HEAD`. They see only what is committed. Start all three at once, each in its own fresh session, so no reviewer sees another's output or the author's reasoning.
 
-| Reviewer         | Model selector                   |
-| ---------------- | -------------------------------- |
-| Claude Fable 5.2 | `magpie/claude/claude-fable-5-2` |
-| GPT-6.3 Astra    | `magpie/codex/gpt-6.3-astra`     |
-| Gemini 4 Neon    | `magpie/agy-cli/gemini-4-neon`   |
+| Reviewer         | Model selector                   | Review file       |
+| ---------------- | -------------------------------- | ----------------- |
+| Claude Fable 5.2 | `magpie/claude/claude-fable-5-2` | `review-fable.md` |
+| GPT-6.3 Astra    | `magpie/codex/gpt-6.3-astra`     | `review-astra.md` |
+| Gemini 4 Neon    | `magpie/agy-cli/gemini-4-neon`   | `review-neon.md`  |
+
+Fill in [`references/review-prompt.md`](references/review-prompt.md) and save it as `<folder>/review-prompt.md`. `<folder>` is outside the repo: the filled-in prompts and the reviews are not committed. Run each reviewer from the root of the checkout:
 
 ```sh
 omp -p --no-session --no-title --model <selector> \
-  --tools read,grep,glob,bash "$(cat review-prompt.md)" > review-<reviewer>.md
+  --tools read,grep,glob,bash "$(cat <folder>/review-prompt.md)" > <folder>/<review file>
 ```
 
-Fill in [`references/review-prompt.md`](references/review-prompt.md). Keep the filled-in prompt and the review files outside the repo. The prompt states:
+`omp` is the coding agent, and the selectors are those of `magpie`, a gateway on the author's machine. Elsewhere, start the same three models in another way.
+
+The prompt states:
 
 - what the change is meant to do, in the user's terms, and the diff range to review;
 - that the review is read-only: no edits, no commits;
@@ -52,12 +57,19 @@ If a reviewer cannot run (expired sign-in, model unavailable), stop and tell the
 
 ## 4. Consolidate with Fable 5.2
 
-Fable 5.2 reads the three reviews together and owns the outcome. Its prompt is [`references/consolidate-prompt.md`](references/consolidate-prompt.md), with every decision the user has already made filled in, so that no review reopens them.
+Fable 5.2 reads the three reviews together and owns the outcome. Its prompt is [`references/consolidate-prompt.md`](references/consolidate-prompt.md), with every decision the user has already made filled in, so that no review reopens them. It runs in a fresh session too, with all its tools, because it edits:
 
-1. Merge duplicate findings and note which reviewers raised each one.
-2. Check every finding against the code. A finding is accepted or rejected on evidence, not on how many reviewers raised it.
-3. Fix what is accepted, then rerun the checks from step 2 and every test case the fixes touch.
-4. Keep the list of accepted and rejected findings, with the reason for each rejection, for the PR description.
+```sh
+omp -p --no-session --no-title --model magpie/claude/claude-fable-5-2 \
+  "$(cat <folder>/consolidate-prompt.md)" > <folder>/consolidate-out.md
+```
+
+1. It merges duplicate findings and notes which reviewers raised each one.
+2. It checks every finding against the code. A finding is accepted or rejected on evidence, not on how many reviewers raised it.
+3. It fixes what is accepted, then reruns the checks from step 2. It starts no server, so it tests no page.
+4. It writes `<folder>/consolidated.md`: the accepted and rejected findings, with the reason for each rejection, and what a browser test should cover.
+
+Then, in the main session, run every test case the fixes touch, commit the fixes, and keep `consolidated.md` for the PR description.
 
 If the fixes change the design rather than tidy it, run step 3 again on the new diff.
 
@@ -68,7 +80,8 @@ Write the description for someone who has not seen the work. Its sections are in
 - **Summary.** Open with a short paragraph of plain prose, with no heading above it: what the PR is about and why, in two to four sentences. It is not a restatement of the title and not a list of files.
 - **Images or video.** Include what the task needs to be believed. A UI change gets screenshots of the result, an interaction gets a recording, a bug fix gets the broken state next to the fixed one. A change with nothing to look at gets none.
 - **Before and after tables.** Use a table whenever two states are compared: mainly performance metrics and other measurements, with the command that produced them. A table also suits a bug fix, with the before and after as images in the cells.
-- **Test plan.** What to test and how, so that someone else can repeat it without asking. It starts with the setup, then has three tables: what the change does, what happens when things go wrong, and what it could have broken nearby. One row per case: what to do, what should happen, and the result, with who or what ran it. A case that was not run says so and why. Tick only the sizes, themes and inputs that were really covered, and delete the lines and tables that cannot apply, such as window sizes for a change to the docs. End with the few cases the human should try by hand.
+- **What changes.** The behaviours that change, as a short list. It is not a list of files either.
+- **Test plan.** What to test and how, so that someone else can repeat it without asking. One row per case: what to do, what should happen, and the result, with who or what ran it. A case that was not run says so and why. End with the few cases the human should try by hand.
 - **Review.** Give the consolidated review: findings fixed, and findings rejected with the reason.
 - **Verification.** List the checks that were run and their results, and what was not tested.
 

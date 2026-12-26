@@ -12,7 +12,7 @@ A comment says what someone meant. The code says what happens. Work from the cod
 | The request                                 | Mode                  |
 | ------------------------------------------- | --------------------- |
 | Test, check, debug, review or explain       | Reading               |
-| Create, add, change, fix or refactor        | Writing               |
+| Create, add, change or refactor             | Writing               |
 | Fix a bug, or anything else that needs both | Reading, then writing |
 
 What the user says about comments in the request wins over this skill.

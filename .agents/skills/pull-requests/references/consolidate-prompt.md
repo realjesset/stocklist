@@ -9,6 +9,6 @@ Decided already, do not reopen:
 
 - <each decision the user has made about this change>
 
-Rules: edit only this worktree. Do not commit, push, switch branches, install packages, or start, stop or restart any server. Do not start other agents.
+Rules: edit only this worktree, and write your report to <folder>. Do not commit, push, switch branches, install packages, or start, stop or restart any server. Do not start other agents.
 
 Write <folder>/consolidated.md: accepted findings (one line each: what was wrong, the fix, who raised it), rejected findings (one line each, with the reason), what a browser test should cover, and the results of the checks. Print the same as your answer.

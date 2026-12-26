@@ -41,7 +41,7 @@ Set up and run StockSlop on my machine. If this folder is not the StockSlop repo
 ## How it is built
 
 - [Architecture](ARCHITECTURE.md): how the parts fit together, and the known limits.
-- [AI workflow](docs/ai/README.md): how agents build, test and review every change, and where a human decides.
+- [AI workflow](docs/ai/README.md): how agents build, test and review every pull request, and where a human decides.
 
 ## License
 

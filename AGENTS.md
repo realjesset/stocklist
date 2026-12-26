@@ -29,7 +29,7 @@ They are in `.agents/skills`. Read the one that fits before you start.
 - **Data:** only a folder in `apps/api/src/providers` knows a provider's own format. In the web app, only `lib/api` talks to the API.
 - **Two skins:** `classic` and `orbit` share their data and state and differ in what they draw. Try a change to shared code in both, in light and dark. `classic` must not load three.js.
 - **Every screen:** 320px phones to wide desktops, keyboard, reduced motion, and the low effects tier (`?effects=low`).
-- **Secrets:** never open, print or commit `apps/api/.env`.
+- **Secrets:** never print or commit `apps/api/.env`. Look into it and change it only as `run-locally` says.
 - **Licence:** the API listens on this machine only, because Alpaca's data may not be served to others. Do not expose it.
 - **Merging** is the user's call, for each PR. Never merge because the checks are green.
 - **Done** means run: name the checks you ran and their results, and say what you did not test.
