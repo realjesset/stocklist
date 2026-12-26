@@ -1,3 +1,39 @@
+# StockSlop
+
+A stock watchlist app: pick stocks, then follow their live prices, charts and news. A Bun monorepo with an Elysia API (`apps/api`) and a React app (`apps/web`). Read `ARCHITECTURE.md` before a change that crosses a folder.
+
+## Commands
+
+| Command             | What it does                                  |
+| ------------------- | --------------------------------------------- |
+| `bun run dev`       | Starts both apps. Agents follow `run-locally` |
+| `bun run check`     | Lint and formatting                           |
+| `bun run typecheck` | Types of both apps                            |
+| `bun run test`      | All tests. For one file: `bun test <file>`    |
+| `bun run build`     | Builds both apps                              |
+
+CI runs the last four on every pull request and every push to `main`.
+
+## Skills
+
+They are in `.agents/skills`. Read the one that fits before you start.
+
+| Skill | When |
+| --- | --- |
+| `no-comment` | Testing, reviewing, writing or changing code |
+| `pull-requests` | Opening, updating or merging a PR, with its three model reviews |
+| `run-locally` | Setting up or starting the app, or when it shows no prices |
+
+## Rules
+
+- **Data:** only a folder in `apps/api/src/providers` knows a provider's own format. In the web app, only `lib/api` talks to the API.
+- **Two skins:** `classic` and `orbit` share their data and state and differ in what they draw. Try a change to shared code in both, in light and dark. `classic` must not load three.js.
+- **Every screen:** 320px phones to wide desktops, keyboard, reduced motion, and the low effects tier (`?effects=low`).
+- **Secrets:** never print or commit `apps/api/.env`. Look into it and change it only as `run-locally` says.
+- **Licence:** the API listens on this machine only, because Alpaca's data may not be served to others. Do not expose it.
+- **Merging** is the user's call, for each PR. Never merge because the checks are green.
+- **Done** means run: name the checks you ran and their results, and say what you did not test.
+
 <!-- BEGIN:ultracite-agent-rules -->
 
 # Ultracite
