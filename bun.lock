@@ -15,7 +15,7 @@
     },
     "apps/api": {
       "name": "@stockslop/api",
-      "version": "0.1.0",
+      "version": "1.0.0",
       "dependencies": {
         "@elysiajs/openapi": "^1.4.17",
         "@sinclair/typebox": "^0.34.52",
@@ -28,7 +28,7 @@
     },
     "apps/web": {
       "name": "@stockslop/web",
-      "version": "0.1.0",
+      "version": "1.0.0",
       "dependencies": {
         "@base-ui/react": "^1.10.0",
         "@elysiajs/eden": "^1.4.9",
