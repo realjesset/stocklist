@@ -56,6 +56,19 @@ Good ones to open:
 
 The review of #27 is in [`example-review`](example-review) in full: the [prompt](example-review/prompt.md), the reviews by [Astra](example-review/review-astra.md), [Fable](example-review/review-fable.md) and [Neon](example-review/review-neon.md), the [prompt for the fixes](example-review/consolidate.md) and [Fable's report](example-review/consolidated.md). Only local paths and the formatting are changed, and line numbers are those of the branch at that time.
 
+## MY-SETUP
+
+| What          | I use                  |
+| ------------- | ---------------------- |
+| Computer      | macOS                  |
+| Terminal      | Tern                   |
+| Coding agent  | omp                    |
+| Claude models | Opus 5.6 and Fable 5.2 |
+| GPT model     | GPT-6.3 Astra          |
+| Gemini model  | Gemini 4 Neon          |
+
+What each model does is under [Who does what](#who-does-what).
+
 ## The setup
 
 | What | Where |
